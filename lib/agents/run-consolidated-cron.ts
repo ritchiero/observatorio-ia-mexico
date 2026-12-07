@@ -1,7 +1,8 @@
 export type ConsolidatedAgentResult = {
   agente: string;
-  ok?: boolean;
-  partial?: boolean;
+  ok: boolean;
+  partial: boolean;
+  estado: 'completo' | 'parcial' | 'cobertura_limitada' | 'fallo';
   status?: number;
   error?: string;
 };
@@ -34,52 +35,46 @@ export async function runConsolidatedAgents(base: string, secret: string) {
         signal: controller.signal,
       });
       
-      clearTimeout(timeoutId);
-      
-      const body = await response.json().catch(() => null) as {
+      const body = await response.json().catch((err: unknown) => {
+        if (controller.signal.aborted) throw err;
+        return null;
+      }) as {
         success?: boolean;
         partial?: boolean;
+        coberturaLimitada?: boolean;
         esTimeout?: boolean;
       } | null;
 
+      const ok = response.ok && body?.success === true && body.esTimeout !== true;
+      const estado = !ok ? 'fallo'
+        : body.partial === true ? 'parcial'
+        : body.coberturaLimitada === true ? 'cobertura_limitada'
+        : 'completo';
+
       return {
-        agente,
-        ok: response.ok && body?.success !== false,
-        partial: body?.partial === true,
+        agente, ok, estado, partial: estado === 'parcial' || estado === 'cobertura_limitada',
         status: response.status,
+        ...(!ok && { error: body?.esTimeout === true ? 'timeout' : !response.ok ? 'http_error' : 'respuesta_no_confirmada' }),
       } satisfies ConsolidatedAgentResult;
-    } catch (error) {
+    } catch {
+      return {
+        agente, ok: false, partial: false, estado: 'fallo',
+        error: controller.signal.aborted ? 'timeout' : 'error_red',
+      } satisfies ConsolidatedAgentResult;
+    } finally {
       clearTimeout(timeoutId);
-      if (error instanceof Error && error.name === 'AbortError') {
-        // El fetch abortó, pero el agente pudo haber completado su trabajo.
-        // El agente habrá escrito su log en agenteLogs antes de devolver la respuesta.
-        return {
-          agente,
-          error: `El consolidado dejó de esperar respuesta después de ${SUB_ROUTE_TIMEOUT_MS}ms. Revise agenteLogs para verificar si el agente completó su trabajo.`,
-        };
-      }
-      throw error;
     }
   };
   
-  const settled = await Promise.allSettled(
-    AGENTS.map(fetchWithTimeout),
-  );
-
-  const resultados: ConsolidatedAgentResult[] = settled.map((result, index) =>
-    result.status === 'fulfilled'
-      ? result.value
-      : {
-          agente: AGENTS[index],
-          error: result.reason instanceof Error ? result.reason.message : String(result.reason),
-        },
-  );
-  const ok = resultados.every((resultado) => resultado.ok === true);
+  const resultados = await Promise.all(AGENTS.map(fetchWithTimeout));
+  const ok = resultados.every((resultado) => resultado.ok);
+  const partial = resultados.some((resultado) => resultado.partial);
 
   console.log('[CRON todo] corrida consolidada:', JSON.stringify(resultados));
 
   return {
     ok,
+    partial,
     corridaConsolidada: true,
     agentes: [...AGENTS],
     resultados,

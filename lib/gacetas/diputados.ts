@@ -25,6 +25,8 @@ export interface HallazgoGaceta {
   evidencia?: string;
   /** La Gaceta publicó el articulado como imagen: sólo se pudo leer el título de la portada. */
   cuerpoNoDisponible?: boolean;
+  /** El SIL registra el asunto en el orden del día, pero no fue abordado. */
+  silSoloAgenda?: boolean;
 }
 
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
