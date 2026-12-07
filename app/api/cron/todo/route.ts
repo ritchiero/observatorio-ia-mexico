@@ -38,10 +38,10 @@ export async function GET(request: Request) {
     const db = await import('@/lib/firebase-admin').then(m => m.getAdminDb());
     await db.collection('actividad').add({
       fecha: Timestamp.now(),
-      tipo: result.ok ? 'agente_ejecutado' : 'agente_parcial',
-      descripcion: result.ok
+      tipo: result.ok && !result.partial ? 'agente_ejecutado' : 'agente_parcial',
+      descripcion: result.ok && !result.partial
         ? `Corrida consolidada ejecutada exitosamente. Agentes: ${result.agentes.join(', ')}.`
-        : `Corrida consolidada completada con fallos. Resultados: ${result.resultados.map(r => `${r.agente}=${r.ok ? 'OK' : r.error || 'FAIL'}`).join(', ')}.`,
+        : `Corrida consolidada ${result.ok ? 'con cobertura incompleta' : 'con fallos'}. Resultados: ${result.resultados.map(r => `${r.agente}=${r.error ?? r.estado}`).join(', ')}.`,
     });
   } catch (activityError) {
     console.error('[CRON todo] No se pudo registrar la corrida consolidada en actividad:', activityError);

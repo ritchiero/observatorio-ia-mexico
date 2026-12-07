@@ -9,6 +9,7 @@ import { parseAnexoVII, urlAnexoVII, urlIndiceDia, urlAnexoIIDesdeIndice, partes
 import { esMuroAntiBots, rastrearSesionSenado, urlSesionSenado } from './senado.ts';
 import { parseTextoPdfAnexoII } from './pdf.ts';
 import { claveTitulo } from './keywords.ts';
+import { parseSesionSilSenado, URL_SIL_SESION } from './sil-senado.ts';
 
 export interface EstadisticasFuente {
   diasConsultados: number;
@@ -60,6 +61,7 @@ export type FetchTexto = (url: string) => Promise<{ status: number; texto: strin
 export type FetchBinario = (url: string, maxBytes: number) => Promise<{ status: number; bytes: Uint8Array | null; tamano: number } | null>;
 export interface OpcionesRastreo {
   fetchBinario?: FetchBinario;
+  fetchSil?: FetchTexto; // fuente oficial alterna, con su propio plazo breve
   extraerTextoPdf?: (bytes: Uint8Array) => Promise<{ texto: string; paginas: number }>;
   maxPdfBytes?: number;   // default 2.5 MB: los PDF con texto pesan 0.3–1.6 MB; los escaneos 10–28 MB
   deadlineMs?: number;    // instante (epoch ms) a partir del cual no se empieza trabajo nuevo; lo que falte se reporta
@@ -123,6 +125,10 @@ export async function rastrearGacetas(fetchTexto: FetchTexto, hoy = new Date(), 
     return null;
   };
 
+  // El reporte se lee en paralelo para observar al menos la última sesión
+  // disponible incluso si Diputados consume la ventana de tiempo.
+  const silPendiente = op.fetchSil?.(URL_SIL_SESION).catch(() => null);
+  const fechasSenadoLeidas = new Set<string>();
   for (let i = 0; i < fechas.length; i++) {
     const fecha = fechas[i];
     const f = iso(fecha);
@@ -215,7 +221,10 @@ export async function rastrearGacetas(fetchTexto: FetchTexto, hoy = new Date(), 
           maxDescargas: maxCuerposPorSesion,
           fetchTexto: async (u) => { if (sinTiempo()) return null; const x = await fetchTexto(u); return x && x.status === 200 ? x.texto : null; },
         });
-        if (res.asuntos > 0) senado.sesionesConDatos++;
+        if (res.asuntos > 0) {
+          senado.sesionesConDatos++;
+          fechasSenadoLeidas.add(f);
+        }
         senado.asuntosLeidos += res.asuntos;
         senado.candidatos = (senado.candidatos ?? 0) + res.candidatos;
         senado.cuerposDescargados = (senado.cuerposDescargados ?? 0) + res.descargados;
@@ -225,6 +234,17 @@ export async function rastrearGacetas(fetchTexto: FetchTexto, hoy = new Date(), 
       }
     } catch (e) {
       senado.errores.push(`${f}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  const sil = await silPendiente;
+  if (sil?.status === 200) {
+    const respaldo = parseSesionSilSenado(sil.texto);
+    if (respaldo && fechas.some(d => iso(d) === respaldo.fecha) && !fechasSenadoLeidas.has(respaldo.fecha)) {
+      senado.sesionesConDatos++;
+      senado.asuntosLeidos += respaldo.asuntos;
+      sumarUnicos(senado, respaldo.hallazgos);
+      senado.limitaciones.push(`${respaldo.fecha}: se leyó la última sesión disponible en SIL; el respaldo no sustituye la revisión del archivo del Senado.`);
     }
   }
 

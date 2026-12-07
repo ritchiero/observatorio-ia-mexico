@@ -29,22 +29,25 @@ const TIMEOUT_MS = Number(process.env.GACETAS_TIMEOUT_MS || 45_000);
 const TIMEOUT_PDF_MS = Number(process.env.GACETAS_TIMEOUT_PDF_MS || 90_000);
 const PRESUPUESTO_MS = Number(process.env.GACETAS_PRESUPUESTO_MS || 230_000);
 
-const fetchTexto: FetchTexto = async (url) => {
+const fetchTextoConPlazo = async (url: string, timeoutMs: number) => {
   try {
     const r = await fetch(url, {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; ObservatorioIAMexico/1.0; +https://www.observatorio-ia-mexico.com)' },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
       cache: 'no-store',
     });
     const buf = await r.arrayBuffer();
     // La Gaceta de Diputados viene en ISO-8859-1; el Senado en UTF-8.
     const ct = r.headers.get('content-type') || '';
-    const enc = /iso-8859-1|latin1|windows-1252/i.test(ct) || url.includes('gaceta.diputados.gob.mx') ? 'iso-8859-1' : 'utf-8';
+    const enc = /iso-8859-1|latin1|windows-1252/i.test(ct) || url.includes('gaceta.diputados.gob.mx') || url.includes('sil.gobernacion.gob.mx') ? 'windows-1252' : 'utf-8';
     return { status: r.status, texto: new TextDecoder(enc).decode(buf) };
   } catch {
     return null;
   }
 };
+
+const fetchTexto: FetchTexto = url => fetchTextoConPlazo(url, TIMEOUT_MS);
+const fetchSil: FetchTexto = url => fetchTextoConPlazo(url, 12_000);
 
 // Partes del Anexo II en PDF: el tope sólo evita una descarga patológica.
 // 11-sep-2026: con 2.5 MB se descartaban las partes de 10–28 MB, y ahí vivían
@@ -82,11 +85,12 @@ function fechaMediodia(isoDia: string): Timestamp {
 }
 
 function docDe(h: HallazgoGaceta, numero: number) {
-  const fuenteMedio = h.fuente === 'diputados' ? 'Gaceta Parlamentaria · Cámara de Diputados' : 'Gaceta del Senado';
+  const esSil = new URL(h.url).hostname === 'sil.gobernacion.gob.mx';
+  const fuenteMedio = esSil ? 'Sistema de Información Legislativa · SEGOB' : h.fuente === 'diputados' ? 'Gaceta Parlamentaria · Cámara de Diputados' : 'Gaceta del Senado';
   const notaCuerpo = h.cuerpoNoDisponible
     ? 'La Gaceta publicó esta parte del Anexo II con el articulado escaneado; sólo se pudo leer el título del índice oficial. Falta cotejar el texto.'
     : '';
-  const eventos: Array<Record<string, unknown>> = [
+  const eventos: Array<Record<string, unknown>> = h.silSoloAgenda ? [] : [
     { fecha: fechaMediodia(h.fecha), tipo: 'presentacion', descripcion: `Presentada por ${h.proponente || 'legislador(a)'}${h.grupo ? ` (${h.grupo})` : ''}.` },
   ];
   if (h.turno) eventos.push({ fecha: fechaMediodia(h.fecha), tipo: 'turnado_comision', descripcion: `Turno: ${h.turno}` });
@@ -103,8 +107,8 @@ function docDe(h: HallazgoGaceta, numero: number) {
     entidadFederativa: 'Federal',
     // La descripción deja ver POR QUÉ entró: si la IA no está en el título, primero el fragmento donde aparece.
     descripcion: (h.relevancia === 'cuerpo' && h.evidencia ? `${h.evidencia}\n\n` : '') + h.textoCompleto.slice(0, 1200) + (notaCuerpo ? `\n\n${notaCuerpo}` : ''),
-    status: h.turno ? 'turnada' : 'en_comisiones',
-    estatus: h.turno ? 'turnada' : 'en_comisiones',
+    status: h.silSoloAgenda ? 'presentada' : h.turno ? 'turnada' : 'en_comisiones',
+    estatus: h.silSoloAgenda ? 'presentada' : h.turno ? 'turnada' : 'en_comisiones',
     tipo: tipoDe(h.titulo),
     tematicas: tematicasDe(`${h.titulo} ${h.textoCompleto}`),
     urlGaceta: h.url,
@@ -166,7 +170,7 @@ export async function GET(request: Request) {
 
     // 2) Rastreo determinista de las gacetas.
     const r = await rastrearGacetas(fetchTexto, new Date(), VENTANA_DIAS, 120, {
-      fetchBinario, extraerTextoPdf, maxPdfBytes: MAX_PDF_BYTES,
+      fetchSil, fetchBinario, extraerTextoPdf, maxPdfBytes: MAX_PDF_BYTES,
       deadlineMs: startTime + PRESUPUESTO_MS, reintentos: 1, concurrenciaPartes: 3,
     });
     errores.push(...r.diputados.errores.map((e) => `diputados: ${e}`), ...r.senado.errores.map((e) => `senado: ${e}`));
@@ -238,6 +242,10 @@ export async function GET(request: Request) {
       }
     }
 
+    const parciales = r.tiempoAgotado || errores.length > 0;
+    const coberturaLimitada = limitaciones.length > 0 ||
+      (r.diputados.pdfSinSeparar ?? 0) > 0 || (r.senado.sinEvaluar ?? 0) > 0 ||
+      (r.senado.sesionesConDatos === 0 && r.ventana.dias >= 7);
     // 4) Evidencia: interna y pública, con el resultado SEMÁNTICO (qué se leyó).
     const duracionMs = Date.now() - startTime;
     const resumen = resumenRastreo(r, iniciativasEncontradas, yaRegistradas);
@@ -259,15 +267,18 @@ export async function GET(request: Request) {
     });
     await db.collection('actividad').add({
       fecha: Timestamp.now(),
-      tipo: 'agente_ejecutado',
+      tipo: parciales || coberturaLimitada ? 'agente_parcial' : 'agente_ejecutado',
       descripcion:
-        `Agente de legislación ejecutado. ${iniciativasEncontradas} nueva(s) iniciativa(s) encontrada(s). ${resumen}` +
+        `Agente de legislación ${parciales || coberturaLimitada ? 'con cobertura incompleta' : 'ejecutado'}. ${iniciativasEncontradas} nueva(s) iniciativa(s) encontrada(s). ${resumen}` +
         (retiradas.length ? ` ${retiradas.length} ficha(s) retirada(s) al releer la gaceta: la IA sólo se mencionaba de paso.` : ''),
     });
 
     return NextResponse.json({
       mensaje: `Legislación completada. ${iniciativasEncontradas} nueva(s) iniciativa(s) encontrada(s).`,
-      success: true,
+      success: r.diputados.sesionesConDatos > 0 || r.senado.sesionesConDatos > 0 ||
+        (!parciales && !coberturaLimitada),
+      partial: parciales,
+      coberturaLimitada,
       metodo: 'gacetas-determinista',
       iniciativasEncontradas,
       yaRegistradas,
