@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 
-import { dateOf, selectEntries, validDate, type Actividad, type Entrada, type RegistroPortada } from './novedades-data';
+import { consolidatedRunState, dateOf, selectEntries, validDate, type Actividad, type Entrada, type RegistroPortada } from './novedades-data';
 export type { RegistroPortada } from './novedades-data';
 
 type Locale = 'es' | 'en';
@@ -15,7 +15,7 @@ const copy = {
     published: 'Última novedad con fecha de registro', review: 'Última revisión automatizada', unknown: 'Sin dato confirmado',
     partial: 'Cobertura parcial', senate: 'Sin sesiones del Senado recuperadas', completed: 'Barrido reportado como completo',
     failed: 'Revisión con fallos', source: 'Consultar fuente', activity: 'Ver bitácora', method: 'Cómo verificamos los datos',
-    legislacion: 'Iniciativa', anuncio: 'Gobierno', 'casos-ia': 'Caso judicial', update: 'Actualización registrada',
+    legislacion: 'Iniciativa', anuncio: 'Gobierno', 'casos-ia': 'Caso judicial', update: 'Actualización registrada', recorded: 'Registrado',
     reading: 'Consultando el registro…', empty: 'No hay novedades disponibles en este momento.',
   },
   en: {
@@ -23,7 +23,7 @@ const copy = {
     published: 'Latest development with a recorded date', review: 'Latest automated source check', unknown: 'Not confirmed',
     partial: 'Partial coverage', senate: 'No Senate sessions retrieved', completed: 'Run reported complete',
     failed: 'Source check reported errors', source: 'View source', activity: 'View activity log', method: 'How we verify the data',
-    legislacion: 'Bill', anuncio: 'Government', 'casos-ia': 'Court case', update: 'Update recorded',
+    legislacion: 'Bill', anuncio: 'Government', 'casos-ia': 'Court case', update: 'Update recorded', recorded: 'Recorded',
     reading: 'Checking the register…', empty: 'Recent developments are unavailable right now.',
   },
 } as const;
@@ -69,7 +69,7 @@ function Story({ item, main = false, locale }: { item: Entrada; main?: boolean; 
     <article className="min-w-0 py-5 sm:py-6 lg:py-7">
       <p className="mb-3 flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs leading-relaxed text-[#515E74]">
         <span className="font-semibold text-[#2855E0]">{item.actualizacion ? t.update : t[clase]}</span>
-        <EntryDate value={fecha} locale={locale} />
+        <span>{item.fechaDeRegistro && !item.actualizacion ? t.recorded + ' ' : null}<EntryDate value={fecha} locale={locale} /></span>
         {status && <span>{status}</span>}
       </p>
       <h3 className={main
@@ -111,15 +111,14 @@ export default function Novedades({ iniciativas, anuncios, casos, loading, local
   const supporting = rest.slice(0, 2);
   const latest = entries.find(e => e.registroNuevo)?.registroNuevo;
   const review = actividad?.find(a => a.tipo?.startsWith('agente_') && /^Corrida consolidada\b/.test(a.descripcion || ''));
-  const senateGap = review?.tipo === 'agente_parcial' && actividad?.some(a =>
-    validDate(a.fecha) && review.fecha && dateOf(review.fecha) - dateOf(a.fecha) >= 0 &&
+  const runState = consolidatedRunState(review);
+  const senateGap = runState === 'partial' && actividad?.some(a =>
+    validDate(a.fecha) && review?.fecha && dateOf(review.fecha) - dateOf(a.fecha) >= 0 &&
     dateOf(review.fecha) - dateOf(a.fecha) < 3_600_000 &&
     /Agente de legislaci[oó]n con cobertura incompleta/i.test(a.descripcion || '') &&
     /Senado 0 sesi[oó]n/i.test(a.descripcion || ''),
   );
-  const state = review?.tipo === 'agente_parcial' ? t.partial : review?.tipo === 'agente_ejecutado' ? t.completed : review ? t.failed : null;
-
-
+  const state = runState ? t[runState] : null;
 
   return (
     <section id={anchor} aria-labelledby={`${anchor}-heading`} className="scroll-mt-24 border-y border-[#DCE3F0] bg-[#F8FAFE] px-4 text-[#0B1220] sm:px-6">

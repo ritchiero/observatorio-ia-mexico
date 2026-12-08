@@ -5,6 +5,7 @@ export interface RegistroPortada {
   fecha?: string;
   fechaAnuncio?: string;
   createdAt?: string;
+  fechaCreacion?: string;
   status?: string;
   estatus?: string;
   estado?: string;
@@ -29,6 +30,7 @@ export type Entrada = {
   fecha: string;
   registroNuevo?: string;
   actualizacion: boolean;
+  fechaDeRegistro: boolean;
   fuente?: string;
 };
 
@@ -55,15 +57,26 @@ export function selectEntries(activity: Actividad[], catalogs: Record<Entrada['c
       const recent = activity.find(a => publish.test(a.tipo || '') && (clase === 'legislacion' ? a.iniciativaId : clase === 'anuncio' ? a.anuncioId : a.casoId) === registro.id && validDate(a.fecha));
       const updated = recent?.tipo === 'actualizacion' || recent?.tipo === 'cambio_status';
       const eventDate = validDate(registro.fecha) ? registro.fecha : registro.fechaAnuncio;
-      const recorded = validDate(recent?.fecha) ? recent.fecha : registro.createdAt;
-      const fecha = updated && validDate(recorded) ? recorded : validDate(eventDate) ? eventDate : recorded;
+      const created = validDate(registro.createdAt) ? registro.createdAt :
+        clase === 'casos-ia' ? registro.fechaCreacion : undefined;
+      const recorded = validDate(recent?.fecha) ? recent.fecha : created;
+      const fechaDeRegistro = Boolean(updated) || !validDate(eventDate);
+      const fecha = fechaDeRegistro ? recorded : eventDate;
       if (!validDate(fecha)) return;
       const sources = Array.isArray(registro.fuentes) ? registro.fuentes : [];
       const fuente = publicUrl(registro.urlGaceta)
         || sources.map(source => publicUrl(source?.url)).find(Boolean);
       if (!fuente) return;
-      byRecord.set(`${clase}/${registro.id}`, { registro, clase, fecha, actualizacion: updated, fuente, registroNuevo: validDate(recorded) ? recorded : undefined });
+      byRecord.set(`${clase}/${registro.id}`, { registro, clase, fecha, actualizacion: updated, fechaDeRegistro, fuente, registroNuevo: validDate(recorded) ? recorded : undefined });
     });
   });
   return [...byRecord.values()].sort((a, b) => dateOf(b.registroNuevo || b.fecha) - dateOf(a.registroNuevo || a.fecha));
+}
+
+export function consolidatedRunState(review?: Actividad): 'partial' | 'completed' | 'failed' | null {
+  if (!review) return null;
+  if (/^Corrida consolidada con fallos\b/i.test(review.descripcion ?? '')) return 'failed';
+  if (review.tipo === 'agente_parcial') return 'partial';
+  if (review.tipo === 'agente_ejecutado') return 'completed';
+  return 'failed';
 }
