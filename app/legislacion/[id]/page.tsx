@@ -1,5 +1,7 @@
 'use client';
 
+import DetalleEnBreve, { hrefDeFuente } from '@/components/DetalleEnBreve';
+
 import { useEffect, useState } from 'react';
 import { ZONA_FECHAS } from '@/lib/utils';
 import { IniciativaStatus } from '@/types';
@@ -14,7 +16,7 @@ import { useParams } from 'next/navigation';
 interface IniciativaAPI {
   id: string;
   folio?: string; // Folio de expediente (LEG-AAAA-NNN)
-  numero: number;
+  numero?: number;
   titulo: string;
   proponente: string;
   partido: string;
@@ -22,7 +24,8 @@ interface IniciativaAPI {
   legislatura: string;
   camara: string;
   descripcion: string;
-  status: IniciativaStatus;
+  status?: IniciativaStatus;
+  estatus?: IniciativaStatus;
   tipo: string;
   tematicas?: string[];
   urlGaceta: string;
@@ -34,6 +37,7 @@ interface IniciativaAPI {
     tipo: string;
     descripcion: string;
     resultado?: string;
+    fuente?: string;
   }>;
   fuentes?: Array<{
     titulo: string;
@@ -96,7 +100,7 @@ export default function IniciativaDetallePage() {
       'en_discusion': { text: 'En discusión', color: 'bg-blue-100 text-blue-700 border-blue-200' },
       'aprobada': { text: 'Aprobada', color: 'bg-green-100 text-green-700 border-green-200' },
       'aprobada_camara': { text: 'Aprobada en cámara', color: 'bg-green-100 text-green-700 border-green-200' },
-      'publicada': { text: 'Publicada · vigente', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+      'publicada': { text: 'Publicada', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
       'vigente': { text: 'Vigente', color: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
       'rechazada': { text: 'Rechazada', color: 'bg-red-100 text-red-700 border-red-200' },
       'desechada_termino': { text: 'Desechada por término de legislatura', color: 'bg-gray-100 text-gray-700 border-gray-200' },
@@ -107,7 +111,7 @@ export default function IniciativaDetallePage() {
     const norm = (status || '').toString().toLowerCase().trim();
     // Fallback neutral: muestra el estatus crudo en gris en vez de etiquetar
     // de más como "En comisiones" (lo que hacía pasar leyes publicadas por en trámite).
-    return badges[norm] || { text: norm ? norm.replace(/_/g, ' ') : 'En trámite', color: 'bg-gray-100 text-gray-600 border-gray-200' };
+    return badges[norm] || { text: norm ? norm.replace(/_/g, ' ') : 'Estado no documentado', color: 'bg-gray-100 text-gray-600 border-gray-200' };
   };
 
   const formatFecha = (fechaISO: string) => {
@@ -157,7 +161,7 @@ export default function IniciativaDetallePage() {
     );
   }
 
-  const badge = getStatusBadge(iniciativa.status);
+  const badge = getStatusBadge(iniciativa.status || iniciativa.estatus || '');
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -176,7 +180,7 @@ export default function IniciativaDetallePage() {
           {/* Badge de número */}
           <div className="inline-flex items-center gap-2 px-3 py-1 bg-gray-100 border border-gray-200 rounded-sm mb-4">
             <Scale className="w-4 h-4 text-gray-600" />
-            <span className="font-mono text-sm text-gray-600">Iniciativa #{iniciativa.numero}</span>
+            <span className="font-mono text-sm text-gray-600">Iniciativa{typeof iniciativa.numero === 'number' ? ` #${iniciativa.numero}` : ''}</span>
           </div>
 
           {/* Título */}
@@ -257,7 +261,7 @@ export default function IniciativaDetallePage() {
                   Legislatura
                 </div>
                 <div className="text-sm text-gray-900">{iniciativa.legislatura}</div>
-                <div className="text-xs text-gray-600 capitalize">{iniciativa.camara.replace('_', ' ')}</div>
+                <div className="text-xs text-gray-600 capitalize">{iniciativa.camara.replaceAll('_', ' ')}</div>
               </div>
             </div>
 
@@ -276,13 +280,24 @@ export default function IniciativaDetallePage() {
 
       {/* CONTENT */}
       <section className="max-w-4xl mx-auto px-6 py-12 space-y-8">
-        {/* Descripción */}
-        <div className="bg-white border border-gray-200 rounded-sm p-6">
-          <h2 className="font-serif text-2xl text-gray-900 mb-4">Descripción</h2>
-          <p className="font-sans text-gray-700 leading-relaxed whitespace-pre-line">
-            {iniciativa.descripcion}
-          </p>
-        </div>
+        <DetalleEnBreve
+          kind="Iniciativa legislativa"
+          title="Qué propone"
+          summary={iniciativa.descripcion}
+          fallback="La ficha no incluye una síntesis de la propuesta."
+          statusTitle="En qué va"
+          status={badge.text}
+          context={
+            <>
+              <p>Estado registrado en la ficha. Una iniciativa presentada o turnada no es una norma vigente.</p>
+              {hrefDeFuente(iniciativa.urlGaceta) && (
+                <a href={hrefDeFuente(iniciativa.urlGaceta)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block font-medium text-blue-800 underline underline-offset-4">
+                  Consultar el documento de origen
+                </a>
+              )}
+            </>
+          }
+        />
 
         {/* Enlace a la ficha de hemeroteca (síntesis + copia del documento) */}
         {iniciativa.articuloSlug && (
@@ -359,28 +374,40 @@ export default function IniciativaDetallePage() {
         )}
 
         {/* Timeline de eventos */}
-        {iniciativa.eventos && iniciativa.eventos.length > 0 && (
+        {iniciativa.eventos && iniciativa.eventos.length > 0 ? (
           <div className="bg-white border border-gray-200 rounded-sm p-6">
-            <h2 className="font-serif text-2xl text-gray-900 mb-6">Timeline Legislativo</h2>
+            <h2 className="font-serif text-2xl text-gray-900 mb-6">Cronología legislativa</h2>
             <div className="space-y-4">
               {iniciativa.eventos.map((evento, index) => (
-                <div key={index} className="flex gap-4 pb-4 border-b border-gray-200 last:border-0">
+                <div key={index} className="grid gap-1 border-b border-gray-200 pb-4 last:border-0 sm:grid-cols-[7.5rem_minmax(0,1fr)] sm:gap-4">
                   <div className="flex-shrink-0 w-24 font-mono text-sm text-gray-500">
-                    {formatFecha(evento.fecha)}
+                    {evento.fecha && Number.isFinite(Date.parse(evento.fecha)) ? formatFecha(evento.fecha) : 'Sin fecha registrada'}
                   </div>
                   <div className="flex-1">
                     <div className="font-sans text-sm font-semibold text-gray-900 mb-1 capitalize">
-                      {(evento.tipo || 'evento').replace('_', ' ')}
+                      {(evento.tipo || 'evento').replaceAll('_', ' ')}
                     </div>
                     <p className="font-sans text-sm text-gray-700">{evento.descripcion}</p>
                     {evento.resultado && (
                       <p className="font-sans text-sm text-gray-600 mt-1 italic">{evento.resultado}</p>
+                    )}
+                    {hrefDeFuente(evento.fuente) ? (
+                      <a href={hrefDeFuente(evento.fuente)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm font-medium text-blue-800 underline underline-offset-4">
+                        Fuente de este trámite
+                      </a>
+                    ) : typeof evento.fuente === 'string' && evento.fuente.trim() && (
+                      <p className="mt-2 break-words text-sm text-gray-600">Fuente: {evento.fuente}</p>
                     )}
                   </div>
                 </div>
               ))}
             </div>
           </div>
+        ) : (
+          <section className="border-y border-slate-200 bg-white p-6">
+            <h2 className="mb-2 font-serif text-2xl text-gray-900">Cronología legislativa</h2>
+            <p className="text-sm text-gray-600">La ficha no registra fechas y fuentes individuales de otros trámites.</p>
+          </section>
         )}
 
         {/* Fuentes */}

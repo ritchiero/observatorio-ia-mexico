@@ -1,5 +1,7 @@
 'use client';
 
+import DetalleEnBreve, { hrefDeFuente } from '@/components/DetalleEnBreve';
+
 import { useEffect, useState } from 'react';
 import { ZONA_FECHAS } from '@/lib/utils';
 import { useParams, useRouter } from 'next/navigation';
@@ -21,15 +23,14 @@ interface FirestoreTimestamp {
 
 function timestampToDate(timestamp: Timestamp | FirestoreTimestamp | Date | string | null): Date | null {
   if (!timestamp) return null;
-
-  if (timestamp instanceof Date) return timestamp;
-
   const ts = timestamp as FirestoreTimestamp;
-  if (ts._seconds) return new Date(ts._seconds * 1000);
-  if (ts.seconds) return new Date(ts.seconds * 1000);
-  if (ts.toDate) return ts.toDate();
-
-  return new Date(timestamp as string);
+  const seconds = ts._seconds ?? ts.seconds;
+  const fecha = timestamp instanceof Date ? timestamp
+    : typeof seconds === 'number' ? new Date(seconds * 1000)
+    : typeof ts.toDate === 'function' ? ts.toDate()
+    : typeof timestamp === 'string' ? new Date(timestamp)
+    : null;
+  return fecha && Number.isFinite(fecha.getTime()) ? fecha : null;
 }
 
 // English date formatter — lib/utils' formatDate is hardcoded to the es-MX locale,
@@ -110,19 +111,25 @@ export default function AnuncioDetailPageEn() {
     );
   }
 
-  const fechaAnuncio = anuncio.fechaAnuncio ? new Date(anuncio.fechaAnuncio as unknown as string) : null;
-  const fechaPrometida = anuncio.fechaPrometida ? new Date(anuncio.fechaPrometida as unknown as string) : null;
+  const fechaAnuncio = timestampToDate(anuncio.fechaAnuncio);
+  const fechaPrometida = timestampToDate(anuncio.fechaPrometida);
   const plazo = evaluarPlazo(anuncio as unknown as Parameters<typeof evaluarPlazo>[0]);
 
-  // Combine all sources (official first, then press, then other)
+  const fuentes = Array.isArray(anuncio.fuentes) ? anuncio.fuentes : [];
+  const tipoPrioritario = (tipo: string) =>
+    ['oficial', 'anuncio_original', 'comunicado_oficial', 'declaracion', 'transparencia', 'gaceta_oficial'].includes(tipo);
   const todasLasFuentes = [
-    ...(anuncio.fuentes?.filter(f => f.tipo === 'anuncio_original' || f.tipo === 'declaracion' || f.tipo === 'transparencia') || []),
-    ...(anuncio.fuentes?.filter(f => f.tipo === 'nota_prensa') || []),
-    ...(anuncio.fuentes?.filter(f => f.tipo === 'otro') || []),
+    ...fuentes.filter(f => tipoPrioritario(f.tipo) && hrefDeFuente(f.url)),
+    ...fuentes.filter(f => !tipoPrioritario(f.tipo) && hrefDeFuente(f.url)),
   ];
+  const fuenteOficial = todasLasFuentes.find(f => esDominioOficial(f.url));
+  const citaDocumental = todasLasFuentes.find(f =>
+    tipoPrioritario(f.tipo) && f.extracto?.trim() && esDominioOficial(f.url)
+  );
 
   // Group events by month
   const eventosAgrupados = agruparEventosPorMes(eventos);
+  const eventosSinFecha = eventos.filter(e => !timestampToDate(e.fecha));
 
   // Stats
   const eventosPositivos = eventos.filter(e => e.impacto === 'positivo').length;
@@ -196,6 +203,24 @@ export default function AnuncioDetailPageEn() {
 
       {/* Main Content */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8 sm:space-y-12">
+        <DetalleEnBreve
+          kind="Institutional tracking"
+          title="What was announced"
+          summary={anuncio.descripcion}
+          fallback="No announcement description is recorded."
+          statusTitle="Where it stands"
+          status={<StatusBadgeEn status={anuncio.status} />}
+          context={
+            <>
+              <p>Last recorded status. An announcement alone does not show that the project is operational.</p>
+              {fuenteOficial && (
+                <a href={hrefDeFuente(fuenteOficial.url)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block font-medium text-blue-800 underline underline-offset-4">
+                  Read the official source
+                </a>
+              )}
+            </>
+          }
+        />
 
         {/* Derived signal: the deadline passed and nobody has reviewed it since.
             It does NOT assert non-compliance — that needs evidence and a reviewer. */}
@@ -215,29 +240,25 @@ export default function AnuncioDetailPageEn() {
           </section>
         )}
 
-        {/* Quote of the promise */}
-        {anuncio.citaPromesa && (
-          <section className="bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-500 rounded-r-xl p-6 sm:p-8">
-            <p className="text-xs uppercase tracking-wider text-blue-600 font-semibold mb-3 font-sans-tech">
-              Direct quote of the promise
-            </p>
-            <blockquote className="text-lg sm:text-xl md:text-2xl text-gray-800 italic font-serif-display leading-relaxed">
-              &ldquo;{anuncio.citaPromesa}&rdquo;
+        {citaDocumental && (
+          <figure className="border-l-2 border-blue-700 bg-slate-50 px-5 py-4 sm:px-6">
+            <figcaption className="mb-2 text-xs font-semibold uppercase tracking-wider text-blue-800">Excerpt from the official source</figcaption>
+            <blockquote className="whitespace-pre-line break-words font-serif text-lg leading-relaxed text-slate-900" cite={hrefDeFuente(citaDocumental.url)}>
+              {citaDocumental.extracto}
             </blockquote>
-            <footer className="mt-4 text-sm text-gray-600 font-sans-tech">
-              — {anuncio.responsable}, {formatDate(fechaAnuncio)}
-            </footer>
-          </section>
+            <a href={hrefDeFuente(citaDocumental.url)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-medium text-blue-800 underline underline-offset-4">
+              {citaDocumental.titulo || citaDocumental.medio || 'Read the source'}
+            </a>
+          </figure>
         )}
 
-        {/* Contextual summary */}
-        <section className="prose prose-lg max-w-none">
-          <p className="text-gray-700 font-sans-tech leading-relaxed text-base sm:text-lg">
-            {generarResumenContextual(anuncio, fechaAnuncio, fechaPrometida)}
-          </p>
-        </section>
+        {anuncio.citaPromesa?.trim() && (
+          <details className="border-y border-slate-200 py-3">
+            <summary className="cursor-pointer text-sm font-medium text-slate-800">Statement on record</summary>
+            <p className="mt-3 whitespace-pre-line break-words text-slate-700">{anuncio.citaPromesa}</p>
+          </details>
+        )}
 
-        {/* Monitoring findings (when the agent has additional information) */}
         {anuncio.resumenAgente && (
           <section className="bg-amber-50 border border-amber-200 rounded-xl p-6">
             <div className="flex items-center gap-2 mb-3">
@@ -313,10 +334,15 @@ export default function AnuncioDetailPageEn() {
           {/* Monthly timeline from the announcement date through today */}
           <TimelineMensual
             fechaAnuncio={fechaAnuncio}
-            eventos={eventos}
             eventosAgrupados={eventosAgrupados}
             anuncio={anuncio}
           />
+          {eventosSinFecha.length > 0 && (
+            <div className="mt-5 space-y-2">
+              <h3 className="text-sm font-medium text-slate-800">Updates without recorded dates</h3>
+              {eventosSinFecha.map(evento => <EventoCompacto key={evento.id} evento={evento} />)}
+            </div>
+          )}
         </section>
 
         {/* Note about the monitoring */}
@@ -328,9 +354,7 @@ export default function AnuncioDetailPageEn() {
                 About this tracking
               </h3>
               <p className="text-sm text-gray-600 leading-relaxed font-sans-tech">
-                This record is updated automatically by AI agents that monitor
-                news and official statements. Every event is backed by verifiable sources
-                to guarantee the transparency and accountability of the Mexican government on AI matters.
+                The Observatory monitors news and official statements. Read the sources linked to an update when available. No recorded update does not mean the project has made no progress.
               </p>
             </div>
           </div>
@@ -460,7 +484,7 @@ function NoticiaCard({ fuente }: { fuente: Fuente }) {
 
   return (
     <a
-      href={fuente.url}
+      href={hrefDeFuente(fuente.url)}
       target="_blank"
       rel="noopener noreferrer"
       className="group block bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg hover:border-gray-300 transition-all duration-200"
@@ -539,45 +563,31 @@ function NoticiaCard({ fuente }: { fuente: Fuente }) {
   );
 }
 
-// Generate the list of months from the announcement date through today
-function generarMesesDesdeAnuncio(fechaAnuncio: Date | null): string[] {
-  if (!fechaAnuncio) return [];
-
-  const meses: string[] = [];
-  const hoy = new Date();
-  const fecha = new Date(fechaAnuncio.getFullYear(), fechaAnuncio.getMonth(), 1);
-
-  while (fecha <= hoy) {
-    const mes = `${(fecha.getMonth() + 1).toString().padStart(2, '0')}-${fecha.getFullYear()}`;
-    meses.push(mes);
-    fecha.setMonth(fecha.getMonth() + 1);
-  }
-
-  return meses.reverse(); // Most recent first
+function mesDe(fecha: Date): string {
+  return `${fecha.getUTCFullYear()}-${String(fecha.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
 // Main Monthly Timeline component
 function TimelineMensual({
   fechaAnuncio,
-  eventos,
   eventosAgrupados,
   anuncio
 }: {
   fechaAnuncio: Date | null;
-  eventos: EventoTimeline[];
   eventosAgrupados: Record<string, EventoTimeline[]>;
   anuncio: Anuncio;
 }) {
-  const meses = generarMesesDesdeAnuncio(fechaAnuncio);
-  const mesAnuncio = fechaAnuncio
-    ? `${(fechaAnuncio.getMonth() + 1).toString().padStart(2, '0')}-${fechaAnuncio.getFullYear()}`
-    : null;
+  const mesAnuncio = fechaAnuncio ? mesDe(fechaAnuncio) : null;
+  const meses = [...new Set([
+    ...Object.keys(eventosAgrupados),
+    ...(mesAnuncio ? [mesAnuncio] : []),
+  ])].sort().reverse();
 
   if (meses.length === 0) {
     return (
       <div className="text-center py-8 bg-gray-50 rounded-xl border border-gray-200">
         <Clock className="mx-auto text-gray-300 mb-4" size={48} />
-        <p className="text-gray-500 font-sans-tech">No announcement date on file</p>
+        <p className="text-gray-500 font-sans-tech">No dated updates are recorded.</p>
       </div>
     );
   }
@@ -623,8 +633,8 @@ function FilaMes({
 }) {
   const [expandido, setExpandido] = useState(esAnuncio || tieneMovimientos);
 
-  const [mesStr, anio] = mes.split('-');
-  const nombreMes = new Date(parseInt(anio), parseInt(mesStr) - 1).toLocaleDateString('en-US', { timeZone: ZONA_FECHAS,
+  const [anio, mesStr] = mes.split('-');
+  const nombreMes = new Date(Date.UTC(Number(anio), Number(mesStr) - 1, 1)).toLocaleDateString('en-US', { timeZone: ZONA_FECHAS,
     month: 'long',
     year: 'numeric'
   });
@@ -638,6 +648,7 @@ function FilaMes({
       {/* Month header — clickable */}
       <button
         onClick={() => setExpandido(!expandido)}
+        aria-expanded={expandido}
         className={`w-full px-4 py-3 flex items-center justify-between hover:bg-gray-50 transition-colors ${
           esAnuncio ? 'bg-blue-50' : ''
         }`}
@@ -705,7 +716,7 @@ function FilaMes({
                 <Megaphone className="text-blue-500 flex-shrink-0 mt-0.5" size={18} />
                 <div>
                   <p className="text-sm font-medium text-blue-800 font-sans-tech">
-                    Official announcement date
+                    Announcement on record
                   </p>
                   <p className="text-xs text-blue-600 mt-1 font-sans-tech">
                     {anuncio.responsable} announced this initiative publicly.
@@ -736,11 +747,11 @@ function FilaMes({
 function EventoCompacto({ evento }: { evento: EventoTimeline }) {
   const [expandido, setExpandido] = useState(false);
 
-  const fecha = timestampToDate(evento.fecha) || new Date();
-  const fechaFormateada = fecha.toLocaleDateString('en-US', { timeZone: ZONA_FECHAS,
+  const fecha = timestampToDate(evento.fecha);
+  const fechaFormateada = fecha && Number.isFinite(fecha.getTime()) ? fecha.toLocaleDateString('en-US', { timeZone: ZONA_FECHAS,
     day: 'numeric',
     month: 'short'
-  });
+  }) : 'No date';
 
   const impactoConfig = {
     positivo: { icon: <TrendingUp size={14} />, color: 'text-emerald-600', bg: 'bg-emerald-100' },
@@ -755,6 +766,7 @@ function EventoCompacto({ evento }: { evento: EventoTimeline }) {
       {/* Clickable header */}
       <button
         onClick={() => setExpandido(!expandido)}
+        aria-expanded={expandido}
         className="w-full p-3 flex items-center gap-3 hover:bg-gray-50 transition-colors text-left"
       >
         <div className={`flex-shrink-0 w-8 h-8 rounded-full ${config.bg} ${config.color} flex items-center justify-center`}>
@@ -768,7 +780,7 @@ function EventoCompacto({ evento }: { evento: EventoTimeline }) {
               {evento.impacto === 'positivo' ? 'Progress' : evento.impacto === 'negativo' ? 'Setback' : 'Info'}
             </span>
           </div>
-          <h4 className="font-medium text-gray-900 font-sans-tech text-sm truncate">
+          <h4 className="font-medium text-gray-900 font-sans-tech text-sm break-words">
             {evento.titulo}
           </h4>
         </div>
@@ -799,12 +811,12 @@ function EventoCompacto({ evento }: { evento: EventoTimeline }) {
             </blockquote>
           )}
 
-          {evento.fuentes.length > 0 && (
+          {evento.fuentes?.some(fuente => hrefDeFuente(fuente.url)) && (
             <div className="mt-3 flex flex-wrap gap-2">
-              {evento.fuentes.map((fuente, idx) => (
+              {evento.fuentes.filter(fuente => hrefDeFuente(fuente.url)).map((fuente, idx) => (
                 <a
                   key={idx}
-                  href={fuente.url}
+                  href={hrefDeFuente(fuente.url)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-500 bg-blue-50 px-2 py-1 rounded font-sans-tech"
@@ -821,51 +833,15 @@ function EventoCompacto({ evento }: { evento: EventoTimeline }) {
   );
 }
 
-// Generate the narrative contextual summary
-function generarResumenContextual(anuncio: Anuncio, fechaAnuncio: Date | null, fechaPrometida: Date | null): string {
-  const fechaAnuncioStr = fechaAnuncio
-    ? fechaAnuncio.toLocaleDateString('en-US', { timeZone: ZONA_FECHAS, day: 'numeric', month: 'long', year: 'numeric' })
-    : 'an unspecified date';
-
-  const fechaPrometidaStr = fechaPrometida
-    ? fechaPrometida.toLocaleDateString('en-US', { timeZone: ZONA_FECHAS, month: 'long', year: 'numeric' })
-    : null;
-
-  // Determine the current status, in prose form
-  const estadoTexto: Record<string, string> = {
-    'prometido': 'remains a promise with no concrete actions reported',
-    'en_desarrollo': 'is in the development phase, according to official sources',
-    'operando': 'is operating, according to official reports',
-    'incumplido': 'remains unfulfilled, with none of the promised actions having materialized',
-    'abandonado': 'appears to have been abandoned, with no official communication on the matter'
-  };
-
-  const estadoActual = estadoTexto[anuncio.status] || 'has an undetermined status';
-
-  // Build the paragraph
-  let resumen = `On ${fechaAnuncioStr}, ${anuncio.responsable} announced ${anuncio.titulo}`;
-
-  if (fechaPrometidaStr) {
-    resumen += `, publicly committing to implement it by ${fechaPrometidaStr}`;
-  }
-
-  resumen += `. ${anuncio.descripcion}`;
-
-  // Add the current status unless it is "operating"
-  if (anuncio.status !== 'operando') {
-    resumen += ` As of now, the project ${estadoActual}.`;
-  }
-
-  return resumen;
-}
 
 // Group events by month
 function agruparEventosPorMes(eventos: EventoTimeline[]): Record<string, EventoTimeline[]> {
   const agrupados: Record<string, EventoTimeline[]> = {};
 
   eventos.forEach(evento => {
-    const fecha = timestampToDate(evento.fecha) || new Date();
-    const mes = `${(fecha.getMonth() + 1).toString().padStart(2, '0')}-${fecha.getFullYear()}`;
+    const fecha = timestampToDate(evento.fecha);
+    if (!fecha) return;
+    const mes = mesDe(fecha);
 
     if (!agrupados[mes]) {
       agrupados[mes] = [];
