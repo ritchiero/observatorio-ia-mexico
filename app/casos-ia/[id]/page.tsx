@@ -1,5 +1,7 @@
 'use client';
 
+import DetalleEnBreve from '@/components/DetalleEnBreve';
+
 import { useState, useEffect, use } from 'react';
 import { ZONA_FECHAS } from '@/lib/utils';
 import Link from 'next/link';
@@ -152,6 +154,22 @@ export default function CasoDetallePage({ params }: { params: Promise<{ id: stri
 
       {/* Contenido principal */}
       <div className="max-w-6xl mx-auto px-4 md:px-12 lg:px-24 py-8 md:py-12">
+        <div className="mb-8">
+          <DetalleEnBreve
+            kind="Expediente judicial"
+            title="Qué se discutió"
+            summary={caso.resumen}
+            fallback="La ficha no incluye un resumen del caso."
+            statusTitle="En qué va"
+            status={estadoBadge.text}
+            context={
+              <>
+                {caso.tribunalActual && <p>{caso.tribunalActual}</p>}
+                {caso.expedienteActual && <p className="mt-1 font-mono">{caso.expedienteActual}</p>}
+              </>
+            }
+          />
+        </div>
         <div className="grid lg:grid-cols-3 gap-8">
           {/* Columna principal (2/3) */}
           <div className="lg:col-span-2 space-y-8">
@@ -389,16 +407,6 @@ export default function CasoDetallePage({ params }: { params: Promise<{ id: stri
               </section>
             ))}
 
-            {/* ===== RESUMEN ===== */}
-            <section>
-              <h2 className="font-serif-display text-2xl font-light text-gray-900 mb-4">
-                Resumen del caso
-              </h2>
-              <p className="text-gray-700 font-sans-tech text-lg leading-relaxed">
-                {caso.resumen}
-              </p>
-            </section>
-
             {/* ===== ELEMENTO IA ===== */}
             <section className="bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-100 rounded-xl p-6">
               <h2 className="font-sans-tech text-sm font-semibold text-blue-700 uppercase tracking-wider mb-3 flex items-center gap-2">
@@ -473,9 +481,9 @@ export default function CasoDetallePage({ params }: { params: Promise<{ id: stri
                           <div className="flex items-center gap-4 text-sm text-gray-500 mb-3">
                             <span className="flex items-center gap-1">
                               <Calendar size={14} />
-                              {formatFecha(inst.fechaIngreso)}
+                              {inst.fechaIngreso && Number.isFinite(Date.parse(inst.fechaIngreso)) ? formatFecha(inst.fechaIngreso) : 'Ingreso sin fecha registrada'}
                             </span>
-                            {inst.fechaResolucion && (
+                            {inst.fechaResolucion && Number.isFinite(Date.parse(inst.fechaResolucion)) && (
                               <>
                                 <span>→</span>
                                 <span>{formatFecha(inst.fechaResolucion)}</span>

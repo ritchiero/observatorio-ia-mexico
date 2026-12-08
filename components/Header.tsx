@@ -1,14 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { dict } from '@/lib/i18n/dictionary';
 
 export default function Header() {
-  const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
-  const isEn = pathname.startsWith('/en');
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuOpen = openOn === pathname;
+  const isEn = pathname === '/en' || pathname.startsWith('/en/');
   const t = dict(isEn ? 'en' : 'es').nav;
   const p = (es: string) => (isEn ? `/en${es}` : es);
   // Ruta espejo en el otro idioma: /en/hemeroteca/x <-> /hemeroteca/x.
@@ -22,11 +24,22 @@ export default function Header() {
   // vitrina de pantalla completa; ocultamos el header global en ambos.
   if (pathname === '/' || pathname === '/en' || pathname === '/mapa-vivo' || pathname === '/en/mapa-vivo') return null;
 
+  const primary = [['/legislacion', t.legislacion], ['/casos-ia', t.casos], ['/hemeroteca', t.hemeroteca]];
+  const secondary = [['/', t.tracker], ['/recap', t.recap], ['/actividad', t.actividad], ['/mapa-vivo', t.mapaVivo],
+    ['/metodologia', t.metodologia], ['/informe-2026', t.informe]];
+  const current = (href: string) => pathname === p(href) || (href !== '/' && pathname.startsWith(p(href) + '/'));
+  const more = isEn ? 'More' : 'Más';
+
   return (
-    <header className="border-b border-gray-200 bg-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-14 sm:h-16">
-          <Link href="/" className="hover:opacity-80 transition-opacity group">
+    <header className="relative z-20 border-b border-slate-200 bg-white"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && menuOpen) {
+          setOpenOn(null);
+          buttonRef.current?.focus();
+        }
+      }}>
+      <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:px-8">
+          <Link href={p('/')} className="row-start-1 justify-self-start transition-opacity hover:opacity-80">
             <div className="flex items-center gap-2 sm:gap-3">
               <div className="flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9">
                 <svg viewBox="0 0 100 100" className="w-full h-full" fill="none" aria-label="Observatorio IA México" role="img">
@@ -52,57 +65,41 @@ export default function Header() {
             </div>
           </Link>
 
-          <nav className="hidden sm:flex items-center gap-1">
-            <Link href={p('/')} className="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all">{t.tracker}</Link>
-            <Link href={p('/legislacion')} className="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all">{t.legislacion}</Link>
-            <Link href={p('/casos-ia')} className="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all">{t.casos}</Link>
-            <Link href={p('/hemeroteca')} className="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all">{t.hemeroteca}</Link>
-            <Link href={p('/recap')} className="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all">{t.recap}</Link>
-            <Link href={p('/actividad')} className="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all">{t.actividad}</Link>
-            <Link href={p('/mapa-vivo')} className="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all">{t.mapaVivo}</Link>
-            <Link href={p('/metodologia')} className="px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-all">{t.metodologia}</Link>
-            <Link href={p('/informe-2026')} className="px-3 py-1.5 text-sm font-semibold text-cyan-700 hover:text-cyan-800 hover:bg-cyan-50 rounded-lg transition-all">{t.informe}</Link>
-            <a
-              href={otherLocaleHref}
-              className="ml-2 px-2.5 py-1 text-xs font-mono font-semibold text-gray-400 hover:text-cyan-700 border border-gray-200 hover:border-cyan-300 rounded-lg transition-all"
-              title={isEn ? 'Ver en español' : 'View in English'}
-            >
-              {isEn ? 'ES' : 'EN'}
-            </a>
-          </nav>
+        <nav aria-label={isEn ? 'Main sections' : 'Secciones principales'}
+          className="col-span-2 row-start-2 grid grid-cols-3 items-stretch border-t border-slate-100 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:flex lg:gap-1 lg:border-t-0">
+          {primary.map(([href, label]) => (
+            <Link key={href} href={p(href)} aria-current={current(href) ? 'page' : undefined} onClick={() => setOpenOn(null)}
+              className={`flex min-h-11 items-center justify-center px-1.5 text-center text-sm font-semibold underline-offset-4 hover:text-cyan-800 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-700 sm:px-4 ${current(href) ? 'text-cyan-800 underline' : 'text-slate-700'}`}>
+              {label}
+            </Link>
+          ))}
+        </nav>
 
-          <button
-            onClick={() => setMenuOpen(!menuOpen)}
-            className="sm:hidden p-2 -mr-2 text-gray-500 hover:text-gray-900 focus:outline-none"
-            aria-label="Abrir menú"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              {menuOpen ? (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              ) : (
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-              )}
+        <div className="relative col-start-2 row-start-1 flex min-h-14 items-center gap-2 justify-self-end lg:col-start-3 lg:min-h-16">
+          <button type="button" ref={buttonRef} aria-expanded={menuOpen} aria-controls="observatorio-more"
+            onClick={() => setOpenOn(menuOpen ? null : pathname)}
+            className="flex min-h-11 items-center gap-1.5 px-2 text-sm font-semibold text-slate-700 hover:text-cyan-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-700">
+            {more}
+            <svg viewBox="0 0 16 16" className={`h-3 w-3 motion-safe:transition-transform ${menuOpen ? 'rotate-180' : ''}`} aria-hidden="true" fill="none">
+              <path d="m3 6 5 5 5-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
-        </div>
-
-        {menuOpen && (
-          <nav className="sm:hidden border-t border-gray-200 py-3 space-y-1">
-            <Link href={p('/')} onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 rounded-lg transition-colors">{t.tracker}</Link>
-            <Link href={p('/legislacion')} onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 rounded-lg transition-colors">{t.legislacion}</Link>
-            <Link href={p('/casos-ia')} onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 rounded-lg transition-colors">{t.casos}</Link>
-            <Link href={p('/hemeroteca')} onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 rounded-lg transition-colors">{t.hemeroteca}</Link>
-            <Link href={p('/recap')} onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 rounded-lg transition-colors">{t.recap}</Link>
-            <Link href={p('/actividad')} onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 rounded-lg transition-colors">{t.actividad}</Link>
-            <Link href={p('/mapa-vivo')} onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 rounded-lg transition-colors">{t.mapaVivo}</Link>
-            <Link href={p('/metodologia')} onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-900 rounded-lg transition-colors">{t.metodologia}</Link>
-            <Link href={p('/informe-2026')} onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 text-sm font-semibold text-cyan-700 hover:bg-cyan-50 rounded-lg transition-colors">{t.informe}</Link>
-            <a href={otherLocaleHref} onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-3 py-2.5 text-sm font-mono font-semibold text-gray-500 hover:bg-gray-100 rounded-lg transition-colors">
-              {isEn ? '🇲🇽 Español' : '🇬🇧 English'}
-            </a>
+          <a href={otherLocaleHref} lang={isEn ? 'es' : 'en'} hrefLang={isEn ? 'es' : 'en'}
+            aria-label={isEn ? 'Ver en español' : 'View in English'}
+            className="flex min-h-11 min-w-10 items-center justify-center font-mono text-xs font-semibold text-slate-600 underline-offset-4 hover:text-cyan-800 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-700">
+            {isEn ? 'ES' : 'EN'}
+          </a>
+          <nav id="observatorio-more" aria-label={isEn ? 'More sections' : 'Más secciones'} hidden={!menuOpen}
+            className="absolute right-0 top-full z-10 w-52 max-w-[calc(100vw-2rem)] border border-slate-200 bg-white p-1 shadow-md">
+            {secondary.map(([href, label]) => (
+              <Link key={href} href={p(href)} aria-current={current(href) ? 'page' : undefined} onClick={() => setOpenOn(null)}
+                className={`flex min-h-11 items-center px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-cyan-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-700 ${current(href) ? 'bg-slate-50 font-semibold' : ''}`}>
+                {label}
+              </Link>
+            ))}
           </nav>
-        )}
+        </div>
       </div>
     </header>
   );
-              }
+}

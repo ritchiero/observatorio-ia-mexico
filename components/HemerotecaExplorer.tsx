@@ -1,33 +1,26 @@
 'use client';
 
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import {
   ArrowUpDown,
-  Building2,
   Download,
   ExternalLink,
-  FileText,
-  Landmark,
   Loader2,
-  MapPin,
   RotateCcw,
-  Scale,
   Search,
   Sparkles,
 } from 'lucide-react';
 import type { ItemHemeroteca, Tono } from '@/lib/hemeroteca';
 
-const TONO: Record<Tono, { bar: string; dot: string; text: string; chip: string; emblem: string; ring: string }> = {
-  green: { bar: 'bg-emerald-500', dot: 'bg-emerald-500', text: 'text-emerald-700', chip: 'bg-emerald-50 text-emerald-700', emblem: 'bg-emerald-50 text-emerald-700', ring: 'ring-emerald-100' },
-  blue: { bar: 'bg-cyan-500', dot: 'bg-cyan-500', text: 'text-cyan-700', chip: 'bg-cyan-50 text-cyan-700', emblem: 'bg-cyan-50 text-cyan-700', ring: 'ring-cyan-100' },
-  amber: { bar: 'bg-amber-500', dot: 'bg-amber-500', text: 'text-amber-700', chip: 'bg-amber-50 text-amber-700', emblem: 'bg-amber-50 text-amber-700', ring: 'ring-amber-100' },
-  red: { bar: 'bg-rose-500', dot: 'bg-rose-500', text: 'text-rose-700', chip: 'bg-rose-50 text-rose-700', emblem: 'bg-rose-50 text-rose-700', ring: 'ring-rose-100' },
-  violet: { bar: 'bg-violet-500', dot: 'bg-violet-500', text: 'text-violet-700', chip: 'bg-violet-50 text-violet-700', emblem: 'bg-violet-50 text-violet-700', ring: 'ring-violet-100' },
-  slate: { bar: 'bg-slate-400', dot: 'bg-slate-400', text: 'text-slate-600', chip: 'bg-slate-100 text-slate-600', emblem: 'bg-slate-100 text-slate-600', ring: 'ring-slate-100' },
+const TONO: Record<Tono, { dot: string; text: string }> = {
+  green: { dot: 'bg-emerald-500', text: 'text-emerald-700' },
+  blue: { dot: 'bg-cyan-500', text: 'text-cyan-700' },
+  amber: { dot: 'bg-amber-500', text: 'text-amber-700' },
+  red: { dot: 'bg-rose-500', text: 'text-rose-700' },
+  violet: { dot: 'bg-violet-500', text: 'text-violet-700' },
+  slate: { dot: 'bg-slate-500', text: 'text-slate-700' },
 };
-const ICONO = { landmark: Landmark, scale: Scale, building: Building2, 'map-pin': MapPin } as const;
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const EJEMPLOS = ['deepfakes en elecciones', 'IA en justicia', 'derechos de autor', 'protección de datos', 'riesgo algorítmico'];
 
@@ -45,6 +38,7 @@ function compactNumber(n: number) {
 }
 
 export default function HemerotecaExplorer({ items }: { items: ItemHemeroteca[] }) {
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const anios = items.map((i) => Number(i.anio)).filter((n) => Number.isFinite(n));
   const minY = anios.length ? Math.min(...anios) : 2020;
   const maxY = anios.length ? Math.max(...anios) : 2026;
@@ -212,7 +206,13 @@ export default function HemerotecaExplorer({ items }: { items: ItemHemeroteca[] 
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[292px_minmax(0,1fr)]">
         <aside className="lg:sticky lg:top-6 lg:self-start">
-          <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm shadow-slate-200/40">
+          <button type="button" aria-expanded={filtersOpen} aria-controls="archive-filters"
+            onClick={() => setFiltersOpen((open) => !open)}
+            className="flex min-h-11 w-full items-center justify-between border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 lg:hidden">
+            Filtros
+            <span aria-hidden="true">{filtersOpen ? '−' : '+'}</span>
+          </button>
+          <div id="archive-filters" className={`border border-slate-200 bg-white p-4 lg:block ${filtersOpen ? 'block' : 'hidden'}`}>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h2 className="font-sans-tech text-base font-semibold text-slate-950">Filtros</h2>
@@ -275,7 +275,7 @@ export default function HemerotecaExplorer({ items }: { items: ItemHemeroteca[] 
           <div className="mb-4 rounded-lg border border-slate-200 bg-white p-3 shadow-sm shadow-slate-200/40">
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
               <div>
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-slate-500" aria-live="polite">
                   <strong className="text-slate-950">{compactNumber(filtrados.length)}</strong> {filtrados.length === 1 ? 'resultado' : 'resultados'}{activos ? ` de ${compactNumber(items.length)}` : ''}{filtrados.length > limite ? ` · mostrando ${limite} de ${compactNumber(filtrados.length)}` : ''}
                 </p>
                 {filtrosActivos.length > 0 && (
@@ -306,70 +306,35 @@ export default function HemerotecaExplorer({ items }: { items: ItemHemeroteca[] 
               <p className="mt-2 text-sm text-slate-500">Prueba limpiando una materia o ampliando el rango de años.</p>
             </div>
           ) : (
-            <ul className="space-y-3">
+            <ul className="divide-y divide-slate-200 border-y border-slate-300 bg-white px-4 sm:px-5">
               {visibles.map((it) => {
-                const org = TONO[it.organoTono];
-                const vig = TONO[it.vigenciaTono];
-                const Icon = ICONO[it.organoIcono as keyof typeof ICONO] ?? Landmark;
+                const status = TONO[it.vigenciaTono];
                 return (
                   <li key={it.id}>
-                    <article className={`group relative overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm shadow-slate-200/35 transition hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-lg hover:shadow-slate-200/55`}>
-                      <span className={`absolute inset-y-0 left-0 w-1 ${vig.bar}`} aria-hidden />
-                      <div className="grid gap-0 md:grid-cols-[144px_minmax(0,1fr)_168px]">
-                        <div className="flex items-center justify-center border-b border-slate-100 bg-slate-50/70 p-4 md:border-b-0 md:border-r">
-                          <div className={`flex h-24 w-full items-center justify-center rounded-lg bg-white p-3 ring-1 ${org.ring}`}>
-                            {it.organoLogo ? (
-                              <Image src={it.organoLogo} alt={it.organoLabel} width={140} height={84} className="max-h-16 w-auto object-contain" />
-                            ) : (
-                              <div className={`flex h-14 w-14 items-center justify-center rounded-lg ${org.emblem}`}>
-                                <Icon className="h-7 w-7" aria-hidden />
-                              </div>
-                            )}
-                          </div>
+                    <article className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-5 sm:py-5">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+                          <span className="font-semibold text-slate-700">{it.organoLabel}</span>
+                          <span className="tabular-nums">{it.fechaLegible || it.anio || 'Sin fecha'}</span>
+                          {it.numero && <span className="tabular-nums">#{it.numero}</span>}
+                          <span className={`inline-flex items-center gap-1.5 font-semibold ${status.text}`}>
+                            <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} aria-hidden="true" />{it.vigenciaLabel}
+                          </span>
                         </div>
-
-                        <div className="min-w-0 p-4 md:p-5">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className={`rounded-md px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] ${org.chip}`}>{it.organoLabel}</span>
-                            <span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">{it.jurisdiccion}</span>
-                            {it.numero && <span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-500">#{it.numero}</span>}
-                          </div>
-
-                          <h3 className="mt-3 text-xl font-semibold leading-snug text-slate-950 md:text-2xl">
-                            <Link href={`/hemeroteca/${it.slug}`} className="outline-none transition hover:text-cyan-700 focus:text-cyan-700">
-                              {it.titulo}
-                            </Link>
-                          </h3>
-                          <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">{it.resumen}</p>
-
-                          <div className="mt-3 flex flex-wrap gap-1.5">
-                            <span className="rounded-md bg-slate-950 px-2 py-1 text-[11px] font-medium text-white">{it.materia}</span>
-                            {it.tags.map((t) => <span key={t} className="rounded-md bg-slate-100 px-2 py-1 text-[11px] text-slate-600 capitalize">{t}</span>)}
-                            {it.tagsExtra > 0 && <span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] text-slate-500">+{it.tagsExtra}</span>}
-                          </div>
-                        </div>
-
-                        <div className="flex flex-col justify-between border-t border-slate-100 p-4 md:border-l md:border-t-0 md:p-5">
-                          <div>
-                            <div className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-400">{it.tipoLabel}</div>
-                            <div className="mt-2 text-sm text-slate-600">{it.fechaLegible || it.anio || 'Sin fecha'}</div>
-                            <div className={`mt-2 inline-flex items-center gap-1.5 text-xs font-semibold ${vig.text}`}>
-                              <span className={`h-1.5 w-1.5 rounded-full ${vig.dot}`} />{it.vigenciaLabel}
-                            </div>
-                            {it.estatusFuenteLabel && (
-                              <div className="mt-1 text-[11px] leading-4 text-slate-400">
-                                Fuente: {it.estatusFuenteLabel}
-                              </div>
-                            )}
-                          </div>
-                          <div className="mt-5 flex flex-wrap gap-2 md:flex-col">
-                            <Link href={`/hemeroteca/${it.slug}`} className="inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-cyan-300 hover:bg-cyan-50 hover:text-cyan-700">
-                              <FileText className="h-3.5 w-3.5" /> Ficha
-                            </Link>
-                            {it.copiaRespaldo && <a href={it.copiaRespaldo} target="_blank" rel="noopener" className="inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-cyan-300 hover:bg-cyan-50 hover:text-cyan-700"><Download className="h-3.5 w-3.5" /> PDF</a>}
-                            {it.urlGaceta && <a href={it.urlGaceta} target="_blank" rel="noopener" className="inline-flex items-center justify-center gap-1.5 rounded-md border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-cyan-300 hover:bg-cyan-50 hover:text-cyan-700"><ExternalLink className="h-3.5 w-3.5" /> Fuente</a>}
-                          </div>
-                        </div>
+                        <h3 className="mt-2 break-words font-serif-display text-xl font-semibold leading-snug text-slate-950 sm:text-2xl">
+                          <Link href={`/hemeroteca/${it.slug}`} className="underline-offset-4 hover:text-cyan-800 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-700">
+                            {it.titulo}
+                          </Link>
+                        </h3>
+                        <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-slate-600">{it.resumen}</p>
+                        <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
+                          <span>{it.materia}</span><span>{it.tipoLabel}</span>
+                          {it.estatusFuenteLabel && <span>{it.estatusFuenteLabel}</span>}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:flex-col sm:items-start sm:gap-1">
+                        {it.urlGaceta && <a href={it.urlGaceta} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-cyan-800 underline decoration-cyan-800/35 underline-offset-4 hover:decoration-current"><ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> Fuente oficial</a>}
+                        {it.copiaRespaldo && <a href={it.copiaRespaldo} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-slate-700 underline decoration-slate-400 underline-offset-4 hover:text-cyan-800"><Download className="h-3.5 w-3.5" aria-hidden="true" /> PDF</a>}
                       </div>
                     </article>
                   </li>
