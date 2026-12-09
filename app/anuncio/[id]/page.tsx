@@ -38,16 +38,18 @@ export default function AnuncioDetailPage() {
   const router = useRouter();
   const [anuncio, setAnuncio] = useState<Anuncio | null>(null);
   const [eventos, setEventos] = useState<EventoTimeline[]>([]);
+  const [seguimientoDisponible, setSeguimientoDisponible] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (params.id) {
       Promise.all([
         fetch(`/api/anuncios/${params.id}`).then(res => res.json()),
-        fetch(`/api/timeline/${params.id}`).then(res => res.json()).catch(() => null),
+        fetch(`/api/timeline/${params.id}`).then(res => res.ok ? res.json() : null).catch(() => null),
       ])
         .then(([anuncioData, timelineData]) => {
           setAnuncio(anuncioData.anuncio || null);
+          setSeguimientoDisponible(Array.isArray(timelineData?.eventos));
           setEventos(Array.isArray(timelineData?.eventos) ? timelineData.eventos : []);
           setLoading(false);
         })
@@ -209,7 +211,7 @@ export default function AnuncioDetailPage() {
                     Consultar fuente de la novedad
                   </a>
                 </div>
-              ) : <p className="mt-3">No consta un seguimiento fechado con fuente citada.</p>}
+              ) : <p className="mt-3">{seguimientoDisponible ? "No consta un seguimiento fechado con fuente citada." : "No se pudo cargar el seguimiento."}</p>}
               {fuenteAnuncio ? (
                 <a href={fuenteAnuncio} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block font-medium text-blue-800 underline underline-offset-4">
                   {fuenteOficial ? 'Consultar la fuente oficial' : 'Consultar la fuente citada del anuncio'}

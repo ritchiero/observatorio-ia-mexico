@@ -29,7 +29,7 @@ export function anuncioIllustration(id: string, title: string, institution?: str
 }
 
 export function anuncioPhoto(value: unknown): string | undefined {
-  if (typeof value !== 'string' || !value) return;
+  if (typeof value !== 'string' || !value || /[\u0000-\u0020\u007f]/.test(value)) return;
   if (/^\/(?![\\/])[^\\]+$/.test(value)) return value;
   try {
     const url = new URL(value);

@@ -50,13 +50,14 @@ export default function AnuncioDetailPageEn() {
   const router = useRouter();
   const [anuncio, setAnuncio] = useState<Anuncio | null>(null);
   const [eventos, setEventos] = useState<EventoTimeline[]>([]);
+  const [seguimientoDisponible, setSeguimientoDisponible] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (params.id) {
       Promise.all([
         fetch(`/api/anuncios/${params.id}`).then(res => res.json()),
-        fetch(`/api/timeline/${params.id}`).then(res => res.json()).catch(() => null),
+        fetch(`/api/timeline/${params.id}`).then(res => res.ok ? res.json() : null).catch(() => null),
         fetchOverlayEn('anuncios'),
         fetchOverlayEn('eventos'),
       ])
@@ -69,6 +70,7 @@ export default function AnuncioDetailPageEn() {
               ? aplicarOverlayDoc<Anuncio>(anuncioBase, overlayAnuncios, anuncioBase.id ?? (params.id as string))
               : null
           );
+          setSeguimientoDisponible(Array.isArray(timelineData?.eventos));
           setEventos(
             eventosBase.map(evento => aplicarOverlayDoc<EventoTimeline>(evento, overlayEventos, evento.id))
           );
@@ -232,7 +234,7 @@ export default function AnuncioDetailPageEn() {
                     Read the update source
                   </a>
                 </div>
-              ) : <p className="mt-3">No follow-up with a dated and cited source is on record.</p>}
+              ) : <p className="mt-3">{seguimientoDisponible ? "No follow-up with a dated and cited source is on record." : "The follow-up record could not be loaded."}</p>}
               {fuenteAnuncio ? (
                 <a href={fuenteAnuncio} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block font-medium text-blue-800 underline underline-offset-4">
                   {fuenteOficial ? 'Read the official source' : 'Read the cited announcement source'}
