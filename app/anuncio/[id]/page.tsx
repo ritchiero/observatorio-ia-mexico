@@ -2,6 +2,7 @@
 
 import DetalleEnBreve, { hrefDeFuente } from '@/components/DetalleEnBreve';
 import AnuncioImagen from '@/components/AnuncioImagen';
+import { anuncioFotoEvento } from '@/lib/anuncio-foto-evento';
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -91,6 +92,7 @@ export default function AnuncioDetailPage() {
     );
   }
 
+  const eventoInline = Boolean(anuncioFotoEvento(anuncio.id)?.xPost);
   const fechaAnuncio = timestampToDate(anuncio.fechaAnuncio);
   const fechaPrometida = timestampToDate(anuncio.fechaPrometida);
   const plazo = evaluarPlazo(anuncio as unknown as Parameters<typeof evaluarPlazo>[0]);
@@ -198,7 +200,7 @@ export default function AnuncioDetailPage() {
           fallback="No hay descripción registrada del anuncio."
           statusTitle="En qué va"
           status={<StatusBadge status={anuncio.status} />}
-          visual={<AnuncioImagen item={anuncio} locale="es" eager detail />}
+          visual={!eventoInline && <AnuncioImagen item={anuncio} locale="es" eager detail />}
           context={
             <>
               <p>Último estado registrado. El anuncio por sí solo no acredita que el proyecto esté en operación.</p>
@@ -220,6 +222,12 @@ export default function AnuncioDetailPage() {
             </>
           }
         />
+        {eventoInline && (
+          <div className="max-w-xl mx-auto">
+            <AnuncioImagen item={anuncio} locale="es" eager detail />
+          </div>
+        )}
+
 
         {/* Señal DERIVADA: el plazo venció y nadie lo ha revisado desde entonces.
             No afirma incumplimiento — eso exige evidencia y revisor (OIA-005/008). */}
