@@ -89,6 +89,16 @@
     "width": 640,
     "height": 427
   },
+  "congresoedomex": {
+    "titleEs": "Sede del Congreso del Estado de México, Toluca",
+    "titleEn": "State of Mexico Congress building, Toluca",
+    "author": "Juan Carlos Fonseca Mata",
+    "source": "https://commons.wikimedia.org/wiki/File:Congreso_del_Estado_de_M%C3%A9xico_%28Toluca%2C_EdoMex%29.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "width": 639,
+    "height": 480
+  },
   "corte": {
     "titleEs": "Fachada de la Suprema Corte de Justicia de la Nación",
     "titleEn": "Mexico’s Supreme Court building",
@@ -119,6 +129,16 @@
     "width": 640,
     "height": 427
   },
+  "guanajuato": {
+    "titleEs": "Palacio de Gobierno de Guanajuato",
+    "titleEn": "Guanajuato Government Palace",
+    "author": "Juan Carlos Fonseca Mata",
+    "source": "https://commons.wikimedia.org/wiki/File:Palacio_de_Gobierno_del_Estado_de_Guanajuato_I.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "width": 640,
+    "height": 480
+  },
   "hospital": {
     "titleEs": "Hospital General Regional 196 del IMSS",
     "titleEn": "IMSS General Regional Hospital 196",
@@ -126,6 +146,16 @@
     "source": "https://commons.wikimedia.org/wiki/File:Hospital_General_196_IMSS.jpg",
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "width": 640,
+    "height": 360
+  },
+  "impi": {
+    "titleEs": "Encuentro de representantes de la OMPI y el IMPI, foto de archivo",
+    "titleEn": "WIPO and IMPI representatives meeting, archive photograph",
+    "author": "WIPO | OMPI",
+    "source": "https://commons.wikimedia.org/wiki/File:WIPO_Assistant_Director_General_Meets_with_Director_General_of_Mexican_Institute_of_Industrial_Property.jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
     "width": 640,
     "height": 360
   },
@@ -137,6 +167,16 @@
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "width": 640,
+    "height": 480
+  },
+  "inundacion": {
+    "titleEs": "Inundación en Ecatepec, Estado de México, 2021",
+    "titleEn": "Flooding in Ecatepec, State of Mexico, in 2021",
+    "author": "PetrohsW",
+    "source": "https://commons.wikimedia.org/wiki/File:Inundacion20210906_ohs08.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "width": 270,
     "height": 480
   },
   "monterrey": {
@@ -159,6 +199,16 @@
     "width": 640,
     "height": 480
   },
+  "nvidia": {
+    "titleEs": "Jensen Huang en la presentación de NVIDIA en CES 2025",
+    "titleEn": "Jensen Huang during NVIDIA’s CES 2025 keynote",
+    "author": "Joseph Zadeh",
+    "source": "https://commons.wikimedia.org/wiki/File:Jensen_Huang_Nvidia_Keynote_CES_2025.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "width": 640,
+    "height": 360
+  },
   "palacio": {
     "titleEs": "Palacio Nacional, Ciudad de México",
     "titleEn": "National Palace, Mexico City",
@@ -177,6 +227,16 @@
     "license": "CC BY-SA 4.0",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
     "width": 445,
+    "height": 480
+  },
+  "queretaro": {
+    "titleEs": "Centro histórico de Santiago de Querétaro",
+    "titleEn": "Historic centre of Santiago de Querétaro",
+    "author": "Yoshihirootz",
+    "source": "https://commons.wikimedia.org/wiki/File:Centro_hist%C3%B3rico_de_Santiago_de_Quer%C3%A9taro.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "width": 361,
     "height": 480
   },
   "robotica": {
@@ -218,6 +278,26 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.5",
     "width": 360,
     "height": 480
+  },
+  "supercomputo": {
+    "titleEs": "Supercomputadora Summit en Oak Ridge, EE. UU.",
+    "titleEn": "Summit supercomputer at Oak Ridge, United States",
+    "author": "Lynn Freeny / U.S. Department of Energy",
+    "source": "https://commons.wikimedia.org/wiki/File:C17-145-9689_%2837147477183%29.jpg",
+    "license": "Public domain",
+    "licenseUrl": null,
+    "width": 640,
+    "height": 427
+  },
+  "talento": {
+    "titleEs": "Encuentro tecnológico Jalisco Talent Land, 2019",
+    "titleEn": "Jalisco Talent Land technology event, 2019",
+    "author": "Rico904",
+    "source": "https://commons.wikimedia.org/wiki/File:Jalisco_talent_land.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "width": 640,
+    "height": 427
   },
   "telemedicina2": {
     "titleEs": "Consulta médica por videollamada",
