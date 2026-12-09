@@ -96,7 +96,7 @@ export default function RegistroAnuncios({ anuncios, stats, loading, error, loca
                   const inlineEvent = Boolean(anuncioFotoEvento(item.id)?.xPost);
                   return (
                     <li key={item.id} className={inlineEvent
-                      ? 'grid grid-cols-1 items-start gap-x-6 gap-y-2 py-5 md:grid-cols-[minmax(0,1fr)_minmax(330px,0.95fr)]'
+                      ? 'grid grid-cols-1 items-start gap-x-6 gap-y-2 py-5 md:grid-cols-[minmax(0,1fr)_minmax(330px,0.95fr)] md:grid-rows-[auto_1fr]'
                       : 'grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 py-4 sm:grid-cols-[8.5rem_minmax(0,1fr)_9rem] sm:gap-x-5 sm:py-5 lg:grid-cols-[10rem_minmax(0,1fr)_10rem] lg:gap-x-7'}>
                       <div className={inlineEvent ? "col-start-1 row-start-3 min-w-0 md:col-start-2 md:row-span-2 md:row-start-1" : "col-start-1 row-span-2 self-start"}><AnuncioImagen item={item} locale={locale} eager={index < 3} /></div>
                       <div className={inlineEvent ? "col-start-1 row-start-1 min-w-0" : "col-start-2 min-w-0"}>
