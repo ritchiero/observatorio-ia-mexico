@@ -2,6 +2,7 @@
 
 import DetalleEnBreve, { hrefDeFuente } from '@/components/DetalleEnBreve';
 import AnuncioImagen from '@/components/AnuncioImagen';
+import { anuncioFotoEvento } from '@/lib/anuncio-foto-evento';
 
 import { useEffect, useState } from 'react';
 import { ZONA_FECHAS } from '@/lib/utils';
@@ -114,6 +115,7 @@ export default function AnuncioDetailPageEn() {
     );
   }
 
+  const eventoInline = Boolean(anuncioFotoEvento(anuncio.id)?.xPost);
   const fechaAnuncio = timestampToDate(anuncio.fechaAnuncio);
   const fechaPrometida = timestampToDate(anuncio.fechaPrometida);
   const plazo = evaluarPlazo(anuncio as unknown as Parameters<typeof evaluarPlazo>[0]);
@@ -221,7 +223,7 @@ export default function AnuncioDetailPageEn() {
           fallback="No announcement description is recorded."
           statusTitle="Where it stands"
           status={<StatusBadgeEn status={anuncio.status} />}
-          visual={<AnuncioImagen item={anuncio} locale="en" eager detail />}
+          visual={!eventoInline && <AnuncioImagen item={anuncio} locale="en" eager detail />}
           context={
             <>
               <p>Last recorded status. An announcement alone does not show that the project is operational.</p>
@@ -243,6 +245,12 @@ export default function AnuncioDetailPageEn() {
             </>
           }
         />
+        {eventoInline && (
+          <div className="max-w-xl mx-auto">
+            <AnuncioImagen item={anuncio} locale="en" eager detail />
+          </div>
+        )}
+
 
         {/* Derived signal: the deadline passed and nobody has reviewed it since.
             It does NOT assert non-compliance — that needs evidence and a reviewer. */}

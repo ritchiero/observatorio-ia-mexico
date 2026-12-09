@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Download } from 'lucide-react';
 import AnuncioImagen from '@/components/AnuncioImagen';
+import { anuncioFotoEvento } from '@/lib/anuncio-foto-evento';
 import { type StatusAnuncio } from '@/lib/estados';
 
 export interface AnuncioRegistro {
@@ -92,10 +93,13 @@ export default function RegistroAnuncios({ anuncios, stats, loading, error, loca
                   const [, , es, english, color, dot] = estado(item.status);
                   const date = new Date(item.fechaAnuncio || '');
                   const hasDate = Number.isFinite(date.getTime());
+                  const inlineEvent = Boolean(anuncioFotoEvento(item.id)?.xPost);
                   return (
-                    <li key={item.id} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 py-4 sm:grid-cols-[8.5rem_minmax(0,1fr)_9rem] sm:gap-x-5 sm:py-5 lg:grid-cols-[10rem_minmax(0,1fr)_10rem] lg:gap-x-7">
-                      <div className="col-start-1 row-span-2 self-start"><AnuncioImagen item={item} locale={locale} eager={index < 3} /></div>
-                      <div className="col-start-2 min-w-0">
+                    <li key={item.id} className={inlineEvent
+                      ? 'grid grid-cols-1 items-start gap-x-6 gap-y-2 py-5 md:grid-cols-[minmax(0,1fr)_minmax(330px,0.95fr)] md:grid-rows-[auto_1fr]'
+                      : 'grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 py-4 sm:grid-cols-[8.5rem_minmax(0,1fr)_9rem] sm:gap-x-5 sm:py-5 lg:grid-cols-[10rem_minmax(0,1fr)_10rem] lg:gap-x-7'}>
+                      <div className={inlineEvent ? "col-start-1 row-start-3 min-w-0 md:col-start-2 md:row-span-2 md:row-start-1" : "col-start-1 row-span-2 self-start"}><AnuncioImagen item={item} locale={locale} eager={index < 3} /></div>
+                      <div className={inlineEvent ? "col-start-1 row-start-1 min-w-0" : "col-start-2 min-w-0"}>
                         <p className="mb-1.5 text-xs font-medium text-slate-600">
                           {hasDate ? <time dateTime={date.toISOString()}>{dateFormatter.format(date)}</time> : en ? 'Date not recorded' : 'Fecha no registrada'}
                           {item.folio && <span className="ml-2 hidden border-l border-slate-300 pl-2 font-mono sm:inline">{item.folio}</span>}
@@ -107,7 +111,7 @@ export default function RegistroAnuncios({ anuncios, stats, loading, error, loca
                         </h3>
                         <p className="mt-1.5 break-words text-[13px] leading-snug text-slate-600">{item.dependencia?.trim() || (en ? 'Institution not listed' : 'Institución no indicada')}</p>
                       </div>
-                      <p className={`col-start-2 inline-flex items-center gap-1.5 text-xs font-semibold sm:col-start-3 sm:row-start-1 sm:justify-self-end ${color}`}>
+                      <p className={`inline-flex items-center gap-1.5 text-xs font-semibold ${inlineEvent ? "col-start-1 row-start-2 self-start" : "col-start-2 sm:col-start-3 sm:row-start-1 sm:justify-self-end"} ${color}`}>
                         <span className={`size-1.5 shrink-0 rounded-full ${dot}`} aria-hidden="true" />{en ? english : es}
                       </p>
                     </li>

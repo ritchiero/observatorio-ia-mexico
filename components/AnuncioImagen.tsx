@@ -15,7 +15,7 @@ export default function AnuncioImagen({
 }) {
   const [failed, setFailed] = useState<string[]>([]);
   const event = anuncioFotoEvento(item.id);
-  if (event) return <AnuncioFotoEvento event={event} locale={locale} detail={detail} />;
+  if (event?.xPost) return <AnuncioFotoEvento event={event} locale={locale} />;
   const en = locale === 'en';
   const existing = anuncioPhoto(item.imagen, item.id);
   const contextual = anuncioContexto(item.id, item.titulo, item.dependencia);
@@ -48,6 +48,9 @@ export default function AnuncioImagen({
             )}
           </>
         ) : label}
+        {detail && event && (
+          <a href={event.source} target="_blank" rel="noopener noreferrer" className="mt-1 block text-xs text-slate-600 underline underline-offset-2">{event.sourceName}</a>
+        )}
       </figcaption>
     </figure>
   );

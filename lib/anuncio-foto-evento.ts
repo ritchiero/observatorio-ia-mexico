@@ -5,6 +5,8 @@ type EventPhoto = {
   titleEs: string;
   titleEn: string;
   xPost?: string;
+  xSource?: string;
+  kind?: 'photo' | 'video';
 };
 
 /** Only verified event photos. Context photos are never used in their place. */
@@ -16,6 +18,7 @@ const photos: Readonly<Record<string, EventPhoto>> = {
     titleEs: 'Claudia Sheinbaum y Greg Brockman en Palacio Nacional',
     titleEn: 'Claudia Sheinbaum and Greg Brockman at the National Palace',
     xPost: '2120695275912118376',
+    kind: 'photo',
   },
   qXE6CKHfxnfQxYoI5zLi: {
     href: 'https://www.gob.mx/cms/uploads/press/main_image/324693/post_a83fc6f0-ad26-49b1-ad64-a7661b2404ed.jpeg',
@@ -23,6 +26,9 @@ const photos: Readonly<Record<string, EventPhoto>> = {
     sourceName: 'Presidencia de México',
     titleEs: 'Visita al Hospital Popular de Nanshan, Shenzhen',
     titleEn: 'Visit to Nanshan People’s Hospital, Shenzhen',
+    xPost: '2122909946106818973',
+    xSource: 'https://x.com/El_Universal_Mx/status/2122909946106818973',
+    kind: 'video',
   },
   UznqCGi3V8SIATDWRwKl: {
     href: 'https://www.gob.mx/cms/uploads/press/main_image/324402/post_presidenta_CSP.jpeg',
@@ -30,6 +36,9 @@ const photos: Readonly<Record<string, EventPhoto>> = {
     sourceName: 'Presidencia de México',
     titleEs: 'Presentación de la inversión de WEG en Hidalgo',
     titleEn: 'Announcement of WEG’s investment in Hidalgo',
+    xPost: '2120882173490122843',
+    xSource: 'https://x.com/Candelaria___/status/2120882173490122843',
+    kind: 'video',
   },
   jB1tJLdWkVcbuuKrDNYk: {
     href: 'https://todos.cicese.mx/wp-content/uploads/2026/10/Boletin-52_Laboratorio-de-Supercomputo-e-IA_CICESE_1-scaled.jpg',
