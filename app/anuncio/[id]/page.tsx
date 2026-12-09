@@ -198,7 +198,7 @@ export default function AnuncioDetailPage() {
           fallback="No hay descripción registrada del anuncio."
           statusTitle="En qué va"
           status={<StatusBadge status={anuncio.status} />}
-          visual={<AnuncioImagen item={anuncio} locale="es" eager />}
+          visual={<AnuncioImagen item={anuncio} locale="es" eager detail />}
           context={
             <>
               <p>Último estado registrado. El anuncio por sí solo no acredita que el proyecto esté en operación.</p>
