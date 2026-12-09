@@ -1,6 +1,7 @@
 'use client';
 
 import DetalleEnBreve, { hrefDeFuente } from '@/components/DetalleEnBreve';
+import AnuncioImagen from '@/components/AnuncioImagen';
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -37,17 +38,19 @@ export default function AnuncioDetailPage() {
   const router = useRouter();
   const [anuncio, setAnuncio] = useState<Anuncio | null>(null);
   const [eventos, setEventos] = useState<EventoTimeline[]>([]);
+  const [seguimientoDisponible, setSeguimientoDisponible] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (params.id) {
       Promise.all([
         fetch(`/api/anuncios/${params.id}`).then(res => res.json()),
-        fetch(`/api/timeline/${params.id}`).then(res => res.json()),
+        fetch(`/api/timeline/${params.id}`).then(res => res.ok ? res.json() : null).catch(() => null),
       ])
         .then(([anuncioData, timelineData]) => {
           setAnuncio(anuncioData.anuncio || null);
-          setEventos(timelineData.eventos || []);
+          setSeguimientoDisponible(Array.isArray(timelineData?.eventos));
+          setEventos(Array.isArray(timelineData?.eventos) ? timelineData.eventos : []);
           setLoading(false);
         })
         .catch(err => {
@@ -99,7 +102,15 @@ export default function AnuncioDetailPage() {
     ...fuentes.filter(f => tipoPrioritario(f.tipo) && hrefDeFuente(f.url)),
     ...fuentes.filter(f => !tipoPrioritario(f.tipo) && hrefDeFuente(f.url)),
   ];
-  const fuenteOficial = todasLasFuentes.find(f => esDominioOficial(f.url));
+  const fuenteOriginal = hrefDeFuente(anuncio.fuenteOriginal);
+  const fuenteOficial = hrefDeFuente(todasLasFuentes.find(f => esDominioOficial(f.url))?.url) ||
+    (esDominioOficial(fuenteOriginal || '') ? fuenteOriginal : undefined);
+  const fuenteAnuncio = fuenteOficial || hrefDeFuente(todasLasFuentes[0]?.url) || fuenteOriginal;
+  const seguimiento = eventos
+    .filter(e => e.tipo !== 'anuncio_inicial' && !!timestampToDate(e.fecha) && Array.isArray(e.fuentes))
+    .map(e => ({ fecha: timestampToDate(e.fecha)!, titulo: e.titulo, fuente: e.fuentes.map(f => hrefDeFuente(f?.url)).find(Boolean) }))
+    .filter(e => !!e.fuente)
+    .sort((a, b) => b.fecha.getTime() - a.fecha.getTime())[0];
   const citaDocumental = todasLasFuentes.find(f =>
     tipoPrioritario(f.tipo) && f.extracto?.trim() && esDominioOficial(f.url)
   );
@@ -187,14 +198,25 @@ export default function AnuncioDetailPage() {
           fallback="No hay descripción registrada del anuncio."
           statusTitle="En qué va"
           status={<StatusBadge status={anuncio.status} />}
+          visual={<AnuncioImagen item={anuncio} locale="es" eager />}
           context={
             <>
               <p>Último estado registrado. El anuncio por sí solo no acredita que el proyecto esté en operación.</p>
-              {fuenteOficial && (
-                <a href={hrefDeFuente(fuenteOficial.url)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block font-medium text-blue-800 underline underline-offset-4">
-                  Consultar la fuente oficial
+              <p className="mt-3"><strong>Plazo publicado:</strong> {fechaPrometida ? formatDate(fechaPrometida) : 'No consta un plazo publicado'}</p>
+              {seguimiento?.fuente ? (
+                <div className="mt-3 border-t border-slate-200 pt-3">
+                  <p className="font-semibold">Última novedad con fuente citada</p>
+                  <p>{formatDate(seguimiento.fecha)} · {seguimiento.titulo}</p>
+                  <a href={seguimiento.fuente} target="_blank" rel="noopener noreferrer" className="inline-block text-blue-800 underline underline-offset-4">
+                    Consultar fuente de la novedad
+                  </a>
+                </div>
+              ) : <p className="mt-3">{seguimientoDisponible ? "No consta un seguimiento fechado con fuente citada." : "No se pudo cargar el seguimiento."}</p>}
+              {fuenteAnuncio ? (
+                <a href={fuenteAnuncio} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block font-medium text-blue-800 underline underline-offset-4">
+                  {fuenteOficial ? 'Consultar la fuente oficial' : 'Consultar la fuente citada del anuncio'}
                 </a>
-              )}
+              ) : <p className="mt-3">Esta ficha no tiene una fuente del anuncio citada.</p>}
             </>
           }
         />
