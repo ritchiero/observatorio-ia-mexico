@@ -124,6 +124,7 @@ export default function Home() {
       incumplido: anuncios.filter(a => a.status === 'incumplido').length,
       prometido: anuncios.filter(a => a.status === 'prometido').length,
       concluido: anuncios.filter(a => a.status === 'concluido').length,
+      abandonado: anuncios.filter(a => a.status === 'abandonado').length,
       sinClasificar: anuncios.filter(a => !conocidos.includes(a.status ?? '')).length,
     };
   }, [anuncios]);

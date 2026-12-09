@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Download } from 'lucide-react';
 import AnuncioImagen from '@/components/AnuncioImagen';
+import { type StatusAnuncio } from '@/lib/estados';
 
 export interface AnuncioRegistro {
   id: string;
@@ -17,16 +18,19 @@ export interface AnuncioRegistro {
   imagen?: string;
 }
 
-type Stats = Record<'total' | 'operando' | 'enDesarrollo' | 'prometido' | 'incumplido' | 'concluido' | 'sinClasificar', number>;
-const estados = [
-  ['operando', 'operando', 'Operando', 'Operating', 'text-emerald-800', 'bg-emerald-600'],
-  ['en_desarrollo', 'enDesarrollo', 'En desarrollo', 'In development', 'text-blue-800', 'bg-blue-600'],
-  ['prometido', 'prometido', 'Prometido', 'Promised', 'text-slate-700', 'bg-slate-400'],
-  ['incumplido', 'incumplido', 'Incumplido', 'Unfulfilled', 'text-red-800', 'bg-red-600'],
-  ['concluido', 'concluido', 'Concluido', 'Completed', 'text-teal-800', 'bg-teal-600'],
-  ['sin_clasificar', 'sinClasificar', 'Sin clasificar', 'Unclassified', 'text-amber-800', 'bg-amber-600'],
-] as const;
-const estado = (value: string) => estados.find(([key]) => key === value) ?? estados[5];
+type Stats = Record<'total' | 'operando' | 'enDesarrollo' | 'prometido' | 'incumplido' | 'concluido' | 'abandonado' | 'sinClasificar', number>;
+const estados = {
+  operando: ['operando', 'operando', 'Operando', 'Operating', 'text-emerald-800', 'bg-emerald-600'],
+  en_desarrollo: ['en_desarrollo', 'enDesarrollo', 'En desarrollo', 'In development', 'text-blue-800', 'bg-blue-600'],
+  prometido: ['prometido', 'prometido', 'Prometido', 'Promised', 'text-slate-700', 'bg-slate-400'],
+  incumplido: ['incumplido', 'incumplido', 'Incumplido', 'Unfulfilled', 'text-red-800', 'bg-red-600'],
+  concluido: ['concluido', 'concluido', 'Concluido', 'Completed', 'text-teal-800', 'bg-teal-600'],
+  abandonado: ['abandonado', 'abandonado', 'Abandonado', 'Abandoned', 'text-slate-800', 'bg-slate-600'],
+  sin_clasificar: ['sin_clasificar', 'sinClasificar', 'Sin clasificar', 'Unclassified', 'text-amber-800', 'bg-amber-600'],
+} as const satisfies Record<StatusAnuncio | 'sin_clasificar', readonly [string, keyof Stats, string, string, string, string]>;
+const estado = (value: string) => Object.hasOwn(estados, value)
+  ? estados[value as keyof typeof estados]
+  : estados.sin_clasificar;
 
 export default function RegistroAnuncios({ anuncios, stats, loading, error, locale }: {
   anuncios: AnuncioRegistro[];
@@ -64,7 +68,7 @@ export default function RegistroAnuncios({ anuncios, stats, loading, error, loca
             <fieldset className="flex min-w-0 flex-wrap gap-x-4 gap-y-2">
               <legend className="sr-only">{en ? 'Filter by status' : 'Filtrar por estado'}</legend>
               <Filter checked={filter === 'todos'} name={id} value="todos" onChange={setFilter} label={en ? 'All' : 'Todos'} count={stats.total} />
-              {estados.filter((entry) => stats[entry[1]] > 0).map(([value, stat, es, english, , dot]) => (
+              {Object.values(estados).filter((entry) => stats[entry[1]] > 0).map(([value, stat, es, english, , dot]) => (
                 <Filter key={value} checked={filter === value} name={id} value={value} onChange={setFilter} label={en ? english : es} count={stats[stat]} dot={dot} />
               ))}
             </fieldset>
