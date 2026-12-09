@@ -1,33 +1,56 @@
 'use client';
 
 import { useState } from 'react';
-import { anuncioIllustration, anuncioPhoto } from '@/lib/anuncio-visual';
+import { anuncioContexto, anuncioPhoto, coberturaFotografica } from '@/lib/anuncio-visual';
 
 export default function AnuncioImagen({
-  item, locale, eager = false,
+  item, locale, eager = false, detail = false,
 }: {
   item: { id: string; titulo: string; dependencia?: string; imagen?: unknown };
   locale: 'es' | 'en';
   eager?: boolean;
+  detail?: boolean;
 }) {
-  const [failedPhoto, setFailedPhoto] = useState<string>();
-  const photo = anuncioPhoto(item.imagen);
-  const illustration = anuncioIllustration(item.id, item.titulo, item.dependencia);
-  const hasPhoto = !!photo && photo !== failedPhoto;
+  const [failed, setFailed] = useState<string[]>([]);
+  const en = locale === 'en';
+  const existing = anuncioPhoto(item.imagen, item.id);
+  const contextual = anuncioContexto(item.id, item.titulo, item.dependencia);
+  const archival = Boolean(existing && !failed.includes(existing));
+  const photo = archival ? existing : contextual?.src;
+  const coverage = Object.hasOwn(coberturaFotografica, item.id) ? coberturaFotografica[item.id] : undefined;
+  if (!photo || failed.includes(photo)) return null;
+
+  const description = !archival && contextual ? (en ? contextual.titleEn : contextual.titleEs) : '';
+  const credit = !archival && contextual ? contextual : undefined;
+  const label = archival ? (en ? 'Archive image' : 'Imagen de archivo') : (en ? 'Context photo' : 'Foto de contexto');
+
   return (
     <figure className="min-w-0" data-announcement-image>
-      <div className="aspect-5/3 overflow-hidden rounded-sm bg-[#ebe8e0]">
-        {/* The fallback is local, decorative and is also the loading background. */}
-        <div className="relative size-full">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={illustration} alt="" width={320} height={192} loading={eager ? 'eager' : 'lazy'} decoding="async" className="size-full object-cover" />
-          {hasPhoto && (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img src={photo} alt="" width={320} height={192} loading={eager ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" onError={() => setFailedPhoto(photo)} className="absolute inset-0 size-full object-cover" />
-          )}
-        </div>
+      <div className="aspect-3/2 overflow-hidden rounded-sm bg-slate-100">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={photo} alt={description} width={320} height={213} loading={eager ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" onError={() => setFailed(previous => [...previous, photo])} className="size-full object-cover" />
       </div>
-      {!hasPhoto && <figcaption className="mt-1 text-[11px] leading-tight text-slate-600">{locale === 'en' ? 'Illustration' : 'Ilustración'}</figcaption>}
+      <figcaption className={detail ? 'mt-2 text-xs leading-relaxed text-slate-600' : 'mt-1 text-[11px] leading-snug text-slate-600'}>
+        {credit ? (
+          <>
+            <a href={credit.source} target="_blank" rel="noopener noreferrer" aria-label={`${label}: ${description}. ${credit.author}, ${credit.license}`} className="underline decoration-slate-300 underline-offset-2 hover:text-blue-800">{label}</a>
+            {detail && (
+              <>
+                <span> · {description}</span>
+                <span className="block">
+                  {credit.author} · {credit.licenseUrl ? <a href={credit.licenseUrl} rel="noopener noreferrer" target="_blank" className="underline underline-offset-2">{credit.license}</a> : (en ? 'Public domain (U.S.)' : 'Dominio público (EE. UU.)')}
+                  {' · '}{en ? 'Resized and cropped for display' : 'Redimensionada y recortada para su presentación'}
+                </span>
+              </>
+            )}
+          </>
+        ) : label}
+        {detail && coverage && (
+          <a href={coverage} target="_blank" rel="noopener noreferrer" className="mt-1 block font-semibold text-blue-800 underline underline-offset-2">
+            {en ? 'See the event photo at the source' : 'Ver foto del evento en la fuente'}
+          </a>
+        )}
+      </figcaption>
     </figure>
   );
 }

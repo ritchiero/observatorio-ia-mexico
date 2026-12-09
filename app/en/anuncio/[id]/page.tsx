@@ -221,7 +221,7 @@ export default function AnuncioDetailPageEn() {
           fallback="No announcement description is recorded."
           statusTitle="Where it stands"
           status={<StatusBadgeEn status={anuncio.status} />}
-          visual={<AnuncioImagen item={anuncio} locale="en" eager />}
+          visual={<AnuncioImagen item={anuncio} locale="en" eager detail />}
           context={
             <>
               <p>Last recorded status. An announcement alone does not show that the project is operational.</p>
