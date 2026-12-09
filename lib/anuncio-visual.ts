@@ -39,13 +39,6 @@ export function anuncioContexto(id: string, title: string, institution?: string)
   return key ? { ...photoCredits[key], src: `/anuncios/fotos/${key}.webp` } : undefined;
 }
 
-/** Only link to identified galleries/article photos; a link is not a license to republish. */
-export const coberturaFotografica: Readonly<Record<string, string>> = {
-  qXE6CKHfxnfQxYoI5zLi: 'https://www.jornada.com.mx/noticia/2026/11/18/politica/sheinbaum-visita-el-hospital-popular-del-distrito-de-nanshan-en-china',
-  jZJp5kvsvuePsPb5kZpB: 'https://www.nmas.com.mx/politica/sheinbaum-se-reune-con-greg-brockman-presidente-y-cofundador-de-openai/',
-  jB1tJLdWkVcbuuKrDNYk: 'https://todos.cicese.mx/labscia/',
-};
-
 const knownUnsuitableAsset: Readonly<Record<string, string>> = {
   hTPUwTzbgmEXlJZBjqTf: 'cached-f504984c112838d3.jpg',
   '6mkzdm2XyTNSVkz5XzZR': 'cached-c9a57cff247009ba.png',
