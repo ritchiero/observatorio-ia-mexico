@@ -1,6 +1,7 @@
 'use client';
 
 import DetalleEnBreve, { hrefDeFuente } from '@/components/DetalleEnBreve';
+import AnuncioImagen from '@/components/AnuncioImagen';
 
 import { useEffect, useState } from 'react';
 import { ZONA_FECHAS } from '@/lib/utils';
@@ -55,13 +56,13 @@ export default function AnuncioDetailPageEn() {
     if (params.id) {
       Promise.all([
         fetch(`/api/anuncios/${params.id}`).then(res => res.json()),
-        fetch(`/api/timeline/${params.id}`).then(res => res.json()),
+        fetch(`/api/timeline/${params.id}`).then(res => res.json()).catch(() => null),
         fetchOverlayEn('anuncios'),
         fetchOverlayEn('eventos'),
       ])
         .then(([anuncioData, timelineData, overlayAnuncios, overlayEventos]) => {
           const anuncioBase: Anuncio | null = anuncioData.anuncio || null;
-          const eventosBase: EventoTimeline[] = timelineData.eventos || [];
+          const eventosBase: EventoTimeline[] = Array.isArray(timelineData?.eventos) ? timelineData.eventos : [];
 
           setAnuncio(
             anuncioBase
@@ -122,7 +123,15 @@ export default function AnuncioDetailPageEn() {
     ...fuentes.filter(f => tipoPrioritario(f.tipo) && hrefDeFuente(f.url)),
     ...fuentes.filter(f => !tipoPrioritario(f.tipo) && hrefDeFuente(f.url)),
   ];
-  const fuenteOficial = todasLasFuentes.find(f => esDominioOficial(f.url));
+  const fuenteOriginal = hrefDeFuente(anuncio.fuenteOriginal);
+  const fuenteOficial = hrefDeFuente(todasLasFuentes.find(f => esDominioOficial(f.url))?.url) ||
+    (esDominioOficial(fuenteOriginal || '') ? fuenteOriginal : undefined);
+  const fuenteAnuncio = fuenteOficial || hrefDeFuente(todasLasFuentes[0]?.url) || fuenteOriginal;
+  const seguimiento = eventos
+    .filter(e => e.tipo !== 'anuncio_inicial' && !!timestampToDate(e.fecha) && Array.isArray(e.fuentes))
+    .map(e => ({ fecha: timestampToDate(e.fecha)!, titulo: e.titulo, fuente: e.fuentes.map(f => hrefDeFuente(f?.url)).find(Boolean) }))
+    .filter(e => !!e.fuente)
+    .sort((a, b) => b.fecha.getTime() - a.fecha.getTime())[0];
   const citaDocumental = todasLasFuentes.find(f =>
     tipoPrioritario(f.tipo) && f.extracto?.trim() && esDominioOficial(f.url)
   );
@@ -210,14 +219,25 @@ export default function AnuncioDetailPageEn() {
           fallback="No announcement description is recorded."
           statusTitle="Where it stands"
           status={<StatusBadgeEn status={anuncio.status} />}
+          visual={<AnuncioImagen item={anuncio} locale="en" eager />}
           context={
             <>
               <p>Last recorded status. An announcement alone does not show that the project is operational.</p>
-              {fuenteOficial && (
-                <a href={hrefDeFuente(fuenteOficial.url)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block font-medium text-blue-800 underline underline-offset-4">
-                  Read the official source
+              <p className="mt-3"><strong>Published deadline:</strong> {fechaPrometida ? formatDate(fechaPrometida) : 'No published deadline on record'}</p>
+              {seguimiento?.fuente ? (
+                <div className="mt-3 border-t border-slate-200 pt-3">
+                  <p className="font-semibold">Latest update with a cited source</p>
+                  <p>{formatDate(seguimiento.fecha)} · {seguimiento.titulo}</p>
+                  <a href={seguimiento.fuente} target="_blank" rel="noopener noreferrer" className="inline-block text-blue-800 underline underline-offset-4">
+                    Read the update source
+                  </a>
+                </div>
+              ) : <p className="mt-3">No follow-up with a dated and cited source is on record.</p>}
+              {fuenteAnuncio ? (
+                <a href={fuenteAnuncio} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block font-medium text-blue-800 underline underline-offset-4">
+                  {fuenteOficial ? 'Read the official source' : 'Read the cited announcement source'}
                 </a>
-              )}
+              ) : <p className="mt-3">No announcement source is cited in this record.</p>}
             </>
           }
         />

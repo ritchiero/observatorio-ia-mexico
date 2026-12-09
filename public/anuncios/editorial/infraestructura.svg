@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 192">
+<defs><pattern id="grain" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".62" fill="#2d3967" opacity=".19"/></pattern></defs>
+<path fill="#e8e9f0" d="M0 0h320v192H0z"/><path fill="url(#grain)" d="M0 0h320v192H0z"/>
+<circle cx="161" cy="95" r="80" fill="#fffaf1" opacity=".68"/>
+<path d="M16 31V16h15m258 0h15v15M16 161v15h15m258 0h15v-15" stroke="#2d3967" stroke-opacity=".45" stroke-width="1" fill="none"/>
+<g fill="#2d3967" stroke="#2d3967" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m75 92 84-54 84 54v69H75Z"/><path d="M104 94h110v67H104Z" fill="#f8f2e7"/><path d="M119 105h23v46h-23Zm30 0h23v46h-23Zm30 0h23v46h-23Z"/><path d="M121 116h19m-19 12h19m-19 12h19m11-24h19m-19 12h19m-19 12h19m11-24h19m-19 12h19m-19 12h19" stroke="#f8f2e7"/></g>
+<g fill="#b34f38" stroke="#b34f38" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m238 26-14 26h15l-6 25 22-34h-17l8-17Z"/></g>
+</svg>

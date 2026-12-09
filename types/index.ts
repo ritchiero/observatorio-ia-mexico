@@ -35,6 +35,7 @@ export interface Anuncio {
   fechaPrometida: Timestamp | null;
   responsable: string;
   dependencia: string;
+  imagen?: string; // Imagen documental registrada, cuando existe.
   fuenteOriginal: string; // Deprecated - usar fuentes[]
   fuentes?: Fuente[]; // Array de fuentes verificables
   resumenAgente?: string; // Resumen de hallazgos del agente de monitoreo
