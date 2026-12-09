@@ -11,7 +11,7 @@ const contentSecurityPolicyReportOnly = [
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
   "connect-src 'self' https: wss:",
-  "frame-src 'self' https://www.googletagmanager.com",
+  "frame-src 'self' https://www.googletagmanager.com https://platform.twitter.com",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
 ].join("; ");

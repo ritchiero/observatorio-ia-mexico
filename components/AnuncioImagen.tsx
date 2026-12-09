@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { anuncioContexto, anuncioPhoto, coberturaFotografica } from '@/lib/anuncio-visual';
+import { anuncioContexto, anuncioPhoto } from '@/lib/anuncio-visual';
+import { anuncioFotoEvento } from '@/lib/anuncio-foto-evento';
+import AnuncioFotoEvento from '@/components/AnuncioFotoEvento';
 
 export default function AnuncioImagen({
   item, locale, eager = false, detail = false,
@@ -12,12 +14,13 @@ export default function AnuncioImagen({
   detail?: boolean;
 }) {
   const [failed, setFailed] = useState<string[]>([]);
+  const event = anuncioFotoEvento(item.id);
+  if (event) return <AnuncioFotoEvento event={event} locale={locale} detail={detail} />;
   const en = locale === 'en';
   const existing = anuncioPhoto(item.imagen, item.id);
   const contextual = anuncioContexto(item.id, item.titulo, item.dependencia);
   const archival = Boolean(existing && !failed.includes(existing));
   const photo = archival ? existing : contextual?.src;
-  const coverage = Object.hasOwn(coberturaFotografica, item.id) ? coberturaFotografica[item.id] : undefined;
   if (!photo || failed.includes(photo)) return null;
 
   const description = !archival && contextual ? (en ? contextual.titleEn : contextual.titleEs) : '';
@@ -45,11 +48,6 @@ export default function AnuncioImagen({
             )}
           </>
         ) : label}
-        {detail && coverage && (
-          <a href={coverage} target="_blank" rel="noopener noreferrer" className="mt-1 block font-semibold text-blue-800 underline underline-offset-2">
-            {en ? 'See the event photo at the source' : 'Ver foto del evento en la fuente'}
-          </a>
-        )}
       </figcaption>
     </figure>
   );
