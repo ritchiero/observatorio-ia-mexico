@@ -12,6 +12,7 @@ import HeroSectionGlassEn from '@/components/HeroSectionGlassEn';
 import Novedades, { type RegistroPortada } from '@/app/(portada)/Novedades';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
+import PrecedentCards, { type PrecedentCardRecord } from '@/components/PrecedentCards';
 import { STATUS_ANUNCIO } from '@/lib/estados';
 import { fetchOverlayEn, aplicarOverlay } from '@/lib/i18n/client';
 
@@ -26,15 +27,7 @@ export default function HomeEn() {
   const [loadingLegStats, setLoadingLegStats] = useState(true);
   const [casosStats, setCasosStats] = useState({ total: 0, conCriterio: 0 });
   const [loadingCasos, setLoadingCasos] = useState(true);
-  const [casosDestacados, setCasosDestacados] = useState<Array<{
-    id: string;
-    nombre: string;
-    temaIA: string;
-    resumen: string;
-    estado?: string;
-    criterio?: { tiene?: boolean; rubro?: string };
-    criterios?: Array<{ tiene?: boolean }>;
-  }>>([]);
+  const [casosDestacados, setCasosDestacados] = useState<PrecedentCardRecord[]>([]);
 
   // Cargar anuncios/promesas de IA (ES) + overlay de traducción EN
   useEffect(() => {
@@ -154,7 +147,7 @@ export default function HomeEn() {
       <Novedades iniciativas={iniciativasPortada} anuncios={anuncios} casos={casosDestacados} loading={loadingAnuncios || loadingLegStats || loadingCasos} locale="en" />
 
       {/* Sección: Casos de IA */}
-      <section className="bg-gray-50 border-t border-gray-200/50 py-12 sm:py-16 px-4">
+      <section id="precedentes" className="scroll-mt-24 bg-gray-50 border-t border-gray-200/50 py-12 sm:py-16 px-4">
         <div className="max-w-6xl mx-auto">
           {/* Header */}
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10">
@@ -186,53 +179,7 @@ export default function HomeEn() {
             </div>
           </div>
 
-          {/* Casos reales */}
-          {loadingCasos ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-              {[1, 2].map((i) => (
-                <div key={i} className="bg-white border border-gray-200 rounded-xl p-5 animate-pulse">
-                  <div className="h-4 bg-gray-200 rounded w-1/4 mb-3"></div>
-                  <div className="h-5 bg-gray-200 rounded w-3/4 mb-2"></div>
-                  <div className="h-3 bg-gray-100 rounded w-full"></div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
-              {casosDestacados.map((caso) => {
-                const tieneCriterio = caso.criterio?.tiene || (caso.criterios && caso.criterios.length > 0);
-                const resuelto = caso.estado === 'resuelto';
-                const casoBadge = tieneCriterio
-                  ? { t: '📜 Legal Standard', c: 'bg-purple-100 text-purple-700' }
-                  : resuelto
-                  ? { t: '✅ Resolved', c: 'bg-green-100 text-green-700' }
-                  : { t: '📋 In progress', c: 'bg-gray-100 text-gray-600' };
-                return (
-                  <Link
-                    key={caso.id}
-                    href={`/en/casos-ia/${caso.id}`}
-                    className="bg-white border border-gray-200 rounded-xl p-5 hover:border-purple-300 hover:shadow-md transition-all group"
-                  >
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className={`px-2 py-0.5 text-[11px] font-sans-tech font-medium rounded-full ${casoBadge.c}`}>
-                        {casoBadge.t}
-                      </span>
-                    </div>
-                    <h3 className="font-sans-tech font-medium text-gray-900 text-sm mb-2 group-hover:text-purple-700 transition-colors line-clamp-1">
-                      {caso.nombre}
-                    </h3>
-                    <p className="text-xs text-gray-500 font-sans-tech line-clamp-2">
-                      {caso.resumen}
-                    </p>
-                    <div className="mt-3 flex items-center gap-1 text-xs text-purple-500 font-sans-tech font-medium opacity-0 group-hover:opacity-100 transition-opacity">
-                      View full case
-                      <ArrowRight size={12} />
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
+          <PrecedentCards cases={casosDestacados} loading={loadingCasos} locale="en" />
 
           {/* CTA */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
