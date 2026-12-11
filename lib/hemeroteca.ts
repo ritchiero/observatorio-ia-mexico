@@ -1,3 +1,4 @@
+import { archivoArt } from './hemeroteca-art';
 // Hemeroteca: capa de datos + render de los artículos MD (server-side, indexable).
 // Los artículos viven en Firestore (campo `articuloMD`) y se exponen vía /api/iniciativas.
 import { traduccionIniciativa, traduccionArticulo } from './i18n/traducciones';
@@ -512,7 +513,7 @@ export function tipoEtiqueta(tipo?: string, estatus?: string): string {
 }
 
 export interface ItemHemeroteca {
-  id: string; slug: string; titulo: string; resumen: string;
+  id: string; slug: string; titulo: string; resumen: string; arte: string;
   fecha?: string; anio: string; fechaLegible: string;
   materia: string; camaraGrupo: string;
   jurisdiccion: string;
@@ -534,7 +535,7 @@ export function toItem(f: FichaHemeroteca): ItemHemeroteca {
   let fechaLegible = '';
   try { if (f.fecha) fechaLegible = new Date(f.fecha).toLocaleDateString('es-MX', { timeZone: ZONA_FECHAS, day: 'numeric', month: 'short', year: 'numeric' }); } catch { /* */ }
   return {
-    id: f.id, slug: f.slug, titulo: f.titulo, resumen: f.resumen,
+    id: f.id, slug: f.slug, titulo: f.titulo, resumen: f.resumen, arte: archivoArt(f),
     fecha: f.fecha, anio: anioDe(f.fecha), fechaLegible,
     materia: materiaDe(f), camaraGrupo: camaraGrupo(f.camara),
     jurisdiccion: jurisdiccionDe(f.camara),

@@ -1,17 +1,15 @@
 'use client';
 
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
-import Link from 'next/link';
 import {
   ArrowUpDown,
-  Download,
-  ExternalLink,
   Loader2,
   RotateCcw,
   Search,
   Sparkles,
 } from 'lucide-react';
 import type { ItemHemeroteca, Tono } from '@/lib/hemeroteca';
+import HemerotecaResultCard from './HemerotecaResultCard';
 
 const TONO: Record<Tono, { dot: string; text: string }> = {
   green: { dot: 'bg-emerald-500', text: 'text-emerald-700' },
@@ -306,40 +304,12 @@ export default function HemerotecaExplorer({ items }: { items: ItemHemeroteca[] 
               <p className="mt-2 text-sm text-slate-500">Prueba limpiando una materia o ampliando el rango de años.</p>
             </div>
           ) : (
-            <ul className="divide-y divide-slate-200 border-y border-slate-300 bg-white px-4 sm:px-5">
-              {visibles.map((it) => {
-                const status = TONO[it.vigenciaTono];
-                return (
-                  <li key={it.id}>
-                    <article className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start sm:gap-5 sm:py-5">
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
-                          <span className="font-semibold text-slate-700">{it.organoLabel}</span>
-                          <span className="tabular-nums">{it.fechaLegible || it.anio || 'Sin fecha'}</span>
-                          {it.numero && <span className="tabular-nums">#{it.numero}</span>}
-                          <span className={`inline-flex items-center gap-1.5 font-semibold ${status.text}`}>
-                            <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} aria-hidden="true" />{it.vigenciaLabel}
-                          </span>
-                        </div>
-                        <h3 className="mt-2 break-words font-serif-display text-xl font-semibold leading-snug text-slate-950 sm:text-2xl">
-                          <Link href={`/hemeroteca/${it.slug}`} className="underline-offset-4 hover:text-cyan-800 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-700">
-                            {it.titulo}
-                          </Link>
-                        </h3>
-                        <p className="mt-1.5 line-clamp-2 text-sm leading-6 text-slate-600">{it.resumen}</p>
-                        <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
-                          <span>{it.materia}</span><span>{it.tipoLabel}</span>
-                          {it.estatusFuenteLabel && <span>{it.estatusFuenteLabel}</span>}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 sm:flex-col sm:items-start sm:gap-1">
-                        {it.urlGaceta && <a href={it.urlGaceta} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-cyan-800 underline decoration-cyan-800/35 underline-offset-4 hover:decoration-current"><ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> Fuente oficial</a>}
-                        {it.copiaRespaldo && <a href={it.copiaRespaldo} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-slate-700 underline decoration-slate-400 underline-offset-4 hover:text-cyan-800"><Download className="h-3.5 w-3.5" aria-hidden="true" /> PDF</a>}
-                      </div>
-                    </article>
-                  </li>
-                );
-              })}
+            <ul className="space-y-4">
+              {visibles.map((it) => (
+                <li key={it.id}>
+                  <HemerotecaResultCard item={it} locale="es" />
+                </li>
+              ))}
             </ul>
           )}
           {filtrados.length > limite && (
