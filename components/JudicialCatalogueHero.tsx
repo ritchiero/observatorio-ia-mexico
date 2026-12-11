@@ -7,6 +7,8 @@ const copy = {
     title: 'Criterios de IA',
     intro: 'Jurisprudencias, tesis aisladas y casos sobre inteligencia artificial en la justicia mexicana.',
     action: 'Explorar casos',
+    photo: 'Sede de la SCJN en Ciudad de México. Foto: ',
+    treatment: 'Tratamiento y recorte en lavanda.',
     stats: ['Casos', 'Con criterio', 'Jurisprudencias', 'Tesis aisladas'],
   },
   en: {
@@ -14,6 +16,8 @@ const copy = {
     title: 'Criteria for AI',
     intro: 'Binding precedents, isolated theses and cases on artificial intelligence in Mexico’s courts.',
     action: 'Explore cases',
+    photo: 'Supreme Court building in Mexico City. Photo: ',
+    treatment: 'Lavender treatment and crop.',
     stats: ['Cases', 'With precedent', 'Binding precedents', 'Isolated theses'],
   },
 };
@@ -59,6 +63,15 @@ export default function JudicialCatalogueHero({
             </div>
           ))}
         </dl>
+        <p className={styles.credit}>
+          {t.photo}
+          <a href="https://commons.wikimedia.org/wiki/File:Suprema_Corte_de_Justicia_de_la_Naci%C3%B3n_(M%C3%A9xico)_-_fachada_del_edificio_-_1.jpg">
+            ProtoplasmaKid / Wikimedia Commons
+          </a>
+          {' · '}
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>
+          {' · '}{t.treatment}
+        </p>
       </div>
     </section>
   );
