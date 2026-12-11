@@ -65,6 +65,7 @@ export const MATERIAS_EN: Record<string, string> = {
 };
 
 export const TIPOS_CRITERIO_EN: Record<string, { label: string; emoji: string }> = {
+  'Precedente SCJN': { label: 'Supreme Court precedent', emoji: '📌' },
   tesis_aislada: { label: 'Tesis Aislada (isolated thesis)', emoji: '📜' },
   jurisprudencia: { label: 'Jurisprudencia (binding precedent)', emoji: '⚖️' },
   sentencia_pleno_desestimada: { label: 'Full-Court Ruling (dismissed)', emoji: '🏛️' },
