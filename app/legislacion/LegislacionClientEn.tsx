@@ -7,6 +7,7 @@ import { IniciativaLegislativa, IniciativaStatus, CategoriaImpacto, CategoriaTem
 import { Scale, AlertCircle, ChevronDown, ChevronUp, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import FolioBadge from '@/components/FolioBadge';
+import LegislativeCatalogueHero from '@/components/LegislativeCatalogueHero';
 import { fetchOverlayEn, aplicarOverlay, OverlayEn } from '@/lib/i18n/client';
 import { ESTATUS_INICIATIVA_EN } from '@/lib/i18n/labels-en';
 import { dict } from '@/lib/i18n/dictionary';
@@ -231,64 +232,10 @@ export default function LegislacionClientEn({ iniciativas }: Props) {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* Hero Section - Observatorio style */}
-      <div className="relative bg-white border-b border-gray-200/50 overflow-hidden">
-        {/* Background effects */}
-        <div className="absolute inset-0 z-0">
-          <div className="absolute top-[-10%] right-[-10%] w-[400px] h-[400px] bg-blue-50 rounded-full blur-[100px]"></div>
-          <div className="absolute bottom-[-20%] left-[-10%] w-[300px] h-[300px] bg-blue-50/50 rounded-full blur-[80px]"></div>
-        </div>
-
-        {/* Nav: provided by the global Header (layout). Inline nav removed to avoid duplication. */}
-
-        <div className="relative z-10 max-w-6xl mx-auto px-6 md:px-12 lg:px-24 py-12 md:py-16">
-          {/* Badge */}
-          <div className="w-fit mb-6">
-            <div className="flex items-center gap-3 px-4 py-1.5 bg-gray-100 border border-gray-300/10 rounded-full">
-              <div className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
-              </div>
-              <span className="font-sans-tech text-xs uppercase tracking-widest text-gray-600/80">
-                Legislative Monitoring · {stats.total} Bills
-              </span>
-            </div>
-          </div>
-
-          {/* Title */}
-          <h1 className="font-serif-display text-4xl md:text-6xl lg:text-7xl font-light leading-[0.95] tracking-tight mb-6">
-            <span className="text-gray-900/90">Legislation</span>{' '}
-            <span className="italic text-blue-500">on AI</span>
-          </h1>
-
-          <p className="font-sans-tech text-lg md:text-xl text-gray-900/60 max-w-2xl leading-relaxed border-l border-blue-500/30 pl-6">
-            Automated tracking of bills, committee rulings and laws related to artificial intelligence in Mexico.
-          </p>
-
-          {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-10">
-            <div className="group bg-gray-100 border border-gray-300/10 rounded-xl p-4 hover:border-blue-500/30 transition-all cursor-default">
-              <div className="font-serif-display text-3xl md:text-4xl text-gray-900 group-hover:text-blue-500 transition-colors">{stats.total}</div>
-              <div className="font-sans-tech text-xs text-gray-900/40 uppercase tracking-widest mt-1">Bills</div>
-            </div>
-            <div className="group bg-blue-50 border border-blue-200/30 rounded-xl p-4 hover:border-blue-500/50 transition-all cursor-default">
-              <div className="font-serif-display text-3xl md:text-4xl text-blue-600 group-hover:text-blue-700 transition-colors">{stats.activas}</div>
-              <div className="font-sans-tech text-xs text-blue-600/60 uppercase tracking-widest mt-1">Active</div>
-            </div>
-            <div className="group bg-gray-100 border border-gray-300/10 rounded-xl p-4 hover:border-gray-400/30 transition-all cursor-default">
-              <div className="font-serif-display text-3xl md:text-4xl text-gray-600 group-hover:text-gray-700 transition-colors">{stats.desechadas}</div>
-              <div className="font-sans-tech text-xs text-gray-900/40 uppercase tracking-widest mt-1">Discarded</div>
-            </div>
-            <div className="group bg-emerald-50 border border-emerald-200/30 rounded-xl p-4 hover:border-emerald-500/50 transition-all cursor-default">
-              <div className="font-serif-display text-3xl md:text-4xl text-emerald-600 group-hover:text-emerald-700 transition-colors">{stats.aprobadas}</div>
-              <div className="font-sans-tech text-xs text-emerald-600/60 uppercase tracking-widest mt-1">Approved</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <LegislativeCatalogueHero locale="en" counts={stats} />
 
       {/* Filters */}
-      <section className="bg-gray-50 border-b border-gray-200/50 py-4 md:py-6">
+      <section id="legislative-catalogue" tabIndex={-1} className="scroll-mt-28 bg-gray-50 border-b border-gray-200/50 py-4 md:py-6">
         <div className="max-w-6xl mx-auto px-4 md:px-12 lg:px-24">
           {/* Search first on mobile */}
           <div className="flex gap-2 mb-4">

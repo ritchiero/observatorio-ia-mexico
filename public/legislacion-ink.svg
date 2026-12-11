@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <filter id="azul" color-interpolation-filters="sRGB">
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer>
+      <feFuncR type="table" tableValues=".14 .29 .58 .84 1"/>
+      <feFuncG type="table" tableValues=".31 .47 .69 .90 1"/>
+      <feFuncB type="table" tableValues=".62 .75 .89 .97 1"/>
+    </feComponentTransfer>
+  </filter>
+</svg>

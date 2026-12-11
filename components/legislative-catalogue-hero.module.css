@@ -1,0 +1,174 @@
+.hero {
+  --paper: #f8fafc;
+  --ink: #161f30;
+  --rule: #d9e2ec;
+  background-color: #e9eef4;
+  background-image:
+    radial-gradient(ellipse at 85% 100%, #a1bbdf80, transparent 65%),
+    radial-gradient(circle, #385b8641 0.7px, transparent 1.25px);
+  background-size: auto, 6px 6px;
+  padding: clamp(16px, 3.7vw, 56px) clamp(12px, 6.5vw, 100px);
+  color: var(--ink);
+}
+
+.sheet {
+  max-width: 1240px;
+  margin-inline: auto;
+  background: var(--paper);
+  border: 1px solid #c4d0df;
+  box-shadow: 0 14px 40px #20426a18;
+}
+
+.stage {
+  display: grid;
+  align-items: start;
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(380px, 38vw, 520px);
+}
+
+.copy {
+  width: min(52%, 540px);
+  padding: clamp(28px, 5.4vw, 80px) 0 32px clamp(25px, 5vw, 75px);
+  z-index: 1;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: 600 0.64rem/1.5 var(--font-jetbrains-mono, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #47556c;
+  margin: 0 0 16px;
+}
+
+.label span {
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  background: #315da5;
+}
+
+.title {
+  font: 500 clamp(2.85rem, 5vw, 5.1rem)/.98 "Cormorant Garamond", Georgia, serif;
+  letter-spacing: -.035em;
+  margin: 0;
+}
+
+.intro {
+  color: #43516a;
+  max-width: 34ch;
+  margin: 15px 0 19px;
+  font-size: clamp(.95rem, 1.45vw, 1.12rem);
+  line-height: 1.55;
+}
+
+.action {
+  width: fit-content;
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  border-bottom: 1px solid #3a69ab;
+  padding: 4px 0;
+  font-weight: 650;
+  font-size: .88rem;
+  color: #265291;
+}
+
+.action:hover { color: #161f30; }
+.action:focus-visible { outline: 2px solid #245391; outline-offset: 5px; }
+
+.art {
+  pointer-events: none;
+  position: absolute;
+  inset: 12% 0 0 30%;
+  overflow: hidden;
+  mix-blend-mode: multiply;
+  mask-image: linear-gradient(to right, transparent, #000 31%), linear-gradient(107deg, transparent 2%, #000 42%);
+  mask-composite: intersect;
+}
+
+.art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/legislacion-san-lazaro.webp") no-repeat 50% 32% / cover;
+  filter: url("/legislacion-ink.svg#azul");
+  mask-image: repeating-linear-gradient(0deg, #000 0 2px, #0006 2px 3px);
+}
+
+.art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, var(--paper), #f8fafc00 22%),
+    linear-gradient(153deg, var(--paper) 8%, #f8fafcef 18%, #f8fafc55 30%, #f8fafc00 42%);
+}
+
+.credit {
+  border-top: 1px solid var(--rule);
+  color: #46586e;
+  font-size: .68rem;
+  line-height: 1.45;
+  margin: 0;
+  padding: 7px clamp(12px, 3vw, 40px);
+}
+
+.credit a { text-decoration: underline; text-underline-offset: 2px; }
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--rule);
+  margin: 0;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: start;
+  gap: 5px;
+  padding: 16px clamp(12px, 3vw, 40px) 19px;
+}
+
+.stat + .stat { border-left: 1px solid var(--rule); }
+
+.stat dt {
+  color: #46586e;
+  font-size: .75rem;
+  line-height: 1.35;
+  font-weight: 550;
+}
+
+.stat dd {
+  color: #254f8b;
+  font: 550 clamp(1.9rem, 3vw, 2.55rem)/.95 "Cormorant Garamond", Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  margin: 0;
+}
+
+@media (max-width: 800px) {
+  .stage { min-height: 0; }
+  .copy { width: min(100%, 420px); padding: 28px 21px 15px; }
+  .label { margin-bottom: 12px; }
+  .intro { margin: 12px 0 10px; }
+  .art {
+    position: relative;
+    inset: auto;
+    min-height: clamp(170px, 40vw, 300px);
+    mask-image: none;
+  }
+  .art::before { background-image: url("/legislacion-san-lazaro-sm.webp"); background-position: 50% 32%; }
+  .art::after { background: linear-gradient(180deg, var(--paper), #f8fafc00 17%); }
+}
+
+@media (max-width: 460px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat { padding: 11px 20px 13px; }
+  .stat:nth-child(3) { border-left: 0; }
+  .stat:nth-child(n + 3) { border-top: 1px solid var(--rule); }
+}
