@@ -11,6 +11,8 @@
 }
 
 .rail {
+  /* Keep absolutely positioned screen-reader labels inside this scrollport. */
+  position: relative;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: min(83vw, 31rem);
