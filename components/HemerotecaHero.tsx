@@ -7,14 +7,14 @@ const copy = {
     title: 'Hemeroteca',
     intro: 'Consulta iniciativas, resoluciones y anuncios sobre IA en México. Ve directo al documento oficial.',
     action: 'Buscar en el archivo',
-    credits: 'Portadas históricas de la Hemeroteca Nacional Digital de México:',
+    credits: 'Portadas de publicaciones oficiales:',
   },
   en: {
     label: 'Observatorio IA México / Public archive',
     title: 'Archive',
     intro: 'Find legislative proposals, court decisions and public announcements on AI in Mexico, with links to official sources.',
     action: 'Search the archive',
-    credits: 'Historical front pages from Mexico’s National Digital Newspaper Library:',
+    credits: 'Covers from official publications:',
   },
 };
 
@@ -41,7 +41,11 @@ export default function HemerotecaHero({
               {t.action}<ArrowDownRight aria-hidden="true" size={16} />
             </a>}
           </div>
-          <div className={styles.art} aria-hidden="true" />
+          <div className={styles.art} aria-hidden="true">
+            <span className={styles.dof} />
+            <span className={styles.semanario} />
+            <span className={styles.gaceta} />
+          </div>
         </div>
 
         <dl className={styles.stats}>
@@ -55,9 +59,11 @@ export default function HemerotecaHero({
 
         <p className={styles.credit}>
           {t.credits}{' '}
-          <a href="https://commons.wikimedia.org/wiki/File:Reporte_de_El_Imparcial_-_p%C3%A1gina_1_(24-1-1907).pdf"><i>El Imparcial</i> (1907)</a>
+          <a href="https://dof.gob.mx/abrirPDF.php?archivo=11122026-MAT.pdf&amp;anio=2026&amp;repo=">DOF</a>
           {' · '}
-          <a href="https://commons.wikimedia.org/wiki/File:Reporte_de_El_Informador_-_p%C3%A1gina_1_(5-10-1917).pdf"><i>El Informador</i> (1917)</a>.
+          <a href="https://www.scjn.gob.mx/sites/default/files/gaceta/documentos/2025-12/01_NOV_COMPLETO.pdf">Gaceta del Semanario Judicial de la Federación</a>
+          {' · '}
+          <a href="https://sil.gobernacion.gob.mx/Archivos/Documentos/2025/11/asun_4978516_20251120_1763686517.pdf">Gaceta Parlamentaria</a>.
         </p>
       </div>
     </section>

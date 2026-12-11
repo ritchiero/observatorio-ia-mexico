@@ -87,37 +87,43 @@
   inset: 0 0 0 40%;
   overflow: hidden;
   mix-blend-mode: multiply;
-  mask-image: linear-gradient(to right, transparent 1%, #000 34%);
 }
 
-.art::before,
-.art::after {
-  content: "";
+.art span {
   position: absolute;
-  bottom: -48%;
-  width: 57%;
-  aspect-ratio: 4 / 5;
+  width: 37%;
+  aspect-ratio: 4 / 5.2;
   background-repeat: no-repeat;
   background-position: top center;
-  background-size: cover;
+  background-size: 100% auto;
   border: 1px solid #b8cdc6;
-  box-shadow: 0 10px 25px #345e4e33;
+  box-shadow: 0 8px 22px #345e4e32;
   filter: url("/hemeroteca-ink.svg#petroleo");
   mask-image: repeating-linear-gradient(0deg, #000 0 2px, #0008 2px 3px);
 }
 
-.art::before {
-  right: 0;
-  bottom: -25%;
-  background-image: url("/hemeroteca-imparcial.webp");
-  transform: rotate(12deg);
+.art .dof {
+  background-image: url("/hemeroteca-dof.webp");
+  left: 2%;
+  top: 28%;
+  z-index: 3;
+  transform: rotate(-11deg);
 }
 
-.art::after {
-  right: 30%;
-  bottom: -50%;
-  background-image: url("/hemeroteca-informador.webp");
-  transform: rotate(-12deg);
+.art .semanario {
+  background-image: url("/hemeroteca-semanario.webp");
+  left: 31%;
+  top: 12%;
+  z-index: 2;
+  transform: rotate(-4deg);
+}
+
+.art .gaceta {
+  background-image: url("/hemeroteca-gaceta.webp");
+  right: 1%;
+  top: 17%;
+  z-index: 1;
+  transform: rotate(11deg);
 }
 
 .credit {
@@ -170,12 +176,12 @@
   .art {
     position: relative;
     inset: auto;
-    min-height: clamp(125px, 24vw, 190px);
-    mask-image: linear-gradient(to right, transparent, #000 25%);
+    min-height: clamp(138px, 26vw, 205px);
   }
-  .art::before, .art::after { width: min(52%, 290px); bottom: auto; }
-  .art::before { top: 11%; right: 6%; }
-  .art::after { top: 19%; right: 38%; }
+  .art span { width: min(36%, 245px); }
+  .art .dof { top: 22%; left: 2%; }
+  .art .semanario { top: 13%; left: 32%; }
+  .art .gaceta { top: 18%; right: 2%; }
 }
 
 @media (max-width: 460px) {
