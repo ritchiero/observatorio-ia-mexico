@@ -1,0 +1,61 @@
+.section {
+  --inset: max(1rem, calc((100% - 72rem) / 2));
+  color: #20231d;
+  background: #e6e3d9 url('/novedades-fondo.svg') center / cover no-repeat;
+}
+
+.inset { margin-inline: var(--inset); }
+
+@media (min-width: 640px) {
+  .section { --inset: max(1.5rem, calc((100% - 72rem) / 2)); }
+}
+
+.rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(83vw, 31rem);
+  gap: clamp(.75rem, 1.45vw, 1.25rem);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--inset);
+  padding-inline: var(--inset);
+  padding-block: .35rem .75rem;
+  scrollbar-width: none;
+}
+
+.rail::-webkit-scrollbar { display: none; }
+
+.rail > li {
+  display: flex;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.rail > li:last-child { scroll-snap-align: end; }
+.rail > li:only-child { scroll-snap-align: start; }
+
+.card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-width: 0;
+  min-height: clamp(18.5rem, 33vw, 27.5rem);
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: clamp(1.35rem, 3vw, 1.85rem);
+  background: #f8f7f2;
+}
+
+.title {
+  font-size: clamp(1.75rem, 3.15vw, 2.6rem);
+  line-height: 1.055;
+  letter-spacing: -.022em;
+  overflow-wrap: anywhere;
+}
+
+.longTitle {
+  font-size: clamp(1.55rem, 2.65vw, 2.15rem);
+  line-height: 1.1;
+}

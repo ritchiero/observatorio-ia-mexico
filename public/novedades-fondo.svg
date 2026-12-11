@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 720" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="sky"><stop stop-color="#9eafba"/><stop offset="1" stop-color="#a9b7bf" stop-opacity="0"/></radialGradient>
+    <radialGradient id="stone"><stop stop-color="#b4ad89"/><stop offset="1" stop-color="#c8c2a8" stop-opacity="0"/></radialGradient>
+    <radialGradient id="chalk"><stop stop-color="#f6f2e8"/><stop offset="1" stop-color="#f1eee2" stop-opacity="0"/></radialGradient>
+    <filter id="stroke" x="-15%" y="-25%" width="130%" height="150%">
+      <feTurbulence type="fractalNoise" baseFrequency=".007 .025" numOctaves="3" seed="28" result="marbling"/>
+      <feDisplacementMap in="SourceGraphic" in2="marbling" scale="108" xChannelSelector="R" yChannelSelector="G"/>
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+    <filter id="linen" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".039 .67" numOctaves="3" seed="7"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <path fill="#e6e3d9" d="M0 0h1600v720H0z"/>
+  <ellipse cx="420" cy="130" rx="840" ry="406" fill="url(#sky)" opacity=".67"/>
+  <ellipse cx="1280" cy="590" rx="700" ry="310" fill="url(#stone)" opacity=".82"/>
+  <ellipse cx="1170" cy="80" rx="720" ry="330" fill="url(#chalk)" opacity=".88"/>
+  <ellipse cx="85" cy="690" rx="900" ry="320" fill="url(#chalk)" opacity=".82"/>
+  <g filter="url(#stroke)" opacity=".62">
+    <path d="M-110 298C175 270 254 217 545 239S959 308 1105 245" fill="none" stroke="#bbc8c8" stroke-width="93" stroke-opacity=".48"/>
+    <path d="M706 622c197-49 313-153 503-137s267-25 427-90" fill="none" stroke="#a6a17b" stroke-width="128" stroke-opacity=".60"/>
+    <path d="M681 663c160-19 335-164 568-142s352 18 414-22" fill="none" stroke="#c6c2a4" stroke-width="56" stroke-opacity=".63"/>
+    <path d="M-100 469c205-40 286-99 472-73s301 45 440 5" fill="none" stroke="#f1eee4" stroke-width="117" stroke-opacity=".73"/>
+  </g>
+  <path opacity=".14" filter="url(#linen)" d="M0 0h1600v720H0z" style="mix-blend-mode:multiply"/>
+</svg>
