@@ -56,7 +56,7 @@ export default async function HemerotecaPageEn() {
         </section>
 
         <p className="mt-10 border-t border-slate-200 pt-5 text-xs text-slate-400">
-          Summaries by Observatorio IA México, verified against the official source. Content is translated from the
+          Summaries by Observatorio IA México, verified against the official source. Record images are editorial illustrations. Content is translated from the
           original Spanish; official names of laws, courts and agencies are kept in Spanish with an English gloss.
           <Link href="/hemeroteca?hl=es" prefetch={false} className="ml-1 underline hover:text-cyan-700">Ver en español</Link>
         </p>

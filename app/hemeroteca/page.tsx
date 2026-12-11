@@ -56,7 +56,7 @@ export default async function HemerotecaPage() {
         </section>
 
         <p className="mt-10 border-t border-slate-200 pt-5 text-xs text-slate-400">
-          Síntesis del Observatorio IA México, verificadas contra la fuente oficial.
+          Síntesis del Observatorio IA México, verificadas contra la fuente oficial. Las imágenes de las fichas son ilustraciones editoriales.
         </p>
       </section>
     </div>
