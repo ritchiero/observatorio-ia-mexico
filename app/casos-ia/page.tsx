@@ -3,9 +3,11 @@
 import { useState, useEffect } from 'react';
 import { ZONA_FECHAS } from '@/lib/utils';
 import Link from 'next/link';
-import { Scale, Gavel, ChevronDown, ChevronUp, FileText, AlertCircle, Building, Calendar, ArrowRight } from 'lucide-react';
+import { Gavel, ChevronDown, ChevronUp, FileText, Building, ArrowRight } from 'lucide-react';
 import { CasoIA, TEMAS_IA, MATERIAS, getTipoCriterio, TemaIA } from '@/types/casos-ia';
 import FolioBadge from '@/components/FolioBadge';
+import { PrecedentArtwork } from '@/components/PrecedentCards';
+import precedentStyles from '@/components/precedent-cards.module.css';
 
 export default function CasosIAPage() {
   const [casos, setCasos] = useState<CasoIA[]>([]);
@@ -235,105 +237,125 @@ export default function CasosIAPage() {
                         : 'border-gray-200 hover:border-gray-300 hover:shadow-md'
                     }`}
                   >
-                    {/* Si tiene criterio, mostrarlo primero */}
-                    {tieneCriterio && caso.criterio && (
-                      <div className="bg-gradient-to-r from-purple-50 to-indigo-50 border-b border-purple-100 p-5 md:p-6">
-                        <div className="flex flex-wrap items-center gap-2 mb-3">
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold font-sans-tech bg-purple-100 text-purple-700 border border-purple-200">
-                            {getTipoCriterio(caso.criterio.tipo).emoji} {getTipoCriterio(caso.criterio.tipo).label}
-                          </span>
-                          {caso.criterio.registro && (
-                            <span className="text-xs font-mono text-purple-600">
-                              Registro: {caso.criterio.registro}
-                            </span>
-                          )}
-                          {caso.criterio.epoca && (
-                            <span className="text-xs text-purple-500">
-                              · {caso.criterio.epoca}
-                            </span>
-                          )}
-                        </div>
-                        
-                        <h3 className="font-sans-tech font-bold text-purple-900 text-lg md:text-xl mb-3 uppercase tracking-wide">
-                          {caso.criterio.rubro}
-                        </h3>
-                        
-                        <p className="text-purple-800/80 font-sans-tech text-sm leading-relaxed mb-4 line-clamp-3">
-                          "{caso.criterio.texto}"
-                        </p>
+                    <div className={precedentStyles.catalogueHeader} data-precedent-list-card={caso.id}>
+                      <div className={precedentStyles.catalogueCopy}>
+                        {/* Si tiene criterio, mostrarlo primero */}
+                        {tieneCriterio && caso.criterio && (
+                          <div className="bg-gradient-to-r from-purple-50 to-indigo-50 border-b border-purple-100 p-5 md:p-6">
+                            <div className="flex flex-wrap items-center gap-2 mb-3">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold font-sans-tech bg-purple-100 text-purple-700 border border-purple-200">
+                                {getTipoCriterio(caso.criterio.tipo).emoji} {getTipoCriterio(caso.criterio.tipo).label}
+                              </span>
+                              {caso.criterio.registro && (
+                                <span className="text-xs font-mono text-purple-600">
+                                  Registro: {caso.criterio.registro}
+                                </span>
+                              )}
+                              {caso.criterio.epoca && (
+                                <span className="text-xs text-purple-500">
+                                  · {caso.criterio.epoca}
+                                </span>
+                              )}
+                            </div>
 
-                        {/* Qué establece */}
-                        {caso.criterio.reglasPrincipales && caso.criterio.reglasPrincipales.length > 0 && (
-                          <div className="bg-white/60 rounded-lg p-4 mb-3">
-                            <h4 className="text-xs font-sans-tech font-semibold text-purple-700 uppercase tracking-wider mb-2">
-                              💡 Qué establece
-                            </h4>
-                            <ul className="space-y-1">
-                              {caso.criterio.reglasPrincipales.slice(0, 3).map((regla, idx) => (
-                                <li key={idx} className="text-sm text-purple-900 font-sans-tech flex items-start gap-2">
-                                  <span className="text-purple-400 mt-1">•</span>
-                                  {regla}
-                                </li>
-                              ))}
-                            </ul>
+                            <h3 className="font-sans-tech font-bold text-purple-900 text-lg md:text-xl mb-3 uppercase tracking-wide">
+                              {caso.criterio.rubro}
+                            </h3>
+
+                            {caso.criterio.texto?.trim() && (
+                              <p className="text-purple-800/80 font-sans-tech text-sm leading-relaxed mb-4 line-clamp-3">
+                                &quot;{caso.criterio.texto}&quot;
+                              </p>
+                            )}
+
+                            {/* Qué establece */}
+                            {caso.criterio.reglasPrincipales && caso.criterio.reglasPrincipales.length > 0 && (
+                              <div className="bg-white/60 rounded-lg p-4 mb-3">
+                                <h4 className="text-xs font-sans-tech font-semibold text-purple-700 uppercase tracking-wider mb-2">
+                                  💡 Qué establece
+                                </h4>
+                                <ul className="space-y-1">
+                                  {caso.criterio.reglasPrincipales.slice(0, 3).map((regla, idx) => (
+                                    <li key={idx} className="text-sm text-purple-900 font-sans-tech flex items-start gap-2">
+                                      <span className="text-purple-400 mt-1">•</span>
+                                      {regla}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+
+                            {caso.criterio.instanciaEmisora && (
+                              <div className="text-xs text-purple-600 font-sans-tech">
+                                <Building size={12} className="inline mr-1" />
+                                {caso.criterio.instanciaEmisora}
+                              </div>
+                            )}
                           </div>
                         )}
 
-                        <div className="text-xs text-purple-600 font-sans-tech">
-                          <Building size={12} className="inline mr-1" />
-                          {caso.criterio.instanciaEmisora}
-                        </div>
-                      </div>
-                    )}
+                        {/* Info del caso */}
+                        <div
+                          className="p-5 md:p-6 cursor-pointer"
+                          onClick={() => setExpandedId(isExpanded ? null : caso.id)}
+                        >
+                          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3 mb-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <FolioBadge folio={caso.folio} size="sm" />
+                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium font-sans-tech border ${estadoBadge.color}`}>
+                                {estadoBadge.text}
+                              </span>
+                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium font-sans-tech bg-${temaInfo.color}-100 text-${temaInfo.color}-700`}>
+                                {temaInfo.emoji} {temaInfo.label}
+                              </span>
+                              {!tieneCriterio && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-sans-tech bg-gray-100 text-gray-500">
+                                  Sin criterio aún
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2 text-gray-400">
+                              <span className="min-w-0 break-words text-xs font-mono">{caso.tribunalActual}</span>
+                              <button
+                                className="shrink-0 rounded-md p-1 text-purple-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-700"
+                                type="button"
+                                aria-label={isExpanded ? "Ocultar detalles del caso" : "Mostrar detalles del caso"}
+                                aria-expanded={isExpanded}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  setExpandedId(isExpanded ? null : caso.id);
+                                }}
+                              >
+                                {isExpanded ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
+                              </button>
+                            </div>
+                          </div>
 
-                    {/* Info del caso */}
-                    <div 
-                      className="p-5 md:p-6 cursor-pointer"
-                      onClick={() => setExpandedId(isExpanded ? null : caso.id)}
-                    >
-                      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3 mb-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <FolioBadge folio={caso.folio} size="sm" />
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium font-sans-tech border ${estadoBadge.color}`}>
-                            {estadoBadge.text}
-                          </span>
-                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium font-sans-tech bg-${temaInfo.color}-100 text-${temaInfo.color}-700`}>
-                            {temaInfo.emoji} {temaInfo.label}
-                          </span>
-                          {!tieneCriterio && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-sans-tech bg-gray-100 text-gray-500">
-                              Sin criterio aún
+                          <h3 className="font-serif-display font-semibold text-gray-900 text-2xl md:text-3xl leading-tight mb-2">
+                            {caso.nombre}
+                          </h3>
+
+                          <p className="text-gray-600 font-sans-tech text-sm leading-relaxed line-clamp-2 mb-3">
+                            {caso.resumen}
+                          </p>
+
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 font-sans-tech">
+                            <span className="flex items-center gap-1">
+                              <FileText size={12} />
+                              {caso.expedienteActual}
                             </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2 text-gray-400">
-                          <span className="text-xs font-mono">{caso.tribunalActual}</span>
-                          {isExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                        </div>
-                      </div>
-
-                      <h3 className="font-sans-tech font-semibold text-gray-900 text-lg mb-2">
-                        {caso.nombre}
-                      </h3>
-
-                      <p className="text-gray-600 font-sans-tech text-sm leading-relaxed line-clamp-2 mb-3">
-                        {caso.resumen}
-                      </p>
-
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 font-sans-tech">
-                        <span className="flex items-center gap-1">
-                          <FileText size={12} />
-                          {caso.expedienteActual}
-                        </span>
-                        <span>·</span>
-                        <span>{MATERIAS[caso.materia] || caso.materia}</span>
-                        {caso.trayectoria && caso.trayectoria.length > 0 && (
-                          <>
                             <span>·</span>
-                            <span>{caso.trayectoria.length} instancia{caso.trayectoria.length > 1 ? 's' : ''}</span>
-                          </>
-                        )}
+                            <span>{MATERIAS[caso.materia] || caso.materia}</span>
+                            {caso.trayectoria && caso.trayectoria.length > 0 && (
+                              <>
+                                <span>·</span>
+                                <span>{caso.trayectoria.length} instancia{caso.trayectoria.length > 1 ? 's' : ''}</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
                       </div>
+                      <PrecedentArtwork id={caso.id} />
                     </div>
 
                     {/* Contenido expandido */}
@@ -354,9 +376,9 @@ export default function CasosIAPage() {
                           <div>
                             <h4 className="text-xs font-sans-tech font-medium text-gray-400 uppercase tracking-wider mb-2">Partes</h4>
                             <div className="space-y-1 text-sm">
-                              <p><span className="text-gray-500">Actor:</span> <span className="text-gray-900">{caso.partes.actor}</span></p>
-                              <p><span className="text-gray-500">Demandado:</span> <span className="text-gray-900">{caso.partes.demandado}</span></p>
-                              {caso.partes.terceros && (
+                              <p><span className="text-gray-500">Actor:</span> <span className="text-gray-900">{caso.partes?.actor}</span></p>
+                              <p><span className="text-gray-500">Demandado:</span> <span className="text-gray-900">{caso.partes?.demandado}</span></p>
+                              {caso.partes?.terceros && (
                                 <p><span className="text-gray-500">Terceros:</span> <span className="text-gray-900">{caso.partes.terceros}</span></p>
                               )}
                             </div>
@@ -391,7 +413,7 @@ export default function CasosIAPage() {
                             </h4>
                             <div className="space-y-3">
                               {caso.trayectoria.map((inst, idx) => (
-                                <div 
+                                <div
                                   key={idx} 
                                   className={`relative pl-6 pb-3 ${idx < caso.trayectoria.length - 1 ? 'border-l-2 border-gray-200' : ''}`}
                                 >

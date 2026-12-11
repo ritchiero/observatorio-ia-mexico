@@ -5,12 +5,14 @@ import DetalleEnBreve from '@/components/DetalleEnBreve';
 import { useState, useEffect, use } from 'react';
 import { ZONA_FECHAS } from '@/lib/utils';
 import Link from 'next/link';
-import { ArrowLeft, FileText, ExternalLink, Calendar, Building, Scale, AlertCircle, Gavel, ChevronRight, Users, BookOpen } from 'lucide-react';
+import { ArrowLeft, FileText, ExternalLink, Calendar, Building, Scale, AlertCircle, ChevronRight, Users, BookOpen } from 'lucide-react';
 import { CasoIA, TemaIA, Criterio } from '@/types/casos-ia';
 import { TEMAS_IA_EN, MATERIAS_EN, getTipoCriterioEn } from '@/lib/i18n/labels-en';
 import { fetchOverlayEn } from '@/lib/i18n/client';
 import NivelConfianzaBadgeEn from '@/components/NivelConfianzaBadgeEn';
 import FolioBadge from '@/components/FolioBadge';
+import { PrecedentArtwork } from '@/components/PrecedentCards';
+import precedentStyles from '@/components/precedent-cards.module.css';
 
 // Twin en inglés de app/casos-ia/[id]/page.tsx — misma estructura JSX,
 // mismos hooks, mismas clases Tailwind; solo cambia el texto visible y las
@@ -235,27 +237,32 @@ export default function CasoDetallePageEn({ params }: { params: Promise<{ id: st
             <FolioBadge folio={caso.folio} locale="en" />
           </div>
 
-          {/* Título */}
-          <h1 className="font-serif-display text-3xl md:text-4xl lg:text-5xl font-light leading-tight mb-6 text-gray-900">
-            {caso.nombre}
-          </h1>
+          <div className={precedentStyles.detailCover} data-precedent-detail-art={caso.id}>
+            <div className={precedentStyles.detailCopy}>
+              {/* Título */}
+              <h1 className="font-serif-display text-3xl md:text-4xl lg:text-5xl font-light leading-tight mb-6 text-gray-900">
+                {caso.nombre}
+              </h1>
 
-          {/* Meta info */}
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-sans-tech text-gray-500">
-            <span className="flex items-center gap-2">
-              <Building size={16} />
-              {caso.tribunalActual}
-            </span>
-            <span className="flex items-center gap-2">
-              <FileText size={16} />
-              <span className="font-mono">{caso.expedienteActual}</span>
-            </span>
-            {caso.trayectoria && caso.trayectoria.length > 0 && caso.trayectoria[0].fechaIngreso && (
-              <span className="flex items-center gap-2">
-                <Calendar size={16} />
-                {formatFecha(caso.trayectoria[0].fechaIngreso)}
-              </span>
-            )}
+              {/* Meta info */}
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-sans-tech text-gray-500">
+                <span className="flex items-center gap-2">
+                  <Building size={16} />
+                  {caso.tribunalActual}
+                </span>
+                <span className="flex items-center gap-2">
+                  <FileText size={16} />
+                  <span className="font-mono">{caso.expedienteActual}</span>
+                </span>
+                {caso.trayectoria && caso.trayectoria.length > 0 && caso.trayectoria[0].fechaIngreso && (
+                  <span className="flex items-center gap-2">
+                    <Calendar size={16} />
+                    {formatFecha(caso.trayectoria[0].fechaIngreso)}
+                  </span>
+                )}
+              </div>
+            </div>
+            <PrecedentArtwork id={caso.id} />
           </div>
         </div>
       </div>
@@ -332,7 +339,7 @@ export default function CasoDetallePageEn({ params }: { params: Promise<{ id: st
                 {/* Texto */}
                 <div className="bg-white/60 rounded-xl p-5 mb-6">
                   <p className="text-purple-900/90 font-serif-display text-lg leading-relaxed italic">
-                    "{criterio.texto}"
+                    &quot;{criterio.texto}&quot;
                   </p>
                 </div>
 
