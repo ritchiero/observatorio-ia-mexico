@@ -19,7 +19,7 @@ const text = {
   en: { criterion: 'Legal standard', resolved: 'Resolved', pending: 'In progress', open: 'View full case' },
 } as const;
 
-function CardArt({ id }: { id: string }) {
+export function PrecedentArtwork({ id }: { id: string }) {
   const artwork = precedentArt(id);
   return (
     <span className={styles.art} aria-hidden="true" data-motif={artwork}>
@@ -56,7 +56,7 @@ export default function PrecedentCards({ cases, loading, locale }: {
               <p>{record.resumen}</p>
               <span className={styles.action}>{labels.open}<ArrowUpRight size={15} aria-hidden="true" /></span>
             </div>
-            <CardArt id={record.id} />
+            <PrecedentArtwork id={record.id} />
           </Link>
         );
       })}

@@ -100,3 +100,37 @@
   .art { order: -1; height: 9.1rem; }
   .art::after { background: linear-gradient(0deg, #faf6f0 0%, rgb(250 246 240 / .23) 16%, rgb(250 246 240 / 0) 33%); }
 }
+
+.catalogueHeader,
+.detailCover {
+  display: grid;
+  grid-template-columns: minmax(0, 70%) minmax(0, 30%);
+  background: #faf6f0;
+}
+
+.catalogueCopy,
+.detailCopy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.catalogueHeader .art { min-height: 12rem; }
+
+.detailCover {
+  grid-template-columns: minmax(0, 66%) minmax(0, 34%);
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #e9e1d6;
+  border-radius: 8px;
+}
+
+.detailCopy { padding: clamp(1rem, 3vw, 2rem); }
+
+@media (max-width: 620px) {
+  .catalogueHeader,
+  .detailCover { grid-template-columns: minmax(0, 1fr); }
+  .catalogueHeader .art,
+  .detailCover .art { order: -1; min-height: 0; height: 8.5rem; }
+  .catalogueHeader .art::after,
+  .detailCover .art::after { background: linear-gradient(0deg, #faf6f0, rgb(250 246 240 / 0) 31%); }
+}
