@@ -13,9 +13,9 @@
   min-width: 0;
   min-height: 17rem;
   overflow: hidden;
-  border: 1px solid #e4dfd4;
+  border: 1px solid #e9e1d6;
   border-radius: 8px;
-  background: #faf7f0;
+  background: #faf6f0;
 }
 
 .card:first-child, .placeholder:first-child { grid-column: 1 / -1; min-height: 20.5rem; grid-template-columns: minmax(0, 49%) minmax(0, 51%); }
@@ -77,13 +77,13 @@
 .action { display: inline-flex; align-items: center; gap: .25rem; font-size: .76rem; font-weight: 650; color: #333b32; }
 .card:hover .action { text-decoration: underline; text-underline-offset: .18rem; }
 
-.art { position: relative; min-width: 0; align-self: stretch; background: #92afa3; }
-.art svg { position: absolute; width: 100%; height: 100%; inset: 0; }
+.art { position: relative; min-width: 0; align-self: stretch; background: #58538a; }
+.art img { object-fit: cover; object-position: 62% center; }
 .art::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #faf7f0, rgb(250 247 240 / 0) 25%);
+  background: linear-gradient(90deg, #faf6f0 0%, rgb(250 246 240 / .92) 6%, rgb(250 246 240 / .46) 17%, rgb(250 246 240 / 0) 30%);
   pointer-events: none;
 }
 
@@ -97,6 +97,6 @@
   .card, .card:first-child { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .copy, .card:first-child .copy { padding: 1.05rem 1.15rem; }
   .copy h3, .card:first-child h3 { -webkit-line-clamp: 5; }
-  .art { order: -1; height: 7.6rem; }
-  .art::after { background: linear-gradient(0deg, #faf7f0, rgb(250 247 240 / 0) 27%); }
+  .art { order: -1; height: 9.1rem; }
+  .art::after { background: linear-gradient(0deg, #faf6f0 0%, rgb(250 246 240 / .23) 16%, rgb(250 246 240 / 0) 33%); }
 }
