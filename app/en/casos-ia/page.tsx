@@ -6,6 +6,7 @@ import { Gavel, FileText, Building } from 'lucide-react';
 import { CasoIA } from '@/types/casos-ia';
 import { TEMAS_IA_EN, MATERIAS_EN, getTipoCriterioEn } from '@/lib/i18n/labels-en';
 import { fetchOverlayEn, aplicarOverlay } from '@/lib/i18n/client';
+import JudicialCatalogueHero from '@/components/JudicialCatalogueHero';
 import { PrecedentCatalogueCard } from '@/components/PrecedentCards';
 import precedentStyles from '@/components/precedent-cards.module.css';
 
@@ -57,7 +58,6 @@ export default function CasosIAPageEn() {
     conCriterio: casos.filter(c => c.criterio?.tiene).length,
     jurisprudencias: casos.filter(c => c.criterio?.tipo === 'jurisprudencia').length,
     tesisAisladas: casos.filter(c => c.criterio?.tipo === 'tesis_aislada').length,
-    enProceso: casos.filter(c => c.estado === 'en_proceso').length,
   };
 
   const formatFecha = (fecha: string) => {
@@ -71,71 +71,10 @@ export default function CasosIAPageEn() {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* Hero Section */}
-      <div className="relative bg-white border-b border-gray-200/50 overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <div className="absolute top-[-10%] right-[-10%] w-[400px] h-[400px] bg-purple-50 rounded-full blur-[100px]"></div>
-          <div className="absolute bottom-[-20%] left-[-10%] w-[300px] h-[300px] bg-blue-50/50 rounded-full blur-[80px]"></div>
-        </div>
-
-        {/* Nav: provided by the global Header (layout). Inline nav removed to avoid duplication. */}
-
-        <div className="relative z-10 max-w-6xl mx-auto px-4 md:px-12 lg:px-24 py-12 md:py-16">
-          {/* Badge */}
-          <div className="w-fit mb-6">
-            <div className="flex items-center gap-3 px-4 py-1.5 bg-gray-100 border border-gray-300/10 rounded-full">
-              <div className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-500"></span>
-              </div>
-              <span className="font-sans-tech text-xs uppercase tracking-widest text-gray-600/80">
-                Judicial Criteria · {stats.conCriterio} Precedents
-              </span>
-            </div>
-          </div>
-
-          {/* Title */}
-          <h1 className="font-serif-display text-4xl md:text-6xl lg:text-7xl font-light leading-[0.95] tracking-tight mb-6">
-            <span className="text-gray-900/90">Criteria for</span>{' '}
-            <span className="italic text-purple-500">AI</span>
-          </h1>
-
-          <p className="font-sans-tech text-lg md:text-xl text-gray-900/60 max-w-2xl leading-relaxed border-l border-purple-500/30 pl-6">
-            Jurisprudencia (binding precedent) and tesis aisladas (isolated theses) that set precedents on artificial intelligence in the Mexican judicial system.
-          </p>
-
-          {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-10">
-            <div className="group bg-gray-100 border border-gray-300/10 rounded-xl p-4 hover:border-purple-500/30 transition-all cursor-default">
-              <div className={`font-serif-display text-3xl md:text-4xl text-gray-900 group-hover:text-purple-500 transition-colors ${loading ? 'animate-pulse' : ''}`}>
-                {loading ? '—' : stats.total}
-              </div>
-              <div className="font-sans-tech text-xs text-gray-900/40 uppercase tracking-widest mt-1">Cases</div>
-            </div>
-            <div className="group bg-purple-50 border border-purple-200/30 rounded-xl p-4 hover:border-purple-500/50 transition-all cursor-default">
-              <div className={`font-serif-display text-3xl md:text-4xl text-purple-600 group-hover:text-purple-700 transition-colors ${loading ? 'animate-pulse' : ''}`}>
-                {loading ? '—' : stats.conCriterio}
-              </div>
-              <div className="font-sans-tech text-xs text-purple-600/60 uppercase tracking-widest mt-1">With Precedent</div>
-            </div>
-            <div className="group bg-indigo-50 border border-indigo-200/30 rounded-xl p-4 hover:border-indigo-500/50 transition-all cursor-default">
-              <div className={`font-serif-display text-3xl md:text-4xl text-indigo-600 group-hover:text-indigo-700 transition-colors ${loading ? 'animate-pulse' : ''}`}>
-                {loading ? '—' : stats.jurisprudencias}
-              </div>
-              <div className="font-sans-tech text-xs text-indigo-600/60 uppercase tracking-widest mt-1">Jurisprudencias</div>
-            </div>
-            <div className="group bg-gray-100 border border-gray-300/10 rounded-xl p-4 hover:border-gray-400/30 transition-all cursor-default">
-              <div className={`font-serif-display text-3xl md:text-4xl text-gray-600 group-hover:text-gray-700 transition-colors ${loading ? 'animate-pulse' : ''}`}>
-                {loading ? '—' : stats.tesisAisladas}
-              </div>
-              <div className="font-sans-tech text-xs text-gray-900/40 uppercase tracking-widest mt-1">Tesis Aisladas</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <JudicialCatalogueHero locale="en" counts={stats} loading={loading} />
 
       {/* Filters */}
-      <section className="bg-gray-50 border-b border-gray-200/50 py-4 md:py-6">
+      <section id="judicial-catalogue" tabIndex={-1} className="scroll-mt-28 bg-gray-50 border-b border-gray-200/50 py-4 md:py-6">
         <div className="max-w-6xl mx-auto px-4 md:px-12 lg:px-24">
           <div className="flex flex-wrap gap-3">
             <div>

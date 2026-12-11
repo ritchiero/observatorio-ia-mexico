@@ -1,0 +1,135 @@
+.hero {
+  --paper: #fafaf7;
+  --ink: #111b30;
+  --rule: #d8dce3;
+  background-color: #eeefe9;
+  background-image:
+    linear-gradient(to bottom, #eeefe925, #eeefe9aa),
+    repeating-linear-gradient(0deg, transparent 0 23px, #384a6310 23px 24px),
+    repeating-linear-gradient(90deg, transparent 0 23px, #384a6310 23px 24px);
+  padding: clamp(18px, 3.4vw, 52px) clamp(12px, 4vw, 64px);
+  color: var(--ink);
+}
+
+.sheet {
+  max-width: 1240px;
+  margin-inline: auto;
+  background: var(--paper);
+  border: 1px solid #bec5d0;
+  box-shadow: 0 12px 36px #1b29440b;
+}
+
+.stage {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  align-items: end;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: clamp(320px, 33vw, 440px);
+}
+
+.copy {
+  padding: clamp(26px, 5vw, 72px);
+  align-self: center;
+  z-index: 1;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font: 600 0.64rem/1.5 var(--font-jetbrains-mono, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #344968;
+  margin: 0 0 22px;
+}
+
+.label span {
+  flex: 0 0 7px;
+  width: 7px;
+  height: 7px;
+  background: #2142a5;
+}
+
+.title {
+  font: 550 clamp(3rem, 6.6vw, 6.1rem)/.98 "Cormorant Garamond", Georgia, serif;
+  letter-spacing: -.042em;
+  text-wrap: balance;
+  margin: 0;
+}
+
+.intro {
+  color: #445269;
+  max-width: 34ch;
+  margin: 20px 0 24px;
+  font-size: clamp(.95rem, 1.45vw, 1.12rem);
+  line-height: 1.55;
+}
+
+.action {
+  width: fit-content;
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  border-bottom: 1px solid #274ca8;
+  padding: 4px 0;
+  font-weight: 650;
+  font-size: .88rem;
+  color: #193d98;
+}
+
+.action:hover { color: #111b30; }
+.action:focus-visible { outline: 2px solid #193d98; outline-offset: 5px; }
+
+.art {
+  align-self: stretch;
+  background: url("/judicial-court-lines.svg") no-repeat right bottom / contain;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--rule);
+  margin: 0;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: start;
+  gap: 5px;
+  padding: 16px clamp(12px, 3vw, 40px) 19px;
+}
+
+.stat + .stat { border-left: 1px solid var(--rule); }
+
+.stat dt {
+  color: #4a566c;
+  font-size: .75rem;
+  line-height: 1.35;
+  font-weight: 550;
+}
+
+.stat dd {
+  color: #142852;
+  font: 550 clamp(1.9rem, 3vw, 2.55rem)/.95 "Cormorant Garamond", Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .stage { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .copy { padding: 27px 22px 6px; }
+  .label { margin-bottom: 14px; }
+  .intro { margin: 12px 0 14px; }
+  .art { height: clamp(115px, 28vw, 182px); }
+}
+
+@media (max-width: 460px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat { padding: 11px 20px 13px; }
+  .stat:nth-child(3) { border-left: 0; }
+  .stat:nth-child(n + 3) { border-top: 1px solid var(--rule); }
+}
