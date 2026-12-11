@@ -11,7 +11,8 @@ type Locale = 'es' | 'en';
 
 const copy = {
   es: {
-    latest: 'Qué cambió', subtitle: 'Novedades legislativas, judiciales y de gobierno, con su fuente.',
+    latest: 'Qué cambió', subtitle: 'Cambios en leyes, tribunales y gobierno, con sus fuentes.',
+    lead: 'En portada', more: 'También en el radar',
     published: 'Última novedad con fecha de registro', review: 'Última revisión automatizada', unknown: 'Sin dato confirmado',
     partial: 'Cobertura parcial', senate: 'Sin sesiones del Senado recuperadas', completed: 'Barrido reportado como completo',
     failed: 'Revisión con fallos', source: 'Consultar fuente', activity: 'Ver bitácora', method: 'Cómo verificamos los datos',
@@ -19,7 +20,8 @@ const copy = {
     reading: 'Consultando el registro…', empty: 'No hay novedades disponibles en este momento.',
   },
   en: {
-    latest: 'What changed', subtitle: 'New developments in legislation, courts and government, with sources.',
+    latest: 'What changed', subtitle: 'Developments in legislation, courts and government, with sources.',
+    lead: 'Top story', more: 'Also on the radar',
     published: 'Latest development with a recorded date', review: 'Latest automated source check', unknown: 'Not confirmed',
     partial: 'Partial coverage', senate: 'No Senate sessions retrieved', completed: 'Run reported complete',
     failed: 'Source check reported errors', source: 'View source', activity: 'View activity log', method: 'How we verify the data',
@@ -44,11 +46,22 @@ const stages: Record<string, [string, string]> = {
   resuelto: ['Resuelto', 'Decided'],
 };
 
+// Editorial headlines link to the full official titles in the record.
 const displayTitles: Record<string, [string, string]> = {
+  'y5aq4FslHDViHPG8oXiY': ['Proponen facultar al Congreso para legislar sobre IA', 'Proposal would give Congress the power to legislate on AI'],
+  'FZ6tDMAYJAQJFierQN0u': ['Proponen crear una agencia nacional de supervisión de IA', 'Bill proposes a national AI oversight agency'],
+  'fbhh9jDcLkPFgOm9a0Hn': ['Proponen identificar y rastrear contenido generado con IA', 'Bill proposes identifying and tracing AI-generated content'],
   'sil-senado-5199770': ['Proponen que la UAM investigue inteligencia artificial', 'Senate proposal would add AI research to UAM’s remit'],
   'LaBR3rQ7RbR0N5ZPsI8Y': ['Proponen una ley federal para el desarrollo y la regulación de la IA', 'Proposal for a federal AI development and regulation law'],
   'cLkaW8r3HsSoN6GHB3DE': ['Proponen proteger la función docente frente a la IA', 'Bill would protect the role of teachers as AI is adopted'],
   'I2nHjVZcLjoFed67k5MA': ['SECIHTI y ATDT avanzan en la articulación del clúster de cómputo e IA', 'SECIHTI and ATDT move forward on a computing and AI consortium'],
+};
+
+const leadSummaries: Record<string, [string, string]> = {
+  'y5aq4FslHDViHPG8oXiY': [
+    'El proyecto reformaría el artículo 73 de la Constitución. No expide una ley de IA.',
+    'The bill would amend Article 73 of the Constitution. It would not enact an AI law.',
+  ],
 };
 
 function EntryDate({ value, locale }: { value: string; locale: Locale }) {
@@ -65,22 +78,35 @@ function Story({ item, main = false, locale }: { item: Entrada; main?: boolean; 
   const title = displayTitles[r.id]?.[index] || r.titulo || r.nombre;
   const statusRaw = r.estatus || r.status || r.estado;
   const status = statusRaw ? stages[statusRaw]?.[index] : undefined;
+  const summary = main ? leadSummaries[r.id]?.[index] : undefined;
+  const ink = main ? 'text-[#BCE8FD]' : 'text-[#2349A9]';
+  const focus = main ? 'focus-visible:outline-[#BCE8FD]' : 'focus-visible:outline-[#2349A9]';
   return (
-    <article className="min-w-0 py-5 sm:py-6 lg:py-7">
-      <p className="mb-3 flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs leading-relaxed text-[#515E74]">
-        <span className="font-semibold text-[#2855E0]">{item.actualizacion ? t.update : t[clase]}</span>
+    <article className={main
+      ? 'flex min-w-0 flex-col bg-[#101A30] p-5 text-[#F8FAFE] sm:p-7 lg:p-9'
+      : 'min-w-0 py-3.5 sm:py-4'}>
+      {main && <p className="mb-5 flex items-center gap-2 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-[#A4DCFF] sm:mb-7">
+        <span className="size-1.5 bg-current" aria-hidden="true" />{t.lead}
+      </p>}
+      <p className={'mb-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-sans-tech text-xs leading-relaxed ' + (main ? 'text-[#CCD8EE]' : 'text-[#4D5B70]')}>
+        <span className={'font-semibold ' + ink}>{item.actualizacion ? t.update : t[clase]}</span>
+        <span aria-hidden="true">·</span>
         <span>{item.fechaDeRegistro && !item.actualizacion ? t.recorded + ' ' : null}<EntryDate value={fecha} locale={locale} /></span>
-        {status && <span>{status}</span>}
+        {status && <><span aria-hidden="true">·</span><span>{status}</span></>}
       </p>
       <h3 className={main
-        ? 'font-serif-display text-[clamp(1.85rem,4.2vw,3.45rem)] font-medium leading-[1.05] tracking-[-0.035em] break-words'
-        : 'font-sans-tech text-lg font-semibold leading-snug break-words sm:text-xl'}>
-        <Link href={`${prefix}/${clase}/${encodeURIComponent(r.id)}`} className="hover:underline decoration-[#2855E0] underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2855E0]">
+        ? 'max-w-[27ch] font-serif-display text-[clamp(1.875rem,3.5vw,2.875rem)] font-medium leading-[1.04] tracking-[-0.025em] [overflow-wrap:anywhere] [text-wrap:balance]'
+        : 'font-serif-display text-[1.4rem] font-semibold leading-[1.14] tracking-[-0.012em] [overflow-wrap:anywhere] sm:text-[1.55rem]'}>
+        <Link href={`${prefix}/${clase}/${encodeURIComponent(r.id)}`} className={`hover:underline decoration-1 underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 ${focus}`}>
           {title}
-          <ArrowUpRight className="ml-2 inline text-[#2855E0]" size={main ? 24 : 16} aria-hidden="true" />
         </Link>
       </h3>
-      {fuente && <a href={fuente} className="mt-2 inline-flex min-h-11 items-center font-sans-tech text-sm font-semibold text-[#2855E0] underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2855E0]">{t.source}<span className="sr-only">: {title}</span></a>}
+      {summary && <p className="mt-4 max-w-[40ch] font-sans-tech text-sm leading-relaxed text-[#CCD8EE] sm:text-base">{summary}</p>}
+      {fuente && <div className={main ? 'mt-auto pt-4 sm:pt-5' : 'pt-0.5'}>
+        <a href={fuente} className={`inline-flex min-h-11 items-center gap-1.5 font-sans-tech text-sm font-semibold underline decoration-1 underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 ${ink} ${focus}`}>
+          {t.source}<ArrowUpRight size={15} aria-hidden="true" /><span className="sr-only">: {title}</span>
+        </a>
+      </div>}
     </article>
   );
 }
@@ -121,31 +147,37 @@ export default function Novedades({ iniciativas, anuncios, casos, loading, local
   const state = runState ? t[runState] : null;
 
   return (
-    <section id={anchor} aria-labelledby={`${anchor}-heading`} className="scroll-mt-24 border-y border-[#DCE3F0] bg-[#F8FAFE] px-4 text-[#0B1220] sm:px-6">
-      <div className="mx-auto max-w-6xl py-10 sm:py-14 lg:py-16">
-        <header className="grid gap-4 pb-5 sm:pb-7 lg:grid-cols-[1.4fr_1fr] lg:gap-12">
-          <div>
-            <h2 id={`${anchor}-heading`} className="font-serif-display text-[clamp(2.4rem,6vw,4.375rem)] font-medium leading-none tracking-[-0.045em]">{t.latest}</h2>
-            <p className="mt-3 font-sans-tech text-sm leading-relaxed text-[#47536A] sm:text-base">{t.subtitle}</p>
-          </div>
-          <dl className="grid min-w-0 gap-2 self-end font-sans-tech text-xs leading-relaxed text-[#515E74] sm:text-sm">
-            <div className="flex flex-wrap gap-x-2"><dt>{t.published}:</dt><dd className="font-semibold text-[#0B1220]">{latest ? <EntryDate value={latest} locale={locale} /> : t.unknown}</dd></div>
-            <div className="flex flex-wrap gap-x-2"><dt>{t.review}:</dt><dd className="font-semibold text-[#0B1220]">{review?.fecha ? <EntryDate value={review.fecha} locale={locale} /> : t.unknown}</dd></div>
-            {state && <div className="text-[#6D4D12]"><dt className="sr-only">{t.review}</dt><dd>{state}{senateGap && ` · ${t.senate}`}</dd></div>}
-          </dl>
+    <section id={anchor} aria-labelledby={`${anchor}-heading`} className="scroll-mt-24 border-y border-[#DFE5EF] bg-[#FDFDFE] px-4 text-[#0B1220] sm:px-6">
+      <div className="mx-auto max-w-6xl py-9 sm:py-12 lg:py-14">
+        <header className="mb-5 border-b border-[#DFE5EF] pb-4 sm:mb-6 sm:flex sm:items-end sm:justify-between sm:gap-6 sm:pb-5">
+          <h2 id={`${anchor}-heading`} className="font-serif-display text-[clamp(2.3rem,5vw,3.75rem)] font-medium leading-[0.95] tracking-[-0.04em]">{t.latest}</h2>
+          <p className="mt-2.5 max-w-md font-sans-tech text-sm leading-relaxed text-[#4D5B70] sm:mt-0 sm:text-right">{t.subtitle}</p>
         </header>
 
         {lead ? (
-          <div className="grid border-y border-[#CED6E6] lg:grid-cols-[1.4fr_1fr] lg:gap-12">
+          <div className={supporting.length ? 'grid gap-5 md:grid-cols-[minmax(0,1.25fr)_minmax(0,0.85fr)] md:gap-8 lg:gap-10' : 'grid'}>
             <Story item={lead} main locale={locale} />
-            {supporting.length > 0 && <ol className="border-t border-[#CED6E6] divide-y divide-[#CED6E6] lg:border-t-0 lg:border-l lg:pl-8">{supporting.map(item =>
-              <li key={`${item.clase}/${item.registro.id}`}><Story item={item} locale={locale} /></li>,
-            )}</ol>}
+            {supporting.length > 0 && <div className="min-w-0">
+              <p className="border-b border-[#DFE5EF] pb-2 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.16em] text-[#4D5B70]">{t.more}</p>
+              <ol className="divide-y divide-[#DFE5EF]">{supporting.map(item =>
+                <li key={`${item.clase}/${item.registro.id}`}><Story item={item} locale={locale} /></li>,
+              )}</ol>
+            </div>}
           </div>
-        ) : <p role="status" className="border-y border-[#CED6E6] py-5 font-sans-tech text-sm text-[#515E74]">{loading || actividad === null ? t.reading : t.empty}</p>}
-        <footer className="mt-3 flex flex-wrap gap-x-5 font-sans-tech text-sm font-semibold text-[#2855E0]">
-          <Link href={`${prefix}/actividad`} className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4">{t.activity}<ArrowRight size={14} aria-hidden="true" /></Link>
-          <Link id="metodologia" href={`${prefix}/metodologia`} className="inline-flex min-h-11 items-center gap-2 scroll-mt-24 underline underline-offset-4">{t.method}<ArrowRight size={14} aria-hidden="true" /></Link>
+        ) : <p role="status" className="border-b border-[#DFE5EF] py-5 font-sans-tech text-sm text-[#4D5B70]">{loading || actividad === null ? t.reading : t.empty}</p>}
+
+        <footer className="mt-5 border-t border-[#DFE5EF] pt-3 sm:mt-6 sm:pt-4">
+          {state && <p className={`flex flex-wrap items-baseline gap-x-2 font-sans-tech text-xs leading-relaxed ${runState === 'completed' ? 'text-[#405467]' : 'text-[#765114]'}`}>
+            <span className="font-semibold">{state}</span>{senateGap && <><span aria-hidden="true">·</span><span>{t.senate}</span></>}
+          </p>}
+          <dl className="mt-1 flex flex-wrap gap-x-5 gap-y-1 font-sans-tech text-xs leading-relaxed text-[#4D5B70]">
+            <div className="flex flex-wrap gap-x-1.5"><dt>{t.published}:</dt><dd className="font-semibold text-[#0B1220]">{latest ? <EntryDate value={latest} locale={locale} /> : t.unknown}</dd></div>
+            <div className="flex flex-wrap gap-x-1.5"><dt>{t.review}:</dt><dd className="font-semibold text-[#0B1220]">{review?.fecha ? <EntryDate value={review.fecha} locale={locale} /> : t.unknown}</dd></div>
+          </dl>
+          <div className="flex flex-wrap gap-x-5 font-sans-tech text-sm font-semibold text-[#2349A9]">
+            <Link href={`${prefix}/actividad`} className="inline-flex min-h-11 items-center gap-1.5 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">{t.activity}<ArrowRight size={14} aria-hidden="true" /></Link>
+            <Link id="metodologia" href={`${prefix}/metodologia`} className="inline-flex min-h-11 items-center gap-1.5 scroll-mt-24 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">{t.method}<ArrowRight size={14} aria-hidden="true" /></Link>
+          </div>
         </footer>
       </div>
     </section>
