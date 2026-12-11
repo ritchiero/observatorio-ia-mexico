@@ -6,7 +6,7 @@ export const revalidate = 120;
 export async function GET(_req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const f = await getFicha(slug);
-  if (!f) return new Response('Ficha no encontrada', { status: 404 });
+  if (!f?.md) return new Response('Ficha no encontrada', { status: 404 });
   return new Response(f.md, {
     headers: {
       'content-type': 'text/markdown; charset=utf-8',

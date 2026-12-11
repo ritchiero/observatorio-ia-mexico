@@ -1,3 +1,4 @@
+import HemerotecaSourceRecord from '@/components/HemerotecaSourceRecord';
 import type { Metadata } from 'next';
 import { ZONA_FECHAS } from '@/lib/utils';
 import Link from 'next/link';
@@ -11,7 +12,7 @@ export const dynamicParams = true;
 
 export async function generateStaticParams() {
   const fichas = await getFichasEn();
-  return fichas.map((f) => ({ slug: f.slug }));
+  return fichas.filter(f => f.md).map((f) => ({ slug: f.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -19,6 +20,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const f = await getFichaEn(slug);
   if (!f) return { title: 'Record not found — Archive' };
   const url = `${CANONICAL_BASE}/en/hemeroteca/${f.slug}`;
+  if (!f.md) return {
+    title: f.titulo,
+    robots: { index: false, follow: true },
+    description: 'Archive record with links to the available documentation.',
+    alternates: { canonical: url, languages: { es: `${CANONICAL_BASE}/hemeroteca/${f.slug}`, en: `${CANONICAL_BASE}/en/hemeroteca/${f.slug}` } },
+  };
   const title = buildTitleEn(f);
   const description = buildDescriptionEn(f);
   const image = `${CANONICAL_BASE}/og-image.png`;
@@ -47,6 +54,7 @@ export default async function FichaPageEn({ params }: { params: Promise<{ slug: 
   const { slug } = await params;
   const f = await getFichaEn(slug);
   if (!f) notFound();
+  if (!f.md) return <HemerotecaSourceRecord ficha={f} locale='en' />;
 
   const html = renderMarkdown(f.md);
 

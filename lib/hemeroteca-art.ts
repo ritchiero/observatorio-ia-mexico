@@ -1,3 +1,5 @@
+import cobertura from '../data/hemeroteca-cobertura-arte.json' with { type: 'json' };
+
 // Permanent editorial art assignments keyed by slug, not display order.
 export const hemerotecaEditorialArt: Readonly<Record<string, string>> = {
   "uso-de-ia-ante-el-tribunal-federal-de-conciliacion-y-arbitraje": "arbitration",
@@ -165,41 +167,14 @@ export const hemerotecaEditorialArt: Readonly<Record<string, string>> = {
   "reforma-y-adicion-a-ley-de-ciencia-y-tecnologia-y-ley": "ficha-163",
 };
 
-// The title and tags here are the unlocalized source fields; the selected
-// artwork is identical in ES and EN, regardless of filtering or sort order.
-const subjects: ReadonlyArray<readonly [RegExp, readonly string[]]> = [
-  [/neuroderech|neurotecnolog|actividad cerebral/, ['neuro-rights']],
-  [/menor|ninez|infancia|adolescen|nin[oa]s|proteccion infantil/, ['child-protection']],
-  [/contenido intimo|sexual|pornograf|violencia digital|proteccion a mujeres/, ['consent-safety']],
-  [/identidad|usurpac|deepfake|falsific|imagen y voz|clonacion/, ['identity-theft', 'consent-safety']],
-  [/electoral|elecciones|voto|candidat/, ['electoral-review']],
-  [/amparo/, ['amparo']],
-  [/agrari/, ['agrarian']],
-  [/mercantil|codigo de comercio/, ['commerce']],
-  [/justicia militar|penal militar/, ['military-justice']],
-  [/penal|delito|sancion/, ['criminal-procedure', 'accountability']],
-  [/conciliacion|arbitraje/, ['arbitration', 'labor-procedure']],
-  [/educaci|estudi|docent|escuela|alfabetiz|universidad/, ['classroom-ai', 'curriculum', 'local-education', 'higher-education', 'digital-literacy', 'campus']],
-  [/laboral|trabaj|empleo/, ['labor-procedure', 'worker-protection', 'workplace-monitoring']],
-  [/salud|medic|clinica/, ['health']],
-  [/propiedad intelectual|derechos? de autor|obra|creativ/, ['copyright']],
-  [/datos|ciber|privacidad|seguridad inform/, ['cybersecurity', 'transparency']],
-  [/fiscal|recaud|impuesto|presupuest/, ['fiscal-policy']],
-  [/constituci/, ['constitution']],
-  [/comision especial|exhort|comite|parlament/, ['committee', 'public-hearing']],
-  [/responsabilidad administrativa|auditoria/, ['accountability', 'administrative-process']],
-  [/transparen|supervision/, ['transparency', 'administrative-process']],
-  [/tribunal|procedimiento|justicia|judicial/, ['administrative-court', 'administrative-process', 'amparo']],
-  [/regulaci|ley general|innovaci|etica|riesgo/, ['ethics-regulation', 'national-framework', 'multipartisan', 'integral-law']],
-];
+// Keep the assigned art when a source record later gains a literary slug.
+export const hemerotecaCoverageArt: Readonly<Record<string, string>> = cobertura;
 
-export function archivoArt(ficha: { slug: string; titulo: string; tematicas?: string[] }): string {
+export function archivoArt(ficha: { slug: string; id?: string; titulo: string; tematicas?: string[] }): string {
   const assigned = Object.hasOwn(hemerotecaEditorialArt, ficha.slug) ? hemerotecaEditorialArt[ficha.slug] : undefined;
-  if (assigned) return `/hemeroteca-art/${assigned}.webp`;
-  const normalize = (value: string) => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/_/g, ' ');
-  const text = normalize(`${ficha.titulo} ${(ficha.tematicas ?? []).join(' ')}`);
-  const options = subjects.find(([pattern]) => pattern.test(text))?.[1] ?? ['national-framework', 'integral-law', 'public-hearing'];
-  let hash = 0;
-  for (const char of ficha.slug) hash = (Math.imul(hash, 31) + char.charCodeAt(0)) >>> 0;
-  return `/hemeroteca-art/${options[hash % options.length]}.webp`;
+  const key = ficha.slug.startsWith('anuncio-') ? ficha.slug : `documento-${ficha.id ?? ''}`;
+  const coverage = Object.hasOwn(cobertura, key) ? hemerotecaCoverageArt[key] : undefined;
+  const filename = assigned ?? coverage;
+  // Unillustrated arrivals stay readable without reusing another record's artwork.
+  return filename ? `/hemeroteca-art/${filename}.webp` : '';
 }

@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { getFichasEn, toItemEn, statsDe, CANONICAL_BASE } from '@/lib/hemeroteca';
+import { getArchivo, toItemEn, CANONICAL_BASE } from '@/lib/hemeroteca';
 import HemerotecaExplorerEn from '@/components/HemerotecaExplorerEn';
 import HemerotecaHero from '@/components/HemerotecaHero';
 
@@ -9,14 +8,14 @@ export const revalidate = 120;
 export const metadata: Metadata = {
   title: 'Archive — Observatorio IA México',
   description:
-    'Verified archive of Legislative, Judicial and Executive branch documents related to artificial intelligence in Mexico. Filterable by topic, branch, status and year.',
+    'Public archive of Legislative, Judicial and Executive branch documents related to artificial intelligence in Mexico. Filterable by topic, branch, status and year.',
   alternates: {
     canonical: `${CANONICAL_BASE}/en/hemeroteca`,
     languages: { es: `${CANONICAL_BASE}/hemeroteca`, en: `${CANONICAL_BASE}/en/hemeroteca` },
   },
   openGraph: {
     title: 'Archive of AI in the Mexican state',
-    description: 'Verified archive of documents about artificial intelligence in the Mexican state, with AI-assisted search and filters.',
+    description: 'Public archive of documents about artificial intelligence in the Mexican state, with AI-assisted search and filters.',
     url: `${CANONICAL_BASE}/en/hemeroteca`,
     type: 'website',
     locale: 'en_US',
@@ -24,17 +23,16 @@ export const metadata: Metadata = {
 };
 
 export default async function HemerotecaPageEn() {
-  const fichas = await getFichasEn();
+  const { fichas, parcial } = await getArchivo('en');
   const items = fichas.map(toItemEn);
-  const s = statsDe(fichas);
   const materias = new Set(items.map((item) => item.materia)).size;
   const conPdf = items.filter((item) => item.copiaRespaldo).length;
 
   const stats = [
-    { n: s.total, label: 'Indexed records' },
-    { n: s.diputados + s.senado, label: 'Federal' },
-    { n: s.locales, label: 'State-level' },
-    { n: conPdf, label: 'PDF copies' },
+    { n: items.length, label: 'Indexed records' },
+    { n: items.filter(i => i.coleccion === 'legislacion').length, label: 'Legislative records' },
+    { n: items.filter(i => i.coleccion === 'casos').length, label: 'Court records' },
+    { n: items.filter(i => i.coleccion === 'anuncios').length, label: 'Public announcements' },
   ];
 
   return (
@@ -42,6 +40,7 @@ export default async function HemerotecaPageEn() {
       <HemerotecaHero locale="en" stats={stats} canSearch={items.length > 0} />
 
       <section id="archive-search" tabIndex={-1} className="mx-auto max-w-7xl scroll-mt-28 px-4 py-8 sm:px-6 lg:px-8">
+        {parcial && <p role="status" className="mb-5 text-sm text-amber-900">Some collections could not load. Results are partial.</p>}
         {fichas.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center text-slate-500">
             No records published yet.
@@ -52,13 +51,11 @@ export default async function HemerotecaPageEn() {
 
         <section aria-labelledby="archive-coverage" className="mt-12 border-t border-slate-300 pt-5">
           <h2 id="archive-coverage" className="font-serif-display text-2xl text-slate-950">Archive coverage</h2>
-          <p className="mt-4 text-sm text-slate-600">{materias} topics covered.</p>
+          <p className="mt-4 text-sm text-slate-600">{materias} subject areas · {conPdf} PDF copies.</p>
         </section>
 
         <p className="mt-10 border-t border-slate-200 pt-5 text-xs text-slate-400">
-          Summaries by Observatorio IA México, verified against the official source. Record images are editorial illustrations. Content is translated from the
-          original Spanish; official names of laws, courts and agencies are kept in Spanish with an English gloss.
-          <Link href="/hemeroteca?hl=es" prefetch={false} className="ml-1 underline hover:text-cyan-700">Ver en español</Link>
+          An analysis and a source record are distinct. Archive artwork is editorial, not documentary evidence.
         </p>
       </section>
     </div>

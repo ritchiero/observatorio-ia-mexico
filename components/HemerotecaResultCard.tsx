@@ -11,20 +11,24 @@ const tonal: Record<Tono, string> = {
 
 export default function HemerotecaResultCard({ item, locale }: { item: ItemHemeroteca; locale: 'es' | 'en' }) {
   const en = locale === 'en';
-  const href = `${en ? '/en' : ''}/hemeroteca/${item.slug}`;
+  const href = (en ? '/en' : '') + (item.destino ?? `/hemeroteca/${item.slug}`);
+  const kind = item.coleccion === 'casos' ? (en ? 'Court record' : 'Registro judicial')
+    : item.coleccion === 'anuncios' ? (en ? 'Public announcement' : 'Anuncio público')
+    : item.analizada ? (en ? 'Analysis' : 'Ficha analizada') : (en ? 'Source record' : 'Ficha de fuente');
   return (
-    <article className={styles.card} data-archive-result={item.slug}>
+    <article className={styles.card} data-archive-result={item.slug} data-no-art={!item.arte || undefined}>
       <div className={styles.copy}>
         <div className={styles.meta}>
           <span>{item.organoLabel}</span>
-          <span>{item.fechaLegible || item.anio || (en ? 'No date' : 'Sin fecha')}</span>
+          <span>{item.coleccion === 'casos' ? (en ? 'Indexed: ' : 'Registro: ') : ''}{item.fechaLegible || item.anio || (en ? 'No date' : 'Sin fecha')}</span>
           {item.numero != null && <span>#{item.numero}</span>}
-          <span style={{ color: tonal[item.vigenciaTono] }}>{item.vigenciaLabel}</span>
+          {item.vigenciaLabel && item.analizada && <span style={{ color: tonal[item.vigenciaTono] }}>{item.vigenciaLabel}</span>}
         </div>
         <h3 className={styles.title}><Link href={href} prefetch={false}>{item.titulo}</Link></h3>
         {item.resumen && <p className={styles.summary}>{item.resumen}</p>}
         <p className={styles.category}>
-          <span>{item.materia}</span><span>{item.tipoLabel}</span>
+          <span>{kind}</span><span>{item.materia}</span>
+          {item.coleccion === 'legislacion' && <span>{item.tipoLabel}</span>}
           {item.estatusFuenteLabel && <span>{item.estatusFuenteLabel}</span>}
         </p>
         <div className={styles.actions}>
@@ -33,7 +37,7 @@ export default function HemerotecaResultCard({ item, locale }: { item: ItemHemer
           </Link>
           {item.urlGaceta && (
             <a href={item.urlGaceta} target="_blank" rel="noopener noreferrer">
-              <ExternalLink size={13} aria-hidden="true" />{en ? 'Official source' : 'Fuente oficial'}
+              <ExternalLink size={13} aria-hidden="true" />{item.analizada ? (en ? 'Official source' : 'Fuente oficial') : (en ? 'Source' : 'Fuente')}
             </a>
           )}
           {item.copiaRespaldo && (
@@ -43,9 +47,9 @@ export default function HemerotecaResultCard({ item, locale }: { item: ItemHemer
           )}
         </div>
       </div>
-      <div className={styles.art} aria-hidden="true">
+      {item.arte && <div className={styles.art} aria-hidden="true">
         <Image src={item.arte} alt="" fill sizes="(max-width: 620px) 92vw, (max-width: 1040px) 39vw, 390px" />
-      </div>
+      </div>}
     </article>
   );
 }
