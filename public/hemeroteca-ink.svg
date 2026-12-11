@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <filter id="petroleo" color-interpolation-filters="sRGB">
+    <feColorMatrix type="saturate" values="0"/>
+    <feComponentTransfer>
+      <feFuncR type="table" tableValues=".07 .19 .38 .75 1"/>
+      <feFuncG type="table" tableValues=".32 .44 .62 .83 1"/>
+      <feFuncB type="table" tableValues=".32 .43 .60 .81 1"/>
+    </feComponentTransfer>
+  </filter>
+</svg>
