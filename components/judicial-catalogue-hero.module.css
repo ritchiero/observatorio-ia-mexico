@@ -1,13 +1,13 @@
 .hero {
-  --paper: #fafaf7;
-  --ink: #111b30;
-  --rule: #d8dce3;
-  background-color: #eeefe9;
+  --paper: #faf9f7;
+  --ink: #201a26;
+  --rule: #e0dce5;
+  background-color: #edeae7;
   background-image:
-    linear-gradient(to bottom, #eeefe925, #eeefe9aa),
-    repeating-linear-gradient(0deg, transparent 0 23px, #384a6310 23px 24px),
-    repeating-linear-gradient(90deg, transparent 0 23px, #384a6310 23px 24px);
-  padding: clamp(18px, 3.4vw, 52px) clamp(12px, 4vw, 64px);
+    radial-gradient(ellipse at 85% 100%, #c6b2dd80, transparent 65%),
+    radial-gradient(circle, #6d577041 0.7px, transparent 1.25px);
+  background-size: auto, 6px 6px;
+  padding: clamp(16px, 3.7vw, 56px) clamp(12px, 6.5vw, 100px);
   color: var(--ink);
 }
 
@@ -15,22 +15,21 @@
   max-width: 1240px;
   margin-inline: auto;
   background: var(--paper);
-  border: 1px solid #bec5d0;
-  box-shadow: 0 12px 36px #1b29440b;
+  border: 1px solid #d1c9d7;
+  box-shadow: 0 14px 40px #2f204218;
 }
 
 .stage {
   display: grid;
+  align-items: start;
   position: relative;
   isolation: isolate;
-  align-items: end;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  min-height: clamp(320px, 33vw, 440px);
+  min-height: clamp(380px, 38vw, 520px);
 }
 
 .copy {
-  padding: clamp(26px, 5vw, 72px);
-  align-self: center;
+  width: min(52%, 540px);
+  padding: clamp(28px, 5.4vw, 80px) 0 32px clamp(25px, 5vw, 75px);
   z-index: 1;
 }
 
@@ -41,28 +40,27 @@
   font: 600 0.64rem/1.5 var(--font-jetbrains-mono, monospace);
   letter-spacing: .12em;
   text-transform: uppercase;
-  color: #344968;
-  margin: 0 0 22px;
+  color: #52475d;
+  margin: 0 0 16px;
 }
 
 .label span {
   flex: 0 0 7px;
   width: 7px;
   height: 7px;
-  background: #2142a5;
+  background: #8552b2;
 }
 
 .title {
-  font: 550 clamp(3rem, 6.6vw, 6.1rem)/.98 "Cormorant Garamond", Georgia, serif;
-  letter-spacing: -.042em;
-  text-wrap: balance;
+  font: 500 clamp(2.85rem, 5vw, 5.1rem)/.98 "Cormorant Garamond", Georgia, serif;
+  letter-spacing: -.035em;
   margin: 0;
 }
 
 .intro {
-  color: #445269;
+  color: #514759;
   max-width: 34ch;
-  margin: 20px 0 24px;
+  margin: 15px 0 19px;
   font-size: clamp(.95rem, 1.45vw, 1.12rem);
   line-height: 1.55;
 }
@@ -73,19 +71,22 @@
   justify-content: space-between;
   align-items: center;
   gap: 18px;
-  border-bottom: 1px solid #274ca8;
+  border-bottom: 1px solid #7954a5;
   padding: 4px 0;
   font-weight: 650;
   font-size: .88rem;
-  color: #193d98;
+  color: #684196;
 }
 
-.action:hover { color: #111b30; }
+.action:hover { color: #201a26; }
 .action:focus-visible { outline: 2px solid #193d98; outline-offset: 5px; }
 
 .art {
-  align-self: stretch;
-  background: url("/judicial-court-lines.svg") no-repeat right bottom / contain;
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: url("/judicial-hero-violeta.webp") no-repeat right bottom / 100% auto;
+  mix-blend-mode: multiply;
 }
 
 .stats {
@@ -106,25 +107,30 @@
 .stat + .stat { border-left: 1px solid var(--rule); }
 
 .stat dt {
-  color: #4a566c;
+  color: #564b60;
   font-size: .75rem;
   line-height: 1.35;
   font-weight: 550;
 }
 
 .stat dd {
-  color: #142852;
+  color: #523773;
   font: 550 clamp(1.9rem, 3vw, 2.55rem)/.95 "Cormorant Garamond", Georgia, serif;
   font-variant-numeric: lining-nums tabular-nums;
   margin: 0;
 }
 
-@media (max-width: 700px) {
-  .stage { grid-template-columns: minmax(0, 1fr); min-height: 0; }
-  .copy { padding: 27px 22px 6px; }
-  .label { margin-bottom: 14px; }
-  .intro { margin: 12px 0 14px; }
-  .art { height: clamp(115px, 28vw, 182px); }
+@media (max-width: 800px) {
+  .stage { min-height: 0; }
+  .copy { width: min(100%, 420px); padding: 28px 21px 15px; }
+  .label { margin-bottom: 12px; }
+  .intro { margin: 12px 0 10px; }
+  .art {
+    position: static;
+    min-height: clamp(118px, 30vw, 245px);
+    background-image: url("/judicial-hero-violeta-sm.webp");
+    background-size: cover;
+  }
 }
 
 @media (max-width: 460px) {
