@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import { ArrowUpRight } from 'lucide-react';
 import { precedentArt, precedentTitle } from '@/lib/precedent-art';
 import styles from './precedent-cards.module.css';
@@ -18,40 +19,17 @@ const text = {
   en: { criterion: 'Legal standard', resolved: 'Resolved', pending: 'In progress', open: 'View full case' },
 } as const;
 
-function CardArt({ record }: { record: PrecedentCardRecord }) {
-  const art = precedentArt(record.id, record.temaIA);
-  const id = `precedent-art-${record.id.replace(/[^a-z0-9-]/gi, '')}`;
+function CardArt({ id }: { id: string }) {
+  const artwork = precedentArt(id);
   return (
-    <span className={styles.art} aria-hidden="true" data-motif={art.motif}>
-      <svg viewBox="0 0 400 310" preserveAspectRatio="xMidYMid slice" focusable="false">
-        <defs>
-          <linearGradient id={`${id}-base`} x2="1" y2="1">
-            <stop stopColor={art.palette[0]} />
-            <stop offset=".61" stopColor={art.palette[1]} />
-            <stop offset="1" stopColor={art.palette[2]} />
-          </linearGradient>
-          <radialGradient id={`${id}-light`}>
-            <stop stopColor={art.palette[3]} stopOpacity=".94" />
-            <stop offset="1" stopColor={art.palette[3]} stopOpacity="0" />
-          </radialGradient>
-          <pattern id={`${id}-grid`} width="12" height="12" patternUnits="userSpaceOnUse">
-            <circle cx="1" cy="1" r=".78" fill="white" opacity=".55" />
-          </pattern>
-          <filter id={`${id}-grain`} x="0%" y="0%" width="100%" height="100%">
-            <feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="3" stitchTiles="stitch" seed={art.seed} />
-            <feColorMatrix type="saturate" values="0" />
-          </filter>
-        </defs>
-        <rect width="400" height="310" fill={`url(#${id}-base)`} />
-        <ellipse cx={art.light[0]} cy={art.light[1]} rx="232" ry="170" fill={`url(#${id}-light)`} />
-        <rect width="400" height="310" filter={`url(#${id}-grain)`} opacity=".28" style={{ mixBlendMode: 'multiply' }} />
-        <path d="M242 13H396V132H351V280H273V190H242ZM28 163H98V290H28Z" fill={`url(#${id}-grid)`} opacity=".57" />
-        <g transform="translate(60 33)" fill="none" stroke="#fffdf0" strokeLinejoin="round" strokeLinecap="round">
-          <path d={art.path} strokeWidth="10" opacity=".09" />
-          <path d={art.path} strokeWidth="1.45" opacity=".76" />
-          <path d={art.detail} strokeWidth="1" strokeDasharray="1.5 5" opacity=".62" />
-        </g>
-      </svg>
+    <span className={styles.art} aria-hidden="true" data-motif={artwork}>
+      <Image
+        src={`/precedentes/${artwork}.webp`}
+        alt=""
+        fill
+        unoptimized
+        loading="lazy"
+      />
     </span>
   );
 }
@@ -78,7 +56,7 @@ export default function PrecedentCards({ cases, loading, locale }: {
               <p>{record.resumen}</p>
               <span className={styles.action}>{labels.open}<ArrowUpRight size={15} aria-hidden="true" /></span>
             </div>
-            <CardArt record={record} />
+            <CardArt id={record.id} />
           </Link>
         );
       })}
