@@ -57,6 +57,13 @@ const displayTitles: Record<string, [string, string]> = {
   'I2nHjVZcLjoFed67k5MA': ['SECIHTI y ATDT avanzan en la articulación del clúster de cómputo e IA', 'SECIHTI and ATDT move forward on a computing and AI consortium'],
 };
 
+const leadSummaries: Record<string, [string, string]> = {
+  'y5aq4FslHDViHPG8oXiY': [
+    'El proyecto reformaría el artículo 73 de la Constitución. No expide una ley de IA.',
+    'The bill would amend Article 73 of the Constitution. It would not enact an AI law.',
+  ],
+};
+
 function EntryDate({ value, locale }: { value: string; locale: Locale }) {
   return <time dateTime={value}>{new Intl.DateTimeFormat(locale === 'es' ? 'es-MX' : 'en-US', {
     day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
@@ -71,12 +78,13 @@ function Story({ item, main = false, locale }: { item: Entrada; main?: boolean; 
   const title = displayTitles[r.id]?.[index] || r.titulo || r.nombre;
   const statusRaw = r.estatus || r.status || r.estado;
   const status = statusRaw ? stages[statusRaw]?.[index] : undefined;
+  const summary = main ? leadSummaries[r.id]?.[index] : undefined;
   const ink = main ? 'text-[#BCE8FD]' : 'text-[#2349A9]';
   const focus = main ? 'focus-visible:outline-[#BCE8FD]' : 'focus-visible:outline-[#2349A9]';
   return (
     <article className={main
       ? 'flex min-w-0 flex-col bg-[#101A30] p-5 text-[#F8FAFE] sm:p-7 lg:p-9'
-      : 'min-w-0 py-4 first:pt-4 sm:py-5'}>
+      : 'min-w-0 py-3.5 sm:py-4'}>
       {main && <p className="mb-5 flex items-center gap-2 font-mono text-[0.6875rem] font-semibold uppercase tracking-[0.18em] text-[#A4DCFF] sm:mb-7">
         <span className="size-1.5 bg-current" aria-hidden="true" />{t.lead}
       </p>}
@@ -93,7 +101,8 @@ function Story({ item, main = false, locale }: { item: Entrada; main?: boolean; 
           {title}
         </Link>
       </h3>
-      {fuente && <div className={main ? 'mt-auto pt-5 sm:pt-7' : 'pt-1'}>
+      {summary && <p className="mt-4 max-w-[40ch] font-sans-tech text-sm leading-relaxed text-[#CCD8EE] sm:text-base">{summary}</p>}
+      {fuente && <div className={main ? 'mt-auto pt-4 sm:pt-5' : 'pt-0.5'}>
         <a href={fuente} className={`inline-flex min-h-11 items-center gap-1.5 font-sans-tech text-sm font-semibold underline decoration-1 underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 ${ink} ${focus}`}>
           {t.source}<ArrowUpRight size={15} aria-hidden="true" /><span className="sr-only">: {title}</span>
         </a>
