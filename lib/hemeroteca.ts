@@ -1,7 +1,8 @@
+import { precedentArt } from './precedent-art';
 import { archivoArt } from './hemeroteca-art';
 // Hemeroteca: capa de datos + render de los artículos MD (server-side, indexable).
 // Los artículos viven en Firestore (campo `articuloMD`) y se exponen vía /api/iniciativas.
-import { traduccionIniciativa, traduccionArticulo } from './i18n/traducciones';
+import { traduccionIniciativa, traduccionArticulo, traduccionAnuncio, traduccionCaso } from './i18n/traducciones';
 import { ZONA_FECHAS } from '@/lib/utils';
 import { tematicaEn } from './i18n/labels-en';
 
@@ -10,7 +11,10 @@ import { tematicaEn } from './i18n/labels-en';
 // viva durante `next build`, lo que dejaba el índice vacío).
 export const CANONICAL_BASE = 'https://www.observatorio-ia-mexico.com';
 
+export type ColeccionArchivo = 'legislacion' | 'casos' | 'anuncios';
+
 export interface FichaHemeroteca {
+  coleccion: ColeccionArchivo;
   id: string;
   slug: string;
   titulo: string;
@@ -45,60 +49,126 @@ interface IniciativaRecord {
   articuloMD?: string;
   articuloSlug?: string;
   articuloResumen?: string;
+  fuentes?: Array<{ url?: string; tipo?: string }>;
+}
+
+function linkPublico(v?: string): string | undefined {
+  if (!v || typeof v !== 'string') return;
+  try {
+    const u = new URL(v);
+    if (/^https?:$/.test(u.protocol) && !u.username && !u.password) return u.href;
+  } catch { /* Ignore malformed source URLs. */ }
+}
+
+function idPublico(v: string) {
+  return typeof v === 'string' && /^[a-zA-Z0-9_-]{1,160}$/.test(v);
 }
 
 function toFicha(i: IniciativaRecord): FichaHemeroteca {
+  const analizada = Boolean(i.articuloMD?.trim() && i.articuloSlug?.trim());
   return {
     id: i.id,
-    slug: i.articuloSlug as string,
+    coleccion: 'legislacion',
+    slug: analizada ? i.articuloSlug! : `documento-${i.id}`,
     titulo: i.titulo ?? '',
-    resumen: i.articuloResumen ?? '',
-    md: i.articuloMD ?? '',
+    resumen: analizada ? i.articuloResumen ?? '' : '',
+    md: analizada ? i.articuloMD! : '',
     fecha: i.fecha,
     camara: i.camara,
     proponente: i.proponente,
     partido: i.partido,
     estatus: i.estatus ?? i.status,
     tipo: i.tipo,
-    urlGaceta: i.urlGaceta,
-    copiaRespaldo: i.urlPDFBackup,
+    urlGaceta: linkPublico(i.urlGaceta) ?? (Array.isArray(i.fuentes) ? i.fuentes.map(x => linkPublico(x?.url)).find(Boolean) : undefined),
+    copiaRespaldo: linkPublico(i.urlPDFBackup),
     tematicas: Array.isArray(i.tematicas) ? i.tematicas : undefined,
     numero: typeof i.numero === 'number' ? i.numero : undefined,
   };
 }
 
-/** Todas las fichas que tienen artículo, más recientes primero. */
-export async function getFichas(): Promise<FichaHemeroteca[]> {
+interface CasoRecord {
+  id: string; nombre?: string; resumen?: string; tribunalActual?: string;
+  estado?: string; fechaCreacion?: string; materia?: string; temaIA?: string; oculto?: boolean;
+}
+interface AnuncioRecord {
+  id: string; titulo?: string; descripcion?: string; dependencia?: string; status?: string;
+  fechaAnuncio?: string; fuenteOriginal?: string; oculto?: boolean; estadoRevision?: string;
+}
+
+async function fetchPublic<T>(endpoint: string, keys: string[]): Promise<T[] | null> {
   try {
-    const r = await fetch(`${CANONICAL_BASE}/api/iniciativas`, { next: { revalidate: 120 } });
-    if (!r.ok) return [];
+    const r = await fetch(`${CANONICAL_BASE}/api/${endpoint}`, { next: { revalidate: 120 } });
+    if (!r.ok) return null;
     const d = await r.json();
-    const items: IniciativaRecord[] = d.data ?? d.iniciativas ?? [];
-    return items
-      .filter((i) => i.articuloMD && i.articuloSlug)
-      .map(toFicha)
-      .sort((a, b) => (b.fecha ?? '').localeCompare(a.fecha ?? ''));
+    const items = keys.map(k => d?.[k]).find(Array.isArray);
+    return items ?? null;
   } catch {
-    return [];
+    return null;
   }
+}
+
+export async function getFichas(): Promise<FichaHemeroteca[]> {
+  const items = await fetchPublic<IniciativaRecord>('iniciativas', ['data', 'iniciativas']);
+  return iniciativasArchivo(items ?? []);
+}
+
+function iniciativasArchivo(items: IniciativaRecord[]) {
+  return items.filter(i => i?.titulo && idPublico(i.id)).map(toFicha)
+    .filter(i => i.md || i.urlGaceta || i.copiaRespaldo)
+    .sort((a,b) => (b.fecha ?? '').localeCompare(a.fecha ?? ''));
+}
+
+export async function getArchivo(locale: 'es' | 'en' = 'es') {
+  const [iniciativas, casos, anuncios] = await Promise.all([
+    fetchPublic<IniciativaRecord>('iniciativas', ['data', 'iniciativas']),
+    fetchPublic<CasoRecord>('casos-ia', ['casos']),
+    fetchPublic<AnuncioRecord>('anuncios', ['anuncios']),
+  ]);
+  const legislacion = iniciativasArchivo(iniciativas ?? []);
+  const casosArchivo = (casos ?? []).filter(c => c?.nombre && idPublico(c.id) && !c.oculto).map((c): FichaHemeroteca => ({
+    id: c.id, coleccion: 'casos', slug: `caso-${c.id}`, titulo: c.nombre!,
+    resumen: c.resumen ?? '', md: '', camara: c.tribunalActual,
+    estatus: c.estado, tematicas: [c.materia, c.temaIA].filter((t): t is string => Boolean(t)),
+    // El alta de la ficha no equivale a la fecha de resolución.
+    fecha: c.fechaCreacion,
+  }));
+  const anunciosArchivo = (anuncios ?? []).filter(a => a?.titulo && idPublico(a.id) && !a.oculto &&
+    (!a.estadoRevision || a.estadoRevision === 'publicado')).map((a): FichaHemeroteca => ({
+    id: a.id, coleccion: 'anuncios', slug: `anuncio-${a.id}`, titulo: a.titulo!,
+    resumen: a.descripcion ?? '', md: '', camara: a.dependencia, fecha: a.fechaAnuncio,
+    estatus: a.status, urlGaceta: linkPublico(a.fuenteOriginal),
+  }));
+  const fichas = [...legislacion, ...casosArchivo, ...anunciosArchivo]
+    .sort((a,b) => (b.fecha ?? '').localeCompare(a.fecha ?? ''));
+  return { fichas: locale === 'en' ? fichas.map(aplicarTraduccionEn) : fichas,
+    parcial: iniciativas === null || casos === null || anuncios === null };
 }
 
 export async function getFicha(slug: string): Promise<FichaHemeroteca | null> {
   const fichas = await getFichas();
-  return fichas.find((f) => f.slug === slug) ?? null;
+  return fichas.find((f) => f.slug === slug)
+    ?? fichas.find((f) => `documento-${f.id}` === slug) ?? null;
 }
 
 // --- Overlay EN: mismas fichas, título/resumen/artículo traducidos cuando existen ---
 
 function aplicarTraduccionEn(f: FichaHemeroteca): FichaHemeroteca {
+  if (f.coleccion === 'casos') {
+    const t = traduccionCaso(f.id);
+    return { ...f, titulo: t?.nombre ?? f.titulo, resumen: t?.resumen ?? f.resumen };
+  }
+  if (f.coleccion === 'anuncios') {
+    const t = traduccionAnuncio(f.id);
+    return { ...f, titulo: t?.titulo ?? f.titulo, resumen: t?.descripcion ?? f.resumen };
+  }
   const tIniciativa = traduccionIniciativa(f.id);
   const tArticulo = traduccionArticulo(f.id);
   if (!tIniciativa && !tArticulo) return f;
   return {
     ...f,
     titulo: tIniciativa?.titulo ?? f.titulo,
-    resumen: tArticulo?.articuloResumen ?? f.resumen,
-    md: tArticulo?.articuloMD ?? f.md,
+    resumen: (f.md && tArticulo?.articuloResumen) || f.resumen,
+    md: (f.md && tArticulo?.articuloMD) || f.md,
   };
 }
 
@@ -109,8 +179,8 @@ export async function getFichasEn(): Promise<FichaHemeroteca[]> {
 }
 
 export async function getFichaEn(slug: string): Promise<FichaHemeroteca | null> {
-  const fichas = await getFichasEn();
-  return fichas.find((f) => f.slug === slug) ?? null;
+  const f = await getFicha(slug);
+  return f ? aplicarTraduccionEn(f) : null;
 }
 
 // --- Render de Markdown acotado (server-side, sin dependencias) ---
@@ -250,7 +320,7 @@ export function jsonLdGraph(f: FichaHemeroteca): string {
     legislationType: 'Bill',
     legislationDate: f.fecha,
     legislationJurisdiction: { '@type': 'AdministrativeArea', name: 'México' },
-    legislationLegalForce: f.estatus === 'aprobada' ? 'InForce' : 'NotInForce',
+    legislationLegalForce: f.estatus === 'vigente' ? 'InForce' : undefined,
     legislationIdentifier: f.numero ? `Iniciativa ${f.numero}` : undefined,
     legislationPassedBy: f.camara ? { '@type': 'GovernmentOrganization', name: f.camara } : undefined,
     legislationResponsible: f.proponente ? { '@type': 'Person', name: f.proponente } : undefined,
@@ -413,6 +483,11 @@ export function estatusLegible(estatus?: string): string {
     en_elaboracion: 'En elaboración',
     en_proceso: 'En proceso',
     presentada: 'Presentada',
+    prometido: 'Prometido',
+    operando: 'Operando',
+    en_desarrollo: 'En desarrollo',
+    incumplido: 'Incumplido',
+    concluido: 'Concluido',
     presentado: 'Presentado',
     publicada: 'Publicada',
     recibida: 'Recibida',
@@ -424,9 +499,11 @@ export function estatusLegible(estatus?: string): string {
 
 export function vigenciaDe(estatus?: string, fecha?: string): { label: string; tono: Tono } {
   const s = (estatus ?? '').toLowerCase();
-  if (/aprob|publicad|vigente|operando/.test(s)) return { label: 'Vigente', tono: 'green' };
-  if (/derog|abrog|rechaz/.test(s)) return { label: 'Derogado', tono: 'red' };
-  if (/desech|archiv|abandon|desist/.test(s)) return { label: 'Histórico', tono: 'amber' };
+  if (/vigente|operando/.test(s)) return { label: 'Vigente', tono: 'green' };
+  if (s === 'publicada') return { label: 'Publicada', tono: 'green' };
+  if (s === 'aprobada') return { label: 'Aprobada', tono: 'green' };
+  if (/derog|abrog/.test(s)) return { label: 'Derogado', tono: 'red' };
+  if (/desech|archiv|abandon|desist|rechaz/.test(s)) return { label: 'Histórico', tono: 'amber' };
   const dias = diasDesde(fecha);
   if (dias !== null && dias > DIAS_SIN_ACTUALIZACION) return { label: 'Sin actualización reciente', tono: 'slate' };
   return { label: 'En seguimiento', tono: 'blue' };
@@ -513,6 +590,7 @@ export function tipoEtiqueta(tipo?: string, estatus?: string): string {
 }
 
 export interface ItemHemeroteca {
+  coleccion: ColeccionArchivo; analizada: boolean; destino?: string;
   id: string; slug: string; titulo: string; resumen: string; arte: string;
   fecha?: string; anio: string; fechaLegible: string;
   materia: string; camaraGrupo: string;
@@ -530,14 +608,17 @@ const _norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g
 export function toItem(f: FichaHemeroteca): ItemHemeroteca {
   const contexto = [f.titulo, f.resumen, f.proponente].filter(Boolean).join(' ');
   const org = organoDe(f.camara, contexto);
-  const vig = vigenciaDe(f.estatus, f.fecha);
+  const vig = f.coleccion === 'legislacion' ? vigenciaDe(f.estatus, f.fecha) : { label: '', tono: 'slate' as const };
   const temas = (f.tematicas ?? []).map((t) => t.replace(/_/g, ' '));
   let fechaLegible = '';
-  try { if (f.fecha) fechaLegible = new Date(f.fecha).toLocaleDateString('es-MX', { timeZone: ZONA_FECHAS, day: 'numeric', month: 'short', year: 'numeric' }); } catch { /* */ }
+  try { if (f.fecha) fechaLegible = new Date(f.fecha).toLocaleDateString('es-MX', { timeZone: zonaParaFecha(f.fecha), day: 'numeric', month: 'short', year: 'numeric' }); } catch { /* */ }
   return {
-    id: f.id, slug: f.slug, titulo: f.titulo, resumen: f.resumen, arte: archivoArt(f),
+    coleccion: f.coleccion, analizada: Boolean(f.md),
+    destino: f.coleccion === 'casos' ? `/casos-ia/${f.id}` : f.coleccion === 'anuncios' ? `/anuncio/${f.id}` : undefined,
+    id: f.id, slug: f.slug, titulo: f.titulo, resumen: clean(f.resumen).slice(0, 520),
+    arte: f.coleccion === 'casos' ? (precedentArt(f.id) === 'archive' ? '' : `/precedentes/${precedentArt(f.id)}.webp`) : archivoArt(f),
     fecha: f.fecha, anio: anioDe(f.fecha), fechaLegible,
-    materia: materiaDe(f), camaraGrupo: camaraGrupo(f.camara),
+    materia: materiaDe(f), camaraGrupo: f.coleccion === 'casos' ? 'Poder Judicial' : f.coleccion === 'anuncios' ? 'Instituciones' : camaraGrupo(f.camara),
     jurisdiccion: jurisdiccionDe(f.camara),
     organoLabel: org.label, organoIcono: org.icono, organoTono: org.tono, organoLogo: logoDeOrgano(f.camara, contexto),
     tipoLabel: tipoEtiqueta(f.tipo, f.estatus),
@@ -565,6 +646,8 @@ const ORGANO_EN: Record<string, string> = {
 };
 const VIGENCIA_EN: Record<string, string> = {
   Vigente: 'In force',
+  Aprobada: 'Approved',
+  Publicada: 'Published',
   Derogado: 'Repealed',
   Histórico: 'Historical',
   'Sin actualización reciente': 'No recent update',
@@ -595,6 +678,8 @@ const CAMARA_GRUPO_EN: Record<string, string> = {
   Senado: 'Senate',
   'Congresos locales': 'State congresses',
   Otro: 'Other',
+  'Poder Judicial': 'Judiciary',
+  Instituciones: 'Institutions',
 };
 const ESTATUS_EN: Record<string, string> = {
   Aprobada: 'Approved',
@@ -605,6 +690,11 @@ const ESTATUS_EN: Record<string, string> = {
   'En elaboración': 'Drafting',
   'En proceso': 'In progress',
   Presentada: 'Introduced',
+  Prometido: 'Promised',
+  Operando: 'Operating',
+  'En desarrollo': 'In development',
+  Incumplido: 'Unfulfilled',
+  Concluido: 'Completed',
   Presentado: 'Introduced',
   Publicada: 'Published',
   Recibida: 'Received',
@@ -612,9 +702,14 @@ const ESTATUS_EN: Record<string, string> = {
   Turnada: 'Referred',
 };
 
+function zonaParaFecha(fecha: string) {
+  // API dates normalized to UTC midnight are stored calendar days, not event times.
+  return /^(\d{4}-\d{2}-\d{2})(?:T00:00:00(?:\.000)?Z)?$/.test(fecha) ? 'UTC' : ZONA_FECHAS;
+}
+
 function fechaLegibleEn(fecha?: string): string {
   if (!fecha) return '';
-  try { return new Date(fecha).toLocaleDateString('en-US', { timeZone: ZONA_FECHAS, day: 'numeric', month: 'short', year: 'numeric' }); } catch { return ''; }
+  try { return new Date(fecha).toLocaleDateString('en-US', { timeZone: zonaParaFecha(fecha), day: 'numeric', month: 'short', year: 'numeric' }); } catch { return ''; }
 }
 
 /** Igual que toItem(), reutilizando la clasificación por regex, pero con labels en inglés. */

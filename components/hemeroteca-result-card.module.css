@@ -13,6 +13,8 @@
   border-radius: 8px;
 }
 
+.card[data-no-art] { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+
 .copy {
   align-self: center;
   min-width: 0;

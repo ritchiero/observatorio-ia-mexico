@@ -37,11 +37,12 @@ function compactNumber(n: number) {
 
 export default function HemerotecaExplorerEn({ items }: { items: ItemHemeroteca[] }) {
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const anios = items.map((i) => Number(i.anio)).filter((n) => Number.isFinite(n));
+  const anios = items.map((i) => Number(i.anio)).filter((n) => Number.isFinite(n) && n > 0);
   const minY = anios.length ? Math.min(...anios) : 2020;
   const maxY = anios.length ? Math.max(...anios) : 2026;
 
   const [q, setQ] = useState('');
+  const [coleccion, setColeccion] = useState<ItemHemeroteca['coleccion'] | 'todas'>('todas');
   const [fMateria, setFMateria] = useState<Set<string>>(new Set());
   const [fCamara, setFCamara] = useState<Set<string>>(new Set());
   const [fEstatus, setFEstatus] = useState<Set<string>>(new Set());
@@ -55,9 +56,10 @@ export default function HemerotecaExplorerEn({ items }: { items: ItemHemeroteca[
   const [aiErr, setAiErr] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
 
-  const fMat = facetar(items, (i) => i.materia);
-  const fCam = facetar(items, (i) => i.camaraGrupo);
-  const fEst = facetar(items, (i) => i.vigenciaLabel);
+  const collectionItems = coleccion === 'todas' ? items : items.filter(i => i.coleccion === coleccion);
+  const fMat = facetar(collectionItems, (i) => i.materia);
+  const fCam = facetar(collectionItems, (i) => i.camaraGrupo);
+  const fEst = facetar(collectionItems, (i) => i.vigenciaLabel);
   const tonoEst: Record<string, Tono> = {
     'In force': 'green',
     'Under review': 'blue',
@@ -76,6 +78,7 @@ export default function HemerotecaExplorerEn({ items }: { items: ItemHemeroteca[
 
   const limpiar = () => {
     setQ('');
+    setColeccion('todas');
     setFMateria(new Set());
     setFCamara(new Set());
     setFEstatus(new Set());
@@ -89,13 +92,14 @@ export default function HemerotecaExplorerEn({ items }: { items: ItemHemeroteca[
   const filtrados = useMemo(() => {
     const tokens = norm(q).split(/\s+/).filter(Boolean);
     const r = items.filter((it) => {
+      if (coleccion !== 'todas' && it.coleccion !== coleccion) return false;
       if (aiSlugs && !aiSlugs.has(it.slug)) return false;
-      if (tokens.length && !tokens.every((t) => it.texto.includes(t))) return false;
+      if (!aiSlugs && tokens.length && !tokens.every((t) => it.texto.includes(t))) return false;
       if (fMateria.size && !fMateria.has(it.materia)) return false;
       if (fCamara.size && !fCamara.has(it.camaraGrupo)) return false;
       if (fEstatus.size && !fEstatus.has(it.vigenciaLabel)) return false;
       const y = Number(it.anio);
-      if (Number.isFinite(y) && (y < desde || y > hasta)) return false;
+      if (Number.isFinite(y) && y > 0 && (y < desde || y > hasta)) return false;
       return true;
     });
     r.sort((a, b) => {
@@ -104,7 +108,7 @@ export default function HemerotecaExplorerEn({ items }: { items: ItemHemeroteca[
       return orden === 'antiguos' ? cmp : -cmp;
     });
     return r;
-  }, [items, q, aiSlugs, fMateria, fCamara, fEstatus, desde, hasta, orden]);
+  }, [items, q, coleccion, aiSlugs, fMateria, fCamara, fEstatus, desde, hasta, orden]);
 
   // Paginación en cliente (auditoría 1-sep-2026): la hemeroteca pintaba las
   // ~162 fichas de golpe (1.16 MB de HTML). Se muestran de 30 en 30; el filtro
@@ -124,14 +128,14 @@ export default function HemerotecaExplorerEn({ items }: { items: ItemHemeroteca[
       const res = await fetch('/api/hemeroteca/buscar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ q: pregunta }),
+        body: JSON.stringify({ q: pregunta, locale: 'en', coleccion }),
       });
       const j = await res.json();
       if (!res.ok) {
         setAiErr(j.error || 'The AI search did not respond');
         return;
       }
-      setAiResp(j.respuesta || '');
+      setAiResp([j.respuesta, j.parcial && 'Some collections could not load.'].filter(Boolean).join(' '));
       setAiSlugs(new Set<string>(j.slugs || []));
     } catch {
       setAiErr('Could not connect to the AI search');
@@ -141,7 +145,7 @@ export default function HemerotecaExplorerEn({ items }: { items: ItemHemeroteca[
   };
 
   const matVisibles = fMat.filter((m) => !matQ || norm(m.valor).includes(norm(matQ)));
-  const activos = Boolean(q || fMateria.size || fCamara.size || fEstatus.size || aiSlugs || desde !== minY || hasta !== maxY);
+  const activos = Boolean(q || coleccion !== 'todas' || fMateria.size || fCamara.size || fEstatus.size || aiSlugs || desde !== minY || hasta !== maxY);
   const filtrosActivos = [
     ...[...fMateria].map((v) => ({ v, tipo: 'Topic', clear: () => toggle(setFMateria, v) })),
     ...[...fCamara].map((v) => ({ v, tipo: 'Body', clear: () => toggle(setFCamara, v) })),
@@ -167,9 +171,10 @@ export default function HemerotecaExplorerEn({ items }: { items: ItemHemeroteca[
             <Sparkles className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cyan-700" aria-hidden />
             <input
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              disabled={aiLoading}
+              onChange={(e) => { setQ(e.target.value); setAiSlugs(null); setAiResp(''); setAiErr(''); }}
               onKeyDown={(e) => { if (e.key === 'Enter') preguntarIA(); }}
-              placeholder={`Search with AI across ${compactNumber(items.length)} verified records`}
+              placeholder={`Search with AI across ${compactNumber(items.length)} records`}
               className="h-12 w-full rounded-lg border border-slate-200 bg-slate-50 pl-10 pr-4 text-[15px] text-slate-900 outline-none transition focus:border-cyan-600 focus:bg-white focus:ring-4 focus:ring-cyan-100"
               aria-label="Search the archive"
             />
@@ -183,10 +188,21 @@ export default function HemerotecaExplorerEn({ items }: { items: ItemHemeroteca[
             {aiLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />} Search
           </button>
         </div>
+        <div role="group" aria-label="Record type" className="mt-5 flex flex-wrap gap-2">
+          {([
+            ['todas', 'All'], ['legislacion', 'Legislation'], ['casos', 'Court records'], ['anuncios', 'Announcements'],
+          ] as const).map(([key, label]) => (
+            <button key={key} type="button" disabled={aiLoading} aria-pressed={coleccion === key}
+              className="rounded-full border border-slate-300 px-3 py-1.5 text-sm text-slate-700 aria-pressed:border-teal-900 aria-pressed:bg-teal-950 aria-pressed:text-white"
+              onClick={() => { setColeccion(key); setFMateria(new Set()); setFCamara(new Set()); setFEstatus(new Set()); setAiSlugs(null); setAiResp(''); setAiErr(''); }}>
+              {label} <span className="ml-1 tabular-nums">{items.filter(i => key === 'todas' || i.coleccion === key).length}</span>
+            </button>
+          ))}
+        </div>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
           <span className="font-semibold uppercase tracking-[0.14em] text-slate-400">Try:</span>
           {EJEMPLOS.map((e) => (
-            <button key={e} type="button" onClick={() => setQ(e)} className="rounded-md bg-slate-100 px-2.5 py-1 text-slate-600 transition hover:bg-cyan-50 hover:text-cyan-700">
+            <button key={e} type="button" disabled={aiLoading} onClick={() => { setQ(e); setAiSlugs(null); setAiResp(''); setAiErr(''); }} className="rounded-md bg-slate-100 px-2.5 py-1 text-slate-600 transition hover:bg-cyan-50 hover:text-cyan-700">
               {e}
             </button>
           ))}
