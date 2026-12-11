@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, ChevronDown } from 'lucide-react';
 import { precedentArt, precedentTitle } from '@/lib/precedent-art';
 import styles from './precedent-cards.module.css';
 
@@ -60,6 +60,51 @@ export default function PrecedentCards({ cases, loading, locale }: {
           </Link>
         );
       })}
+    </div>
+  );
+}
+
+export function PrecedentCatalogueCard({ record, locale, expanded, onToggle, classification }: {
+  record: PrecedentCardRecord & { folio?: string; expedienteActual?: string };
+  locale: 'es' | 'en';
+  expanded: boolean;
+  onToggle: () => void;
+  classification?: string;
+}) {
+  const title = precedentTitle(record.id, locale, record.nombre);
+  const labels = text[locale];
+  const isEnglish = locale === 'en';
+  const state = record.estado === 'resuelto' ? 'resolved' : 'pending';
+  const detailsLabel = expanded
+    ? (isEnglish ? 'Hide case details' : 'Ocultar detalles del caso')
+    : (isEnglish ? 'Show case details' : 'Mostrar detalles del caso');
+  return (
+    <div className={styles.catalogueHeader} data-precedent-list-card={record.id}>
+      <div className={styles.catalogueCopy}>
+        <p className={styles.catalogueMeta}>
+          {classification && <span>{classification}</span>}
+          <span>{labels[state]}</span>
+          {record.folio && <span>{record.folio}</span>}
+        </p>
+        <h3 className={styles.catalogueTitle} title={record.nombre}>{title}</h3>
+        <p className={styles.catalogueSummary}>{record.resumen}</p>
+        <div className={styles.catalogueActions}>
+          <Link href={`${isEnglish ? '/en' : ''}/casos-ia/${record.id}`} className={styles.action}>
+            {labels.open}<ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
+          <button
+            type="button"
+            className={styles.catalogueToggle}
+            aria-label={detailsLabel}
+            aria-expanded={expanded}
+            onClick={onToggle}
+          >
+            {isEnglish ? 'Details' : 'Detalles'}
+            <ChevronDown size={15} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+      <PrecedentArtwork id={record.id} />
     </div>
   );
 }

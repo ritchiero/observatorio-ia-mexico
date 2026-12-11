@@ -2,13 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { ZONA_FECHAS } from '@/lib/utils';
-import Link from 'next/link';
-import { Gavel, ChevronDown, ChevronUp, FileText, Building, ArrowRight } from 'lucide-react';
-import { CasoIA, TemaIA } from '@/types/casos-ia';
+import { Gavel, FileText, Building } from 'lucide-react';
+import { CasoIA } from '@/types/casos-ia';
 import { TEMAS_IA_EN, MATERIAS_EN, getTipoCriterioEn } from '@/lib/i18n/labels-en';
 import { fetchOverlayEn, aplicarOverlay } from '@/lib/i18n/client';
-import FolioBadge from '@/components/FolioBadge';
-import { PrecedentArtwork } from '@/components/PrecedentCards';
+import { PrecedentCatalogueCard } from '@/components/PrecedentCards';
 import precedentStyles from '@/components/precedent-cards.module.css';
 
 export default function CasosIAPageEn() {
@@ -60,16 +58,6 @@ export default function CasosIAPageEn() {
     jurisprudencias: casos.filter(c => c.criterio?.tipo === 'jurisprudencia').length,
     tesisAisladas: casos.filter(c => c.criterio?.tipo === 'tesis_aislada').length,
     enProceso: casos.filter(c => c.estado === 'en_proceso').length,
-  };
-
-  const getEstadoBadge = (estado: string) => {
-    return estado === 'resuelto'
-      ? { text: 'Resolved', color: 'bg-green-100 text-green-700 border-green-200' }
-      : { text: 'In progress', color: 'bg-yellow-100 text-yellow-700 border-yellow-200' };
-  };
-
-  const getTemaInfo = (tema: TemaIA) => {
-    return TEMAS_IA_EN[tema] || TEMAS_IA_EN.otro;
   };
 
   const formatFecha = (fecha: string) => {
@@ -228,25 +216,24 @@ export default function CasosIAPageEn() {
           ) : (
             <div className="space-y-4">
               {casosOrdenados.map((caso) => {
-                const estadoBadge = getEstadoBadge(caso.estado);
-                const temaInfo = getTemaInfo(caso.temaIA);
                 const isExpanded = expandedId === caso.id;
                 const tieneCriterio = caso.criterio?.tiene;
 
                 return (
-                  <div
-                    key={caso.id}
-                    className={`bg-white border rounded-xl overflow-hidden transition-all ${
-                      tieneCriterio
-                        ? 'border-purple-200 hover:border-purple-400 hover:shadow-lg hover:shadow-purple-500/10'
-                        : 'border-gray-200 hover:border-gray-300 hover:shadow-md'
-                    }`}
-                  >
-                    <div className={precedentStyles.catalogueHeader} data-precedent-list-card={caso.id}>
-                      <div className={precedentStyles.catalogueCopy}>
-                        {/* If the case has a criterio (precedent), show it first */}
+                  <article key={caso.id} className={precedentStyles.catalogueCard}>
+                    <PrecedentCatalogueCard
+                      record={caso}
+                      locale="en"
+                      expanded={isExpanded}
+                      onToggle={() => setExpandedId(isExpanded ? null : caso.id)}
+                      classification={caso.criterio?.tipo ? getTipoCriterioEn(caso.criterio.tipo).label : undefined}
+                    />
+
+                    {/* Expanded content */}
+                    {isExpanded && (
+                      <div className="border-t border-gray-100 bg-gray-50/50 p-5 md:p-6">
                         {tieneCriterio && caso.criterio && (
-                          <div className="bg-gradient-to-r from-purple-50 to-indigo-50 border-b border-purple-100 p-5 md:p-6">
+                          <div className="mb-6 border-b border-gray-200 pb-6">
                             <div className="flex flex-wrap items-center gap-2 mb-3">
                               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold font-sans-tech bg-purple-100 text-purple-700 border border-purple-200">
                                 {getTipoCriterioEn(caso.criterio.tipo).emoji} {getTipoCriterioEn(caso.criterio.tipo).label}
@@ -263,12 +250,12 @@ export default function CasosIAPageEn() {
                               )}
                             </div>
 
-                            <h3 className="font-sans-tech font-bold text-purple-900 text-lg md:text-xl mb-3 uppercase tracking-wide">
+                            <h3 className="font-serif-display font-semibold text-gray-900 text-xl md:text-2xl leading-snug mb-3">
                               {caso.criterio.rubro}
                             </h3>
 
                             {caso.criterio.texto?.trim() && (
-                              <p className="text-purple-800/80 font-sans-tech text-sm leading-relaxed mb-4 line-clamp-3">
+                              <p className="text-gray-700 font-sans-tech text-sm leading-relaxed mb-4">
                                 &quot;{caso.criterio.texto}&quot;
                               </p>
                             )}
@@ -299,73 +286,6 @@ export default function CasosIAPageEn() {
                           </div>
                         )}
 
-                        {/* Case info */}
-                        <div
-                          className="p-5 md:p-6 cursor-pointer"
-                          onClick={() => setExpandedId(isExpanded ? null : caso.id)}
-                        >
-                          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3 mb-3">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <FolioBadge folio={caso.folio} size="sm" locale="en" />
-                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium font-sans-tech border ${estadoBadge.color}`}>
-                                {estadoBadge.text}
-                              </span>
-                              <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium font-sans-tech bg-${temaInfo.color}-100 text-${temaInfo.color}-700`}>
-                                {temaInfo.emoji} {temaInfo.label}
-                              </span>
-                              {!tieneCriterio && (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-sans-tech bg-gray-100 text-gray-500">
-                                  No precedent yet
-                                </span>
-                              )}
-                            </div>
-                            <div className="flex items-center gap-2 text-gray-400">
-                              <span className="min-w-0 break-words text-xs font-mono">{caso.tribunalActual}</span>
-                              <button
-                                className="shrink-0 rounded-md p-1 text-purple-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-700"
-                                type="button"
-                                aria-label={isExpanded ? "Hide case details" : "Show case details"}
-                                aria-expanded={isExpanded}
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  setExpandedId(isExpanded ? null : caso.id);
-                                }}
-                              >
-                                {isExpanded ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
-                              </button>
-                            </div>
-                          </div>
-
-                          <h3 className="font-serif-display font-semibold text-gray-900 text-2xl md:text-3xl leading-tight mb-2">
-                            {caso.nombre}
-                          </h3>
-
-                          <p className="text-gray-600 font-sans-tech text-sm leading-relaxed line-clamp-2 mb-3">
-                            {caso.resumen}
-                          </p>
-
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 font-sans-tech">
-                            <span className="flex items-center gap-1">
-                              <FileText size={12} />
-                              {caso.expedienteActual}
-                            </span>
-                            <span>·</span>
-                            <span>{MATERIAS_EN[caso.materia] || caso.materia}</span>
-                            {caso.trayectoria && caso.trayectoria.length > 0 && (
-                              <>
-                                <span>·</span>
-                                <span>{caso.trayectoria.length} instance{caso.trayectoria.length > 1 ? 's' : ''}</span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                      <PrecedentArtwork id={caso.id} />
-                    </div>
-
-                    {/* Expanded content */}
-                    {isExpanded && (
-                      <div className="border-t border-gray-100 bg-gray-50/50 p-5 md:p-6">
                         {/* AI element */}
                         <div className="mb-6 p-4 bg-blue-50 border border-blue-100 rounded-lg">
                           <h4 className="text-xs font-sans-tech font-semibold text-blue-700 uppercase tracking-wider mb-2">
@@ -492,20 +412,9 @@ export default function CasosIAPageEn() {
                           </div>
                         )}
 
-                        {/* CTA */}
-                        <div className="pt-4 border-t border-gray-200/50">
-                          <Link
-                            href={`/en/casos-ia/${caso.id}`}
-                            className="inline-flex items-center gap-2 px-4 py-2 bg-purple-600 text-white font-sans-tech text-sm uppercase tracking-wider hover:bg-purple-700 transition-colors rounded-lg"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            View full case
-                            <ArrowRight size={16} />
-                          </Link>
-                        </div>
                       </div>
                     )}
-                  </div>
+                  </article>
                 );
               })}
             </div>
