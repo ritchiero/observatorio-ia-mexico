@@ -84,10 +84,41 @@
 .art {
   pointer-events: none;
   position: absolute;
-  inset: 0;
-  background: url("/judicial-hero-violeta.webp") no-repeat right bottom / 100% auto;
+  inset: 0 0 0 22%;
+  overflow: hidden;
   mix-blend-mode: multiply;
+  mask-image: linear-gradient(to right, transparent, #000 22%), linear-gradient(107deg, transparent 5%, #000 58%);
+  mask-composite: intersect;
 }
+
+.art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/judicial-hero-scjn.webp") no-repeat 51% 42% / cover;
+  filter: url("/judicial-hero-ink.svg#lavanda");
+  mask-image: repeating-linear-gradient(0deg, #000 0 2px, #0006 2px 3px);
+}
+
+.art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, var(--paper), #faf9f700 29%),
+    linear-gradient(153deg, var(--paper) 12%, #faf9f7f8 29%, #faf9f7be 38%, #faf9f700 57%);
+}
+
+.credit {
+  border-top: 1px solid var(--rule);
+  color: #564b60;
+  font-size: .68rem;
+  line-height: 1.45;
+  margin: 0;
+  padding: 7px clamp(12px, 3vw, 40px);
+}
+
+.credit a { text-decoration: underline; text-underline-offset: 2px; }
 
 .stats {
   display: grid;
@@ -126,11 +157,13 @@
   .label { margin-bottom: 12px; }
   .intro { margin: 12px 0 10px; }
   .art {
-    position: static;
-    min-height: clamp(118px, 30vw, 245px);
-    background-image: url("/judicial-hero-violeta-sm.webp");
-    background-size: cover;
+    position: relative;
+    inset: auto;
+    min-height: clamp(155px, 36vw, 260px);
+    mask-image: none;
   }
+  .art::before { background-image: url("/judicial-hero-scjn-sm.webp"); background-position: 50% 45%; }
+  .art::after { background: linear-gradient(180deg, var(--paper), #faf9f700 33%); }
 }
 
 @media (max-width: 460px) {
