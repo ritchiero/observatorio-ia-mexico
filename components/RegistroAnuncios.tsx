@@ -107,7 +107,7 @@ export default function RegistroAnuncios({ anuncios, stats, loading, error, loca
         )}
         {graphFilter && <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-slate-700">
           <span role="status">{en ? `${rows.length} announcements match the graph selection` : `${rows.length} anuncios coinciden con la selección del diagrama`}</span>
-          <button type="button" className="text-blue-800 underline underline-offset-4" onClick={() => { onEstado(null); onAmbito(null); }}>
+          <button type="button" className="text-blue-800 underline underline-offset-4" onClick={() => { clearFlow(); setFilter('todos'); }}>
             {en ? 'Clear chart filters' : 'Quitar filtros de los diagramas'}
           </button>
         </div>}
