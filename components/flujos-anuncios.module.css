@@ -52,3 +52,6 @@
   .columns span:last-child {padding-left:.3rem}
 }
 @media(prefers-reduced-motion:reduce){.band{transition:none}}
+.variables {display:flex; flex-wrap:wrap; align-items:center; gap:.35rem .55rem; margin:-.45rem 0 1rem; color:#53546c; font-size:.73rem; font-weight:600}
+.columns span:nth-child(2) {width:max-content; max-width:100%; text-align:center; line-height:1.2}
+@media(max-width:420px){.columns span:nth-child(2){font-size:.57rem; letter-spacing:.035em}}
