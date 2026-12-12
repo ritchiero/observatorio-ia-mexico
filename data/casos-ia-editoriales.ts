@@ -54,6 +54,48 @@ function alta(a: Alta): CasoIA {
   };
 }
 
+const rompehielosUrl = 'https://aldoricardo.com/Legal-IA-Lab/Rompehielos-Indautor-Obras-generadas-con-IA';
+const rompeDocs = 'https://aldoricardo.com/assets/legal-lab/docs/';
+const tfja = 'Sala Especializada en Materia de Propiedad Intelectual del TFJA';
+const fichaAvatar = 'https://www.observatorio-ia-mexico.com/casos-ia/yZmMwc4LtTSwjxirJLuZ';
+
+type Rompe = {
+  docket: '558' | '566'; tribunal: string; herramienta: string; instrucciones: string;
+  juicio: string; sentencia: string; auto: string; driveId: string; folio: string;
+};
+function rompehielos(r: Rompe): CasoIA {
+  const expediente = `Amparo directo ${r.docket}/2026`;
+  const sentencia: Documento = { titulo: `Sentencia TFJA · ${r.juicio}`, tipo: 'sentencia', url: `https://drive.google.com/file/d/${r.driveId}/view` };
+  const auto: Documento = { titulo: `Auto admisorio · ${r.docket}/2026`, tipo: 'amparo', url: rompeDocs + `expediente/amparo-${r.docket}-auto-admisorio-${r.folio}.pdf` };
+  const otro = r.docket === '558' ? '566' : '558';
+  const docs: Documento[] = [
+    sentencia, auto,
+    { titulo: 'SCJN · Proyecto de AD 6/2025', tipo: 'otro', url: 'https://www.scjn.gob.mx/sites/default/files/listas/documento_dos/2025-06/AD%206-2025_0.pdf' },
+    { titulo: 'SCJN · Sentencia firmada de AD 6/2025', tipo: 'sentencia', url: 'https://www2.scjn.gob.mx/juridica/engroses/2/2025/1/2_346361_7265_firmado.pdf' },
+  ];
+  return {
+    id: `ad-${r.docket}-2026-rompehielos`, nombre: `Rompehielos: autoría humana con ${r.herramienta}`,
+    expedienteActual: expediente, tribunalActual: r.tribunal, estado: 'en_proceso',
+    materia: 'amparo', temaIA: 'propiedad_intelectual',
+    fechaReferencia: r.auto,
+    partes: { actor: 'Aldo Ricardo Rodríguez Cortés', demandado: tfja },
+    resumen: `INDAUTOR desechó la solicitud de registro de una imagen creada con ${r.herramienta}. El TFJA confirmó el desechamiento en el juicio ${r.juicio}. El tribunal colegiado admitió el amparo directo. No se ha verificado una resolución de fondo del amparo ni un acuerdo de la SCJN que ejerza la atracción.`,
+    hechos: 'La defensa cuestiona que el TFJA reprodujera pasajes del proyecto del amparo directo 6/2025 como si fueran de la sentencia firmada. El pasaje sobre repetición e intentos reiterativos puede cotejarse en los documentos enlazados. No hay evidencia de que el TFJA haya usado IA para redactar la sentencia.',
+    elementoIA: `La imagen en disputa se generó con ${r.herramienta} mediante ${r.instrucciones}. La persona solicitante reclama su propia autoría, no la de la herramienta. La imagen que acompaña esta ficha es la obra en litigio, tomada del expediente público del Legal AI Lab.`,
+    trayectoria: [
+      { orden: 1, tribunal: tfja, ubicacion: 'Ciudad de México', expediente: r.juicio, tipo: 'Juicio de nulidad', fechaIngreso: '', fechaResolucion: r.sentencia, estado: 'resuelto', sentido: 'Se reconoció la validez del desechamiento de la solicitud.', documentos: [sentencia] },
+      { orden: 2, tribunal: r.tribunal, ubicacion: 'Ciudad de México', expediente, tipo: 'Amparo directo', fechaIngreso: r.auto, estado: 'en_proceso', sentido: 'Demanda admitida. No se ha verificado sentencia de fondo.', documentos: [auto] },
+    ],
+    documentos: docs,
+    fuentes: [
+      { titulo: 'Rompehielos · Legal AI Lab', url: rompehielosUrl, medio: 'Expediente público de la parte quejosa, que dirige el Observatorio' },
+      { titulo: 'Columna de la parte quejosa · Nexos', url: 'https://eljuegodelacorte.nexos.com.mx/cuando-el-tribunal-alucina-y-el-magistrado-cita-criterios-inexistentes/' },
+      { titulo: `Asunto relacionado · AD ${otro}/2026`, url: `https://www.observatorio-ia-mexico.com/casos-ia/ad-${otro}-2026-rompehielos` },
+      { titulo: 'Caso distinto citado por el TFJA · Avatar Virtual, AD 6/2025', url: fichaAvatar },
+    ],
+  };
+}
+
 export const casosEditoriales: readonly CasoIA[] = [
   alta({
     id: 'ad-241-2025-ia-accesibilidad', nombre: 'IA para una sentencia en audio: accesibilidad y transparencia',
@@ -103,6 +145,16 @@ export const casosEditoriales: readonly CasoIA[] = [
     elementoIA: 'Verificar cómo se generan imágenes con una aplicación no demuestra que la imagen controvertida se haya creado con esa aplicación.',
     resultado: 'La resolución del 19 de marzo declaró existentes infracciones e impuso sanciones. Esta ficha no afirma la firmeza de esa resolución.',
     docs: [{ titulo: 'Sentencia de Sala Especializada — SRE-PSD-15/2025', tipo: 'sentencia', url: tep+'SRE-PSD-0015-2025-' }],
+  }),
+  rompehielos({
+    docket: '558', tribunal: 'Décimo Tercer Tribunal Colegiado en Materia Administrativa del Primer Circuito',
+    herramienta: 'Midjourney', instrucciones: 'cinco instrucciones de texto iterativas', juicio: '1636/25-EPI-01-7',
+    sentencia: '2026-05-29', auto: '2026-10-20', driveId: '1FmTIpXTlcSa2HXw69CbVVFNGrnmzu2sb', folio: '20oct2026',
+  }),
+  rompehielos({
+    docket: '566', tribunal: 'Cuarto Tribunal Colegiado en Materia Administrativa del Primer Circuito',
+    herramienta: 'GPT-4o', instrucciones: 'una instrucción de texto', juicio: '1637/25-EPI-01-10',
+    sentencia: '2026-05-06', auto: '2026-10-26', driveId: '1PUo9WzeA2jin_StoemhbGJpows7iEmp6', folio: '26oct2026',
   }),
 ];
 
