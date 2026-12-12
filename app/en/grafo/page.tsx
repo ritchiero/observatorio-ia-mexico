@@ -73,19 +73,18 @@ export default function GrafoPageEn() {
   const estadoGuardado = useRef<EstadoFilter>('todos');
 
   const [periodo, setPeriodo] = useState<{ desde: number; hasta: number } | null>(null);
-  const [periodoOpen, setPeriodoOpen] = useState(false);
   const periodoGuardado = useRef<{ desde: number; hasta: number } | null>(null);
-  const periodoRef = useRef<HTMLDivElement>(null);
+  const filtrosRef = useRef<HTMLDivElement>(null);
   const [viewIds, setViewIds] = useState<Set<string> | null>(null);
   const visible = useMemo(() => contarRegistrosVisibles(nodos, viewIds), [nodos, viewIds]);
   useEffect(() => {
-    if (!periodoOpen) return;
+    if (!filtrosOpen) return;
     const onDown = (e: PointerEvent) => {
-      if (periodoRef.current && !periodoRef.current.contains(e.target as Node)) setPeriodoOpen(false);
+      if (filtrosRef.current && !filtrosRef.current.contains(e.target as Node)) setFiltrosOpen(false);
     };
     document.addEventListener('pointerdown', onDown);
     return () => document.removeEventListener('pointerdown', onDown);
-  }, [periodoOpen]);
+  }, [filtrosOpen]);
   const ANIOS = useMemo(() => {
     const ys = Object.keys(stats?.anual?.porAnio ?? {}).map(Number).filter(Number.isFinite);
     if (!ys.length) return [];
@@ -130,7 +129,7 @@ export default function GrafoPageEn() {
     periodoGuardado.current = periodo;
     setEstado('todos');
     setPeriodo(null);
-    setPeriodoOpen(false);
+    setFiltrosOpen(false);
     setAnio(ANIO_ACTUAL);
     setHistoria(true);
     limpiarAi();
@@ -222,7 +221,7 @@ export default function GrafoPageEn() {
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement)?.tagName === 'INPUT';
       if (e.key === '/' && !typing) { e.preventDefault(); searchRef.current?.focus(); }
-      else if (e.key === 'Escape') { limpiarAi(); setQuery(''); setResultsOpen(false); setPeriodoOpen(false); searchRef.current?.blur(); }
+      else if (e.key === 'Escape') { limpiarAi(); setQuery(''); setResultsOpen(false); setFiltrosOpen(false); searchRef.current?.blur(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -232,8 +231,12 @@ export default function GrafoPageEn() {
   const togglePoder = (k: keyof PoderFilter) =>
     setPoderes((p) => ({ ...p, [k]: !p[k] }));
 
+  const filterCount = Number(estado !== 'todos') + Number(Boolean(periodo)) + Object.values(poderes).filter(v => !v).length;
+  const timelineCount = corte === null ? stats : acumuladoHasta(anio);
+
   return (
-    <div className="relative h-[calc(100dvh-4rem)] min-h-[560px] bg-[#0B1220] overflow-hidden">
+    <>
+    <div data-testid="graph-stage" className="relative h-[calc(100dvh-4rem)] min-h-[560px] bg-[#0B1220] overflow-hidden">
       <div className="absolute inset-0">
         <GrafoEcosistema onStats={setStats} onNodes={setNodos} onViewIds={setViewIds} spotlight={spotlight} travel={travel} poderes={poderes} estado={estado} periodo={periodo} anio={corte} anioActual={ANIO_ACTUAL} locale="en" />
       </div>
@@ -272,7 +275,7 @@ export default function GrafoPageEn() {
               value={query}
               aria-label="Search the map"
               aria-controls="graph-search-results"
-              onFocus={() => setResultsOpen(true)}
+              onFocus={() => { setFiltrosOpen(false); setResultsOpen(true); }}
               onChange={(e) => { setQuery(e.target.value); setResultsOpen(true); if (ai || aiBusy) limpiarAi(); }}
               onKeyDown={(e) => { if (e.key === 'ArrowDown' && resultsOpen && results.length && !ai && !aiBusy) { e.preventDefault(); document.querySelector<HTMLButtonElement>('[data-graph-suggestion]')?.focus(); } if (e.key === 'Enter') { e.preventDefault(); if (periodo || corte !== null) { if (results[0]) irA(results[0].id); } else preguntar(); } }}
               placeholder="Ask the map: what's going on with deepfakes? what's live today?…"
@@ -298,27 +301,26 @@ export default function GrafoPageEn() {
 
         </div>
 
-        <button
-          data-testid="filtros-toggle"
-          aria-expanded={filtrosOpen}
-          onClick={() => setFiltrosOpen((o) => !o)}
-          className={`sm:hidden mt-2.5 pointer-events-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] backdrop-blur ${
-            historia || periodo || estado !== 'todos' || !poderes.anuncio || !poderes.iniciativa || !poderes.caso
-              ? 'border-cyan-400/70 bg-cyan-500/15 text-cyan-100'
-              : 'border-slate-700/70 bg-slate-900/80 text-slate-200'
-          }`}
-        >
-          ☰ Filters
-          {historia ? ' · History' : ''}
-          {periodo ? ` · ${periodo.desde}–${periodo.hasta}` : ''}
-          {estado !== 'todos' ? ` · ${ESTADOS.find((e) => e.key === estado)?.label ?? estado}` : ''}
-          <span className="text-slate-400">{filtrosOpen ? '▴' : '▾'}</span>
-        </button>
-        <Link href="/en/grafo/tabla" className="pointer-events-auto ml-2 inline-flex min-h-9 items-center rounded-full border border-slate-600 bg-slate-900/95 px-3 text-xs text-cyan-200 underline sm:hidden">
-          Table
-        </Link>
+        <div ref={filtrosRef} className="relative mt-2 flex max-w-2xl flex-wrap items-center gap-2 pointer-events-auto">
+          <button type="button" data-testid="filtros-toggle" aria-expanded={filtrosOpen} aria-controls="graph-filter-panel"
+            onClick={() => { setResultsOpen(false); setFiltrosOpen(open => !open); }}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-600 bg-slate-900/95 px-3 text-xs text-slate-100 transition-colors hover:border-cyan-400 focus-visible:outline-2 focus-visible:outline-cyan-300">
+            Filters{filterCount > 0 && <span className="rounded-full bg-cyan-300 px-1.5 text-[10px] font-semibold text-slate-950">{filterCount}</span>}
+            <span aria-hidden="true" className="text-slate-400">{filtrosOpen ? '▴' : '▾'}</span>
+          </button>
+          <Link href="/en/grafo/tabla" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-600 bg-slate-900/95 px-3 text-xs text-slate-100 transition-colors hover:border-cyan-400 focus-visible:outline-2 focus-visible:outline-cyan-300">
+            View table <span aria-hidden="true">↗</span>
+          </Link>
 
-        <div className={`${filtrosOpen ? 'flex' : 'hidden'} sm:flex flex-wrap items-center gap-2 mt-2 sm:mt-3 pointer-events-auto`}>
+          {filtrosOpen && (
+            <section id="graph-filter-panel" aria-label="Filter the map" className="absolute inset-x-0 top-full z-50 mt-2 max-h-[43dvh] max-w-lg space-y-3 overflow-y-auto overscroll-contain rounded-2xl border border-slate-600 bg-slate-900 p-3 shadow-xl sm:p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-slate-100">Filter the map</h2>
+                <button type="button" aria-label="Close filters" onClick={() => { setFiltrosOpen(false); filtrosRef.current?.querySelector('button')?.focus(); }}
+                  className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-full border border-slate-700 text-slate-200 hover:text-white">×</button>
+              </div>
+              <fieldset className="flex flex-wrap items-center gap-2">
+                <legend className="mb-1.5 text-xs font-medium text-slate-300">Record type</legend>
           {PODER_META.map((p) => {
             const on = poderes[p.key];
             const fuente = corte !== null ? acumuladoHasta(anio) : periodo ? sumaPeriodo(periodo) : stats;
@@ -345,21 +347,10 @@ export default function GrafoPageEn() {
           })}
 
           {stats && viewIds && <span data-testid="map-count-explainer" className="rounded-full border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] text-slate-200" title="On map / in catalog for this date range. Some announcements have no links.">Map / catalog<span className="sr-only">. On map / in catalog for this date range. Some announcements have no links.</span></span>}
-          <span className="mx-1 h-4 w-px bg-slate-700/70 hidden sm:block" />
-          <Link
-            href="/en/mapa-vivo"
-            className="font-sans-tech uppercase inline-flex items-center gap-1.5 transition-transform hover:scale-[1.04]"
-            style={{
-              fontSize: 11, letterSpacing: '0.1em', fontWeight: 600, color: T.cyan,
-              padding: '7px 14px', borderRadius: 100,
-              background: 'rgba(61,224,255,0.08)', border: `1px solid ${T.cyan}44`,
-            }}
-          >
-            ✦ Living map
-          </Link>
 
-
-          <div className="inline-flex rounded-full border border-slate-700/70 bg-slate-900/70 p-0.5 backdrop-blur">
+              </fieldset>
+              <fieldset className="flex flex-wrap gap-1" disabled={historia}>
+                <legend className="mb-1.5 text-xs font-medium text-slate-300">Status</legend>
             {ESTADOS.map((e) => (
               <button
                 key={e.key}
@@ -375,115 +366,31 @@ export default function GrafoPageEn() {
                 {e.label}
               </button>
             ))}
-          </div>
-
-          {ANIOS.length > 0 && (
-            <div className="relative" ref={periodoRef}>
-              <div
-                className={`inline-flex items-center gap-0.5 rounded-full border py-1 text-[11px] backdrop-blur transition-colors ${
-                  periodo && !historia ? 'pl-3 pr-1.5' : 'px-3'
-                } ${historia ? 'opacity-40' : ''} ${
-                  periodo
-                    ? 'border-cyan-400/70 bg-cyan-500/15 text-cyan-100'
-                    : 'border-slate-700/70 bg-slate-900/70 text-slate-200 hover:border-cyan-400/50'
-                }`}
-              >
-                <button
-                  data-testid="f-periodo"
-                  disabled={historia}
-                  title={historia ? 'In History mode, time is controlled by the playback' : 'Filter by year range'}
-                  onClick={() => setPeriodoOpen((o) => !o)}
-                  className="inline-flex items-center gap-1.5 disabled:cursor-not-allowed"
-                >
-                  🗓 {periodo ? `${periodo.desde}–${periodo.hasta}` : 'Period'}
-                </button>
-                {periodo && !historia && (
-                  <button
-                    aria-label="Remove period filter"
-                    onClick={() => { setPeriodo(null); setPeriodoOpen(false); }}
-                    className="rounded-full px-1 text-cyan-200/70 hover:text-white"
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-              {periodoOpen && !historia && (
-                <div className="absolute left-0 top-full z-50 mt-1 flex items-center gap-2 rounded-xl border border-slate-700/70 bg-slate-900/95 px-3 py-2 backdrop-blur">
-                  <select
-                    data-testid="periodo-desde"
-                    aria-label="From"
-                    value={periodo?.desde ?? ANIOS[0]}
-                    onChange={(e) => setDesde(Number(e.target.value))}
-                    className="rounded-md border border-slate-700 bg-slate-800 px-1.5 py-1 text-[11px] text-slate-100"
-                  >
-                    {ANIOS.map((y) => <option key={y} value={y}>{y}</option>)}
-                  </select>
-                  <span className="text-[11px] text-slate-400">to</span>
-                  <select
-                    data-testid="periodo-hasta"
-                    aria-label="To"
-                    value={periodo?.hasta ?? ANIOS[ANIOS.length - 1]}
-                    onChange={(e) => setHasta(Number(e.target.value))}
-                    className="rounded-md border border-slate-700 bg-slate-800 px-1.5 py-1 text-[11px] text-slate-100"
-                  >
-                    {ANIOS.map((y) => <option key={y} value={y}>{y}</option>)}
-                  </select>
-                  <button
-                    onClick={() => { setPeriodo(null); setPeriodoOpen(false); }}
-                    className="rounded-full px-2 py-0.5 text-[11px] text-slate-400 hover:text-slate-100"
-                  >
-                    All time
-                  </button>
-                  {(() => {
-                    const sf = stats?.anual?.sinFecha;
-                    const n = sf ? sf.anuncios + sf.iniciativas + sf.casos : 0;
-                    return periodo && n > 0 ? (
-                      <span className="text-[11px] text-slate-500">{n} undated, outside the period</span>
-                    ) : null;
-                  })()}
-                </div>
+              </fieldset>
+              {ANIOS.length > 0 && (
+                <fieldset disabled={historia} className="flex flex-wrap items-end gap-2 disabled:opacity-60">
+                  <legend className="mb-1.5 text-xs font-medium text-slate-300" data-testid="f-periodo">Period{periodo && <span className="ml-2 tabular-nums">{periodo.desde}–{periodo.hasta}</span>}</legend>
+                  <label className="flex flex-col gap-0.5 text-xs text-slate-300">From
+                    <select data-testid="periodo-desde" value={periodo?.desde ?? ANIOS[0]} onChange={e => setDesde(Number(e.target.value))}
+                      className="min-h-10 rounded-lg border border-slate-600 bg-slate-800 px-2 text-sm text-white">
+                      {ANIOS.map(y => <option key={y} value={y}>{y}</option>)}
+                    </select>
+                  </label>
+                  <label className="flex flex-col gap-0.5 text-xs text-slate-300">To
+                    <select data-testid="periodo-hasta" value={periodo?.hasta ?? ANIOS[ANIOS.length - 1]} onChange={e => setHasta(Number(e.target.value))}
+                      className="min-h-10 rounded-lg border border-slate-600 bg-slate-800 px-2 text-sm text-white">
+                      {ANIOS.map(y => <option key={y} value={y}>{y}</option>)}
+                    </select>
+                  </label>
+                  {periodo && <button type="button" onClick={() => setPeriodo(null)} className="min-h-10 rounded px-2 text-xs text-cyan-200 underline">All years</button>}
+                </fieldset>
               )}
-            </div>
+              {historia && <p className="text-xs text-amber-200">History controls the time range.</p>}
+            </section>
           )}
-
-          {stats?.comunidades ? (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700/70 bg-slate-900/70 px-3 py-1 text-[11px] text-cyan-200/80 backdrop-blur">
-              🏝 {stats.comunidades} islands
-            </span>
-          ) : null}
-
-          {stats?.anual && Object.keys(stats.anual.porAnio).length > 0 && (
-          <button
-            data-testid="historia-toggle"
-            onClick={() => (historia ? cerrarHistoria() : abrirHistoria())}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] backdrop-blur transition-colors ${
-              historia
-                ? 'border-amber-400/70 bg-amber-500/15 text-amber-200'
-                : 'border-slate-700/70 bg-slate-900/70 text-slate-200 hover:border-amber-400/50'
-            }`}
-          >
-            {historia ? '⏹ Exit History' : '▶ History'}
-          </button>
-          )}
-
-          <span className="mx-1 h-4 w-px bg-slate-700/70 hidden sm:block" />
-
-          <Link
-            href="/en/informe-2026"
-            className="font-sans-tech uppercase inline-flex items-center gap-2 transition-transform hover:scale-[1.04]"
-            style={{
-              fontSize: 11, letterSpacing: '0.1em', fontWeight: 600, color: T.void,
-              padding: '7px 14px', borderRadius: 100,
-              background: `linear-gradient(135deg, ${T.cyan} 0%, ${T.blue} 100%)`,
-              boxShadow: `0 6px 24px ${T.cyan}40, inset 0 1px 0 rgba(255,255,255,0.4)`,
-            }}
-          >
-            2026 Report
-            <span style={{ width: 5, height: 5, borderRadius: 999, background: T.void }} />
-          </Link>
         </div>
         <div id="graph-search-results" className="mt-2 max-w-2xl pointer-events-none [&>*]:pointer-events-auto">
-          {resultsOpen && results.length > 0 && !ai && !aiBusy && (
+          {!filtrosOpen && resultsOpen && results.length > 0 && !ai && !aiBusy && (
             <div className="max-h-[28dvh] overflow-auto overscroll-contain rounded-xl border border-slate-700 bg-slate-900/95 backdrop-blur">
               <button type="button" className="flex min-h-8 w-full items-center justify-end px-3 text-xs text-slate-300 hover:text-white" onClick={() => setResultsOpen(false)}>Close matches</button>
               {results.map((n) => (
@@ -501,7 +408,7 @@ export default function GrafoPageEn() {
             </div>
           )}
 
-          {(aiBusy || ai) && (
+          {!filtrosOpen && (aiBusy || ai) && (
             <div className="max-h-[29dvh] overflow-auto overscroll-contain rounded-xl border border-cyan-800/50 bg-slate-900/95 p-3 backdrop-blur">
               {aiBusy ? (
                 <div role="status" className="flex items-center gap-2 text-xs text-cyan-200">
@@ -537,57 +444,61 @@ export default function GrafoPageEn() {
         </div>
       </div>
 
-      {historia && (
-        <div className="absolute bottom-4 left-1/2 z-40 w-[min(680px,92vw)] -translate-x-1/2 rounded-2xl border border-amber-500/30 bg-slate-900/95 px-4 py-3 backdrop-blur shadow-[0_0_40px_rgba(251,191,36,0.12)]">
-          <div className="flex items-center gap-3">
-            <button
-              data-testid="historia-play"
-              onClick={() => (playing ? setPlaying(false) : play())}
-              disabled={reducedMotion}
-              title={reducedMotion ? 'Reduced motion is on: use ‹ › to step through' : undefined}
-              className="h-9 w-9 shrink-0 rounded-full bg-gradient-to-r from-amber-400 to-amber-500 text-sm font-bold text-slate-950 disabled:opacity-40"
-            >
-              {playing ? '⏸' : '▶'}
+      {stats?.anual && Object.keys(stats.anual.porAnio).length > 0 && (
+        <section aria-label="Timeline" data-testid="graph-history-dock" className="pointer-events-auto absolute inset-x-3 bottom-3 z-20 mx-auto max-w-[29rem] rounded-xl border border-slate-600 bg-slate-900/95 px-3 py-1.5 text-slate-100 shadow-lg sm:max-w-[min(34rem,calc(100%-15rem))]">
+          <div className="flex items-center gap-2">
+            <button type="button" data-testid="historia-toggle" aria-pressed={historia} title={historia ? 'Exit history' : 'History'}
+              onClick={() => (historia ? cerrarHistoria() : abrirHistoria())}
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-md px-1 text-xs font-semibold text-amber-200 hover:text-amber-50 sm:px-2">
+              <span aria-hidden="true">◷</span> History {historia && <span aria-hidden="true">×</span>}
             </button>
-            <button onClick={() => { setPlaying(false); setAnio((y) => Math.max(PLAYBACK_INICIO, y - 1)); }} className="h-8 w-8 shrink-0 rounded-full border border-slate-700 text-slate-300 hover:border-amber-400/60">‹</button>
-            <button onClick={() => { setPlaying(false); setAnio((y) => Math.min(ANIO_ACTUAL, y + 1)); }} className="h-8 w-8 shrink-0 rounded-full border border-slate-700 text-slate-300 hover:border-amber-400/60">›</button>
-            <div className="font-serif-display shrink-0 text-3xl font-semibold tabular-nums text-amber-200" style={{ minWidth: 86 }}>
-              {corte === null ? 'Today' : anio}
+            <span className="shrink-0 text-[10px] tabular-nums text-slate-400" aria-hidden="true">{PLAYBACK_INICIO}</span>
+            <input type="range" data-testid="historia-slider" aria-label="Historical cutoff year" min={PLAYBACK_INICIO} max={ANIO_ACTUAL}
+              value={historia ? anio : ANIO_ACTUAL} aria-valuetext={!historia || corte === null ? 'Today' : String(anio)}
+              onChange={e => { if (!historia) abrirHistoria(); setPlaying(false); setAnio(Number(e.target.value)); }}
+              className="min-h-9 min-w-0 flex-1 accent-amber-300" />
+            <output className="min-w-8 shrink-0 text-right text-xs font-semibold tabular-nums text-amber-200">{!historia || corte === null ? 'Today' : anio}</output>
+          </div>
+          {historia && (
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-slate-700/80 py-1 text-xs">
+              <div className="flex shrink-0 items-center gap-1">
+                <button type="button" data-testid="historia-play"
+                  aria-label={playing ? 'Pause timeline' : 'Play timeline'} disabled={reducedMotion}
+                  title={reducedMotion ? 'Reduced motion is on. Use the previous and next year buttons.' : undefined}
+                  onClick={() => (playing ? setPlaying(false) : play())}
+                  className="h-9 w-9 rounded-full bg-amber-300 text-sm font-semibold text-slate-950 disabled:opacity-40">
+                  {playing ? '⏸' : '▶'}
+                </button>
+                <button type="button" aria-label="Previous year" disabled={anio <= PLAYBACK_INICIO}
+                  onClick={() => { setPlaying(false); setAnio(y => Math.max(PLAYBACK_INICIO, y - 1)); }}
+                  className="h-9 w-9 rounded-full border border-slate-600 text-sm text-slate-200 disabled:opacity-40">‹</button>
+                <button type="button" aria-label="Next year" disabled={anio >= ANIO_ACTUAL}
+                  onClick={() => { setPlaying(false); setAnio(y => Math.min(ANIO_ACTUAL, y + 1)); }}
+                  className="h-9 w-9 rounded-full border border-slate-600 text-sm text-slate-200 disabled:opacity-40">›</button>
+              </div>
+              {timelineCount && (
+                <p title="Catalog through this year" className="flex flex-wrap gap-x-2 gap-y-0.5 text-[11px] tabular-nums text-slate-300">
+                  <span><b className="text-cyan-200">{timelineCount.anuncios}</b> announcements</span>
+                  <span><b className="text-blue-200">{timelineCount.iniciativas}</b> bills</span>
+                  <span><b className="text-violet-200">{timelineCount.casos}</b> cases</span>
+                </p>
+              )}
+              {corte !== null && anioVacio(anio) && <p className="w-full pb-1 text-[10px] text-amber-200">No new records in {anio}</p>}
+              {corte === null && stats.anual && (stats.anual.sinFecha.anuncios + stats.anual.sinFecha.iniciativas + stats.anual.sinFecha.casos) > 0 && (
+                <p className="w-full pb-1 text-[10px] text-slate-300">
+                  {stats.anual.sinFecha.anuncios + stats.anual.sinFecha.iniciativas + stats.anual.sinFecha.casos} undated (outside the timeline)
+                </p>
+              )}
             </div>
-            <input
-              type="range"
-              data-testid="historia-slider"
-              aria-label="Historical cutoff year"
-              min={PLAYBACK_INICIO}
-              max={ANIO_ACTUAL}
-              value={anio}
-              onChange={(e) => { setPlaying(false); setAnio(Number(e.target.value)); }}
-              className="w-full accent-amber-400"
-            />
-            <button onClick={cerrarHistoria} aria-label="Close History mode" className="shrink-0 rounded px-1.5 text-slate-400 hover:text-slate-100">✕</button>
-          </div>
-          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-wider text-slate-400">
-            {(() => { const c = corte !== null ? acumuladoHasta(anio) : stats; return c ? (
-              <>
-                <span><b className="text-cyan-300">{c.anuncios}</b> announcements</span>
-                <span><b className="text-blue-300">{c.iniciativas}</b> bills</span>
-                <span><b className="text-violet-300">{c.casos}</b> cases</span>
-              </>
-            ) : null; })()}
-            {corte !== null && anioVacio(anio) && (
-              <span className="text-amber-300/90 normal-case">No new linked records in {anio}</span>
-            )}
-            {corte === null && stats?.anual && (stats.anual.sinFecha.anuncios + stats.anual.sinFecha.iniciativas + stats.anual.sinFecha.casos) > 0 && (
-              <span className="normal-case text-slate-500">
-                {stats.anual.sinFecha.anuncios + stats.anual.sinFecha.iniciativas + stats.anual.sinFecha.casos} undated (outside the playback)
-              </span>
-            )}
-          </div>
-        </div>
+          )}
+        </section>
       )}
-
-      <div className="pointer-events-none absolute right-4 bottom-4 rounded-lg border border-slate-700/60 bg-slate-900/80 px-3 py-2 backdrop-blur hidden sm:block">
-        <div className="text-[11px] font-mono uppercase tracking-widest text-slate-400 mb-1.5">Legend</div>
+    </div>
+    <div className="border-t border-slate-700 bg-[#0B1220] px-4 py-3 text-slate-200 sm:px-8">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+        <details className="max-w-full text-xs">
+          <summary className="cursor-pointer py-1 font-medium text-slate-100">Map legend</summary>
+          <div className="mt-2 grid gap-x-5 gap-y-1 sm:grid-cols-2">
         <Leg color="#22d3ee" t="Announcement from any sector" />
         <Leg color="#7ea2ff" t="Bill / chamber (Legislative)" />
         <Leg color="#c084fc" t="Precedent (Judicial)" />
@@ -596,14 +507,18 @@ export default function GrafoPageEn() {
         <Leg color="#94a3b8" t="Agency / actor" />
         <Leg color="#f59e0b" t="Private sector — companies, clusters" />
         <Leg color="#f472b6" t="Academia — universities, research centers" />
-        <div className="mt-1 text-[11px] text-slate-500">Color = origin / type · ring = new · dim = inactive · click = note</div>
-        <div className="mt-1 text-[11px]">
-          <Link href="/en/grafo/tabla" className="pointer-events-auto text-cyan-400/80 hover:text-cyan-300 underline">
-            View full catalog as a table →
-          </Link>
-        </div>
+        <div className="mt-1 text-[11px] text-slate-300">Color = origin / type · ring = new · dim = inactive · click = note</div>
+
+          </div>
+        </details>
+        <nav aria-label="More from the Observatory" className="flex flex-wrap gap-x-5 gap-y-2 py-1 text-xs text-cyan-200">
+          <Link href="/en/mapa-vivo" className="underline decoration-slate-500 underline-offset-4">3D living map</Link>
+          <Link href="/en/informe-2026" className="underline decoration-slate-500 underline-offset-4">2026 report</Link>
+        </nav>
       </div>
     </div>
+    </>
+
   );
 }
 
