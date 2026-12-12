@@ -40,12 +40,12 @@ export default function GrafoResultados({
   const en = locale === 'en';
   return (
     <section aria-label={en ? 'Map matches' : 'Coincidencias en el mapa'} data-testid="map-search-results"
-      className="max-h-[36dvh] overflow-auto overscroll-contain rounded-xl border border-slate-700 bg-slate-900/95 backdrop-blur">
+      className="max-h-[34dvh] max-w-lg overflow-auto overscroll-contain rounded-xl border border-slate-700 bg-slate-900/95 backdrop-blur">
       <div className="flex min-h-9 items-center justify-between gap-2 px-3 text-xs text-slate-300">
         <span role="status">{results.length ? (en ? 'Map matches' : 'Coincidencias en el mapa')
           : hidden ? (en ? 'Your filters hide all matches.' : 'Tus filtros ocultan todas las coincidencias.')
           : (en ? 'No matches on the map.' : 'Sin coincidencias en el mapa.')}</span>
-        <button type="button" className="shrink-0 py-2 text-cyan-200 hover:underline" onClick={onClose}>{en ? 'Close' : 'Cerrar'}</button>
+        <button type="button" className="shrink-0 py-2 text-cyan-200 hover:underline" onClick={onClose}>{en ? 'Hide results' : 'Ocultar resultados'}</button>
       </div>
       {hidden > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-x-2 px-3 pb-2 text-xs text-amber-200">

@@ -165,11 +165,11 @@ export default function GrafoPageEn() {
     nodos, searchNeighbors, query, n => (!viewIds || viewIds.has(n.id)) &&
       visibleEnAnio(n.anio ?? null, corte, ANIO_ACTUAL),
   ), [nodos, searchNeighbors, query, viewIds, corte, ANIO_ACTUAL]);
-  const showResults = !filtrosOpen && resultsOpen && !ai && !aiBusy
-    && viewIds !== null && normalizarBusquedaGrafo(query).length >= 2;
+  const localSearchActive = !ai && !aiBusy && viewIds !== null && normalizarBusquedaGrafo(query).length >= 2;
+  const showResults = localSearchActive && !filtrosOpen && resultsOpen;
   const searchFocus = useMemo(
-    () => showResults ? (directos.length ? directos : results.slice(0, 6).map(n => n.id)) : null,
-    [showResults, directos, results],
+    () => localSearchActive ? (directos.length ? directos : results.slice(0, 6).map(n => n.id)) : null,
+    [localSearchActive, directos, results],
   );
   const quitarFiltrosBusqueda = () => {
     setPoderes({ anuncio: true, iniciativa: true, caso: true });
