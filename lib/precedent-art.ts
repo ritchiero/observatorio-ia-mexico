@@ -1,5 +1,7 @@
-// Art-directed generated images, decorative rather than documentary.
+// Art-directed images; Rompehielos uses the two works at issue, credited in the case records.
 const images: Record<string, string> = {
+  'ad-558-2026-rompehielos': 'rompehielos-midjourney',
+  'ad-566-2026-rompehielos': 'rompehielos-gpt4o',
   'ad-241-2025-ia-accesibilidad': 'audio-accessibility',
   'sx-jg-200-2025': 'verified-citations',
   'sup-rep-893-2024': 'election-verification',
