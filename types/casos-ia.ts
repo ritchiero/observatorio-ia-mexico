@@ -109,6 +109,7 @@ export type MateriaCaso =
   | 'administrativo'
   | 'laboral'
   | 'familiar'
+  | 'electoral'
   | 'mercantil';
 
 export interface CasoIA {
@@ -150,6 +151,7 @@ export interface CasoIA {
   fuentes: Fuente[];
   
   // Meta
+  fechaReferencia?: string; // Resolución o publicación documental en fichas editoriales.
   fechaCreacion?: string;
   fechaActualizacion?: string;
 }
@@ -178,6 +180,7 @@ export const MATERIAS: Record<MateriaCaso, string> = {
   laboral: 'Laboral',
   familiar: 'Familiar',
   mercantil: 'Mercantil',
+  electoral: 'Electoral',
 };
 
 export const TIPOS_CRITERIO: Record<string, { label: string; emoji: string }> = {
@@ -192,4 +195,10 @@ export const TIPOS_CRITERIO: Record<string, { label: string; emoji: string }> = 
 // en vez de crashear al leer `.emoji`/`.label` de undefined.
 export function getTipoCriterio(tipo: string): { label: string; emoji: string } {
   return TIPOS_CRITERIO[tipo] || { label: tipo || 'Criterio', emoji: '📌' };
+}
+
+/** A case may produce several criteria; criterio is the legacy first-item alias. */
+export function criteriosDelCaso(caso: Pick<CasoIA, 'criterio' | 'criterios'>): Criterio[] {
+  const items = caso.criterios?.length ? caso.criterios : caso.criterio ? [caso.criterio] : [];
+  return items.filter(criterio => criterio?.tiene);
 }

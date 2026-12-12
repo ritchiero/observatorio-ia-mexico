@@ -1,3 +1,5 @@
+import { agregarCasosEditoriales } from '@/data/casos-ia-editoriales';
+import type { CasoIA } from '@/types/casos-ia';
 import { precedentArt } from './precedent-art';
 import { archivoArt } from './hemeroteca-art';
 // Hemeroteca: capa de datos + render de los artículos MD (server-side, indexable).
@@ -88,7 +90,7 @@ function toFicha(i: IniciativaRecord): FichaHemeroteca {
 
 interface CasoRecord {
   id: string; nombre?: string; resumen?: string; tribunalActual?: string;
-  estado?: string; fechaCreacion?: string; materia?: string; temaIA?: string; oculto?: boolean;
+  estado?: string; fechaReferencia?: string; fechaCreacion?: string; materia?: string; temaIA?: string; oculto?: boolean;
 }
 interface AnuncioRecord {
   id: string; titulo?: string; descripcion?: string; dependencia?: string; status?: string;
@@ -125,12 +127,12 @@ export async function getArchivo(locale: 'es' | 'en' = 'es') {
     fetchPublic<AnuncioRecord>('anuncios', ['anuncios']),
   ]);
   const legislacion = iniciativasArchivo(iniciativas ?? []);
-  const casosArchivo = (casos ?? []).filter(c => c?.nombre && idPublico(c.id) && !c.oculto).map((c): FichaHemeroteca => ({
+  const casosArchivo = (agregarCasosEditoriales((casos ?? []) as CasoIA[]) as CasoRecord[]).filter(c => c?.nombre && idPublico(c.id) && !c.oculto).map((c): FichaHemeroteca => ({
     id: c.id, coleccion: 'casos', slug: `caso-${c.id}`, titulo: c.nombre!,
     resumen: c.resumen ?? '', md: '', camara: c.tribunalActual,
     estatus: c.estado, tematicas: [c.materia, c.temaIA].filter((t): t is string => Boolean(t)),
     // El alta de la ficha no equivale a la fecha de resolución.
-    fecha: c.fechaCreacion,
+    fecha: c.fechaReferencia ?? c.fechaCreacion,
   }));
   const anunciosArchivo = (anuncios ?? []).filter(a => a?.titulo && idPublico(a.id) && !a.oculto &&
     (!a.estadoRevision || a.estadoRevision === 'publicado')).map((a): FichaHemeroteca => ({

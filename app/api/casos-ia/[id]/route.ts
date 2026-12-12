@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { requireAdmin } from '@/lib/auth';
 import { Timestamp } from 'firebase-admin/firestore';
+import { casosEditoriales } from '@/data/casos-ia-editoriales';
 import { CasoIA } from '@/types/casos-ia';
 
 // Helper para convertir Timestamps a strings
@@ -31,6 +32,8 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    const editorial = casosEditoriales.find(c => c.id === id);
+    if (editorial) return NextResponse.json({ caso: editorial });
     const db = getAdminDb();
     
     const doc = await db.collection('casos_ia').doc(id).get();
