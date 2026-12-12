@@ -42,7 +42,7 @@ type Alta = Pick<CasoIA, 'id'|'nombre'|'expedienteActual'|'tribunalActual'|'mate
 function alta(a: Alta): CasoIA {
   const { fecha, fechaReferencia, docs, resultado, criterios, ...base } = a;
   return {
-    ...base, estado: 'resuelto', fechaReferencia: fechaReferencia ?? fecha,
+    ...base, estado: 'resuelto', fechaReferencia: fechaReferencia ?? fecha, fechaRegistroEditorial: '2026-12-11',
     partes: { actor: '', demandado: '' },
     trayectoria: [{
       orden: 1, tribunal: a.tribunalActual, ubicacion: '', expediente: a.expedienteActual,
@@ -77,7 +77,7 @@ function rompehielos(r: Rompe): CasoIA {
     id: `ad-${r.docket}-2026-rompehielos`, nombre: `Rompehielos: autoría humana con ${r.herramienta}`,
     expedienteActual: expediente, tribunalActual: r.tribunal, estado: 'en_proceso',
     materia: 'amparo', temaIA: 'propiedad_intelectual',
-    fechaReferencia: r.auto,
+    fechaReferencia: r.auto, fechaRegistroEditorial: '2026-12-11',
     partes: { actor: 'Aldo Ricardo Rodríguez Cortés', demandado: tfja },
     resumen: `INDAUTOR desechó la solicitud de registro de una imagen creada con ${r.herramienta}. El TFJA confirmó el desechamiento en el juicio ${r.juicio}. El tribunal colegiado admitió el amparo directo. No se ha verificado una resolución de fondo del amparo ni un acuerdo de la SCJN que ejerza la atracción.`,
     hechos: 'La defensa cuestiona que el TFJA reprodujera pasajes del proyecto del amparo directo 6/2025 como si fueran de la sentencia firmada. El pasaje sobre repetición e intentos reiterativos puede cotejarse en los documentos enlazados. No hay evidencia de que el TFJA haya usado IA para redactar la sentencia.',
@@ -174,4 +174,11 @@ export function agregarCasosEditoriales(casos: readonly CasoIA[]): CasoIA[] {
     ...casosEditoriales.filter(c => !ids.has(c.id) && !expedientes.has(clave(c))),
     ...casos,
   ];
+}
+
+// Preview and the table can read the canonical public API while a release is
+// pending. Enrich an existing matching record without adding or replacing it.
+export function metadatosFechaEditorial(id: unknown) {
+  const c = casosEditoriales.find(c => c.id === id);
+  return c ? { fechaReferencia: c.fechaReferencia, fechaRegistroEditorial: c.fechaRegistroEditorial } : {};
 }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import dynamic from 'next/dynamic';
+import { chocaEtiqueta, type CajaEtiqueta } from '@/lib/grafo-presentacion';
 import type { ForceGraphMethods, ForceGraphProps, LinkObject, NodeObject } from 'react-force-graph-2d';
 import { centrosDeComunidades } from '@/lib/grafo-comunidades';
 import { visibleEnAnio } from '@/lib/grafo-tiempo';
@@ -78,7 +79,7 @@ type GNodeData = {
   id: string; label: string; type: string; val: number;
   href?: string; estado?: string; nuevo?: boolean;
   community?: string; communityLabel?: string;
-  desc?: string; fecha?: string; anio?: number | null;
+  desc?: string; fecha?: string; fechaRegistro?: string; anio?: number | null;
   ente?: Ente;
 };
 type GLinkData = {
@@ -114,12 +115,12 @@ export type NodoLite = {
 const L = {
   es: {
     construyendo: 'construyendo el grafo…',
-    ayudaZoom: 'Ctrl + rueda = zoom · rueda = seguir bajando',
+    ayudaZoom: 'Ctrl/⌘ + rueda: zoom · rueda: desplazar la página',
     cerrar: 'Cerrar',
     nuevo: ' · nuevo',
     region: '🏝 región · ',
     historia: (anio: number) =>
-      `🕰 Estás viendo el mapa como era en ${anio}. La memoria y el estado describen la actualidad, por eso se ocultan aquí.`,
+      `🕰 Ves los registros conocidos hasta ${anio}. Se ocultan el resumen y el estado actuales.`,
     memoria: 'Memoria',
     sinResumen: 'Sin resumen registrado para este nodo; sus conexiones (abajo) cuentan la historia.',
     ultimoMovimiento: 'Último movimiento: ',
@@ -144,12 +145,12 @@ const L = {
   },
   en: {
     construyendo: 'building the map…',
-    ayudaZoom: 'Ctrl + scroll = zoom · scroll = keep scrolling down',
+    ayudaZoom: 'Ctrl/⌘ + wheel: zoom · wheel: scroll the page',
     cerrar: 'Close',
     nuevo: ' · new',
     region: '🏝 region · ',
     historia: (anio: number) =>
-      `🕰 You're viewing the map as it was in ${anio}. Memory and status describe the present, so they're hidden here.`,
+      `🕰 Showing known records through ${anio}. Current summaries and statuses are hidden.`,
     memoria: 'Memory',
     sinResumen: 'No summary on file for this node; its connections (below) tell the story.',
     ultimoMovimiento: 'Last activity: ',
@@ -170,7 +171,7 @@ const L = {
     inactivoDesc: 'Inactive — discarded or abandoned',
     enTramite: 'In progress',
     movimientoReciente: ' · recent activity',
-    meses: ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dic'],
+    meses: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   },
 } as const;
 
@@ -224,12 +225,18 @@ export default function GrafoEcosistema({
   }, []);
   const boxRef = useRef<HTMLDivElement>(null);
   const [data, setData] = useState<GData | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const userZoom = useRef(false);
+  const pendingLabels = useRef<{ node: GNode; r: number; priority: number }[]>([]);
   const [dims, setDims] = useState({ w: 800, h: 600 });
   const [hover, setHover] = useState<GNode | null>(null);
   const [selected, setSelected] = useState<GNode | null>(null);
   const [fotos, setFotos] = useState<Record<string, string>>({});
   // táctil (pointer coarse): pinch-zoom nativo del grafo; en escritorio manda Ctrl+rueda
   const [coarse, setCoarse] = useState(false);
+  const [touchExplore, setTouchExplore] = useState(false);
+  const allowCanvasGestures = chrome && (!coarse || touchExplore);
   useEffect(() => {
     const mq = window.matchMedia('(pointer: coarse)');
     setCoarse(mq.matches);
@@ -270,9 +277,22 @@ export default function GrafoEcosistema({
         .then(([auto, curadas]) => setFotos({ ...auto, ...curadas }))
         .catch(() => {});
     }
-    fetch('/api/grafo')
-      .then((r) => r.json())
+  }, [chrome]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12_000);
+    let mounted = true;
+    fetch('/api/grafo', { signal: controller.signal })
+      .then(async (r) => {
+        if (!r.ok) throw new Error('Graph request failed');
+        const d: GData = await r.json();
+        if (!Array.isArray(d.nodes) || !Array.isArray(d.links)) throw new Error('Invalid graph response');
+        return d;
+      })
       .then((d: GData) => {
+        if (!mounted) return;
+        setLoadError(false);
         setData(d);
         if (d?.stats && onStats) onStats(d.stats);
         if (onNodes) {
@@ -284,9 +304,10 @@ export default function GrafoEcosistema({
           );
         }
       })
-      .catch((e) => console.error('grafo fetch:', e));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+      .catch(() => { if (mounted) setLoadError(true); })
+      .finally(() => clearTimeout(timeout));
+    return () => { mounted = false; controller.abort(); clearTimeout(timeout); };
+  }, [loadAttempt, onStats, onNodes]);
 
   useEffect(() => {
     if (!boxRef.current) return;
@@ -306,14 +327,24 @@ export default function GrafoEcosistema({
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return;         // scroll normal: dejarlo pasar
-      e.preventDefault();
       const fg = fgRef.current;
       if (!fg) return;
-      fg.zoom(fg.zoom() * Math.exp(-e.deltaY * 0.0022), 0);
+      e.preventDefault();
+      if (!chrome) { fg.zoom(fg.zoom() * Math.exp(-e.deltaY * 0.0022), 0); return; }
+      userZoom.current = true;
+      const r = el.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      const anchor = fg.screen2GraphCoords(x, y);
+      const old = fg.zoom();
+      const center = fg.screen2GraphCoords(r.width / 2, r.height / 2);
+      const next = Math.min(12, Math.max(0.25, old * Math.exp(-e.deltaY * 0.0022)));
+      fg.zoom(next, 0);
+      fg.centerAt(anchor.x + (center.x - anchor.x) * old / next, anchor.y + (center.y - anchor.y) * old / next, 0);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, []);
+  }, [chrome]);
 
   // ---- FILTROS: items visibles por poder + estado; conectores sólo si conservan aristas ----
   const view = useMemo(() => {
@@ -457,13 +488,14 @@ export default function GrafoEcosistema({
         .iterations(2),
     );
     fg.d3ReheatSimulation();
-    const t = setTimeout(() => fg.zoomToFit(650, 36), 1700);
+    userZoom.current = false;
+    const t = setTimeout(() => { if (!userZoom.current) fg.zoomToFit(650, 36); }, 1700);
     return () => clearTimeout(t);
   }, [view, fgReady, communityCenters, enteAnchors, principalEntes]);
 
   useEffect(() => {
     if (!fitted.current || !fgRef.current) return;
-    const t = setTimeout(() => fgRef.current?.zoomToFit(400, 50), 250);
+    const t = setTimeout(() => { if (!userZoom.current) fgRef.current?.zoomToFit(400, 50); }, 250);
     return () => clearTimeout(t);
   }, [dims]);
 
@@ -536,8 +568,8 @@ export default function GrafoEcosistema({
 
   // avisar qué ids sobreviven los filtros (el buscador externo no ofrece clics muertos)
   useEffect(() => {
-    if (onViewIds && view) onViewIds(new Set(view.nodes.map((n) => String(n.id))));
-  }, [view, onViewIds]);
+    if (onViewIds && view) onViewIds(new Set(view.nodes.filter(n => visibleEnAnio(n.anio ?? null, anio, anioActual)).map((n) => String(n.id))));
+  }, [view, onViewIds, anio, anioActual]);
 
   // si un filtro (poder/estado/periodo) esconde al nodo seleccionado, soltarlo:
   // el panel no puede describir un nodo que ya no está en el mapa
@@ -660,7 +692,7 @@ export default function GrafoEcosistema({
 
       // anillo pulsante para lo NUEVO (últimos 90 días) — sólo en la actualidad
       if (node.nuevo && lit && !enPasado) {
-        const pulse = 1 + 0.22 * Math.sin(Date.now() / 300);
+        const pulse = reducedMotion ? 1 : 1 + 0.22 * Math.sin(Date.now() / 300);
         ctx.beginPath();
         ctx.arc(x, y, (r + 2.2) * pulse, 0, 2 * Math.PI);
         ctx.strokeStyle = color;
@@ -675,7 +707,13 @@ export default function GrafoEcosistema({
       const isHub = !ITEM_TYPES.has(node.type);
       const big = isHub && (node.val ?? 0) >= 7;
       const showLabel = big || (isHub && scale > 1.1) || scale > 2.1 || (hover && lit);
-      if (showLabel && lit) {
+      if (chrome) {
+        const focused = hover?.id === node.id || selected?.id === node.id;
+        const normal = (big && (node.val ?? 0) >= 10) || (isHub && scale >= 1.35) || scale >= 2.75;
+        if ((focused || normal) && lit) {
+          pendingLabels.current.push({ node, r, priority: (focused ? 1000 : 0) + (isHub ? 100 : 0) + (node.val ?? 0) });
+        }
+      } else if (showLabel && lit) {
         const raw = String(node.label ?? '');
         const label = raw.length > 40 ? raw.slice(0, 39) + '…' : raw;
         const fs = big
@@ -689,25 +727,66 @@ export default function GrafoEcosistema({
       }
       ctx.restore();
     },
-    [hover, isLit, selected, enPasado]
+    [hover, isLit, selected, enPasado, reducedMotion, chrome]
   );
+
+  const beforeFrame = useCallback((ctx: CanvasRenderingContext2D, scale: number) => {
+    pendingLabels.current.length = 0;
+    drawCommunities(ctx, scale);
+  }, [drawCommunities]);
+
+  const afterFrame = useCallback((ctx: CanvasRenderingContext2D, scale: number) => {
+    if (!chrome) return;
+    const taken: CajaEtiqueta[] = [];
+    const fg = fgRef.current;
+    if (!fg) return;
+    const candidates = pendingLabels.current.sort((a, b) => b.priority - a.priority || String(a.node.id).localeCompare(String(b.node.id)));
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for (const { node, r, priority } of candidates) {
+      const x = node.x ?? 0, y = (node.y ?? 0) + r + 2 / scale;
+      const raw = String(node.label ?? '');
+      const label = raw.length > 42 ? raw.slice(0, 41) + '…' : raw;
+      const font = priority >= 100 ? 12 : 11;
+      const p = fg.graph2ScreenCoords(x, y);
+      ctx.font = (priority >= 100 ? '650 ' : '500 ') + (font / scale) + 'px "Space Grotesk", system-ui, sans-serif';
+      const half = ctx.measureText(label).width * scale / 2 + 5;
+      const rect = { left: p.x-half, right: p.x+half, top: p.y-3, bottom: p.y+font+4 };
+      if (rect.left < 0 || rect.right > dims.w || rect.top < 0 || rect.bottom > dims.h) continue;
+      if (taken.some(b => chocaEtiqueta(rect, b))) continue;
+      taken.push(rect);
+      ctx.lineWidth = 3.5 / scale;
+      ctx.strokeStyle = 'rgba(11,18,32,0.92)';
+      ctx.strokeText(label, x, y);
+      ctx.fillStyle = '#e9edf6';
+      ctx.fillText(label, x, y);
+    }
+    ctx.restore();
+  }, [chrome, dims]);
 
   const zoomBy = (f: number) => {
     const fg = fgRef.current;
-    if (fg) fg.zoom(fg.zoom() * f, 300);
+    if (fg) {
+      userZoom.current = true;
+      fg.zoom(Math.min(12, Math.max(0.25, fg.zoom() * f)), reducedMotion ? 0 : 250);
+    }
   };
 
   return (
     // en modo ambiente (hero de la home) el canvas deja pasar el scroll táctil vertical
-    <div ref={boxRef} className="relative w-full h-full" style={{ touchAction: chrome ? 'none' : 'pan-y' }}>
-      {view ? (
+    <div ref={boxRef} className={`relative w-full h-full ${chrome && coarse && !touchExplore ? '[&_canvas]:touch-pan-y!' : ''}`} style={{ touchAction: allowCanvasGestures ? 'none' : 'pan-y' }}>
+      {view && view.nodes.length === 0 && chrome ? (
+        <p role="status" className="absolute inset-x-3 bottom-24 text-center text-sm text-slate-200">{locale === 'es' ? 'No hay nodos con estos filtros.' : 'No nodes match these filters.'}</p>
+      ) : view ? (
         <ForceGraph2D
           ref={bindFg}
           width={dims.w}
           height={dims.h}
           graphData={view}
           backgroundColor="#0B1220"
-          onRenderFramePre={drawCommunities}
+          onRenderFramePre={beforeFrame}
+          onRenderFramePost={afterFrame}
           nodeVisibility={nodoVisibleEnCorte}
           linkVisibility={linkVisibleEnCorte}
           nodeCanvasObject={drawNode}
@@ -736,28 +815,44 @@ export default function GrafoEcosistema({
           onEngineStop={() => {
             if (!fitted.current && fgRef.current) {
               fitted.current = true;
-              fgRef.current.zoomToFit(500, 50);
+              if (!userZoom.current) fgRef.current.zoomToFit(reducedMotion ? 0 : 500, 50);
             }
           }}
           cooldownTicks={220}
           d3AlphaDecay={0.018}
           d3VelocityDecay={0.32}
-          enableZoomInteraction={chrome && coarse}
-          enablePanInteraction={chrome}
+          enableZoomInteraction={chrome && coarse && touchExplore}
+          enableNodeDrag={allowCanvasGestures}
+          enablePanInteraction={allowCanvasGestures}
         />
-      ) : (
-        <div className="absolute inset-0 flex items-center justify-center text-slate-400 text-sm font-mono">
-          {t.construyendo}
+      ) : loadError && chrome ? (
+        <div role="status" data-testid="grafo-error" className="absolute inset-x-4 bottom-24 mx-auto max-w-xs rounded-xl border border-slate-600 bg-slate-900 p-4 text-center text-sm text-slate-100 sm:bottom-24">
+          <p>{locale === 'es' ? 'No se pudo cargar el mapa.' : 'The map couldn’t load.'}</p>
+          <div className="mt-3 flex flex-wrap justify-center gap-3">
+            <button className="min-h-11 rounded-lg bg-cyan-300 px-3 text-slate-950" onClick={() => { setLoadError(false); setLoadAttempt(n => n + 1); }}>
+              {locale === 'es' ? 'Reintentar' : 'Try again'}
+            </button>
+            <a className="inline-flex min-h-11 items-center text-cyan-200 underline" href={locale === 'es' ? '/grafo/tabla' : '/en/grafo/tabla'}>
+              {locale === 'es' ? 'Ver la tabla' : 'View table'}
+            </a>
+          </div>
         </div>
-      )}
+      ) : !loadError ? (
+        <div role="status" className="absolute inset-0 flex items-center justify-center text-slate-400 text-sm font-mono">{t.construyendo}</div>
+      ) : null}
 
       {/* Controles de zoom (móvil: columna flotante a media altura, lejos del dock y del sheet) */}
-      {chrome && (
+      {chrome && view && view.nodes.length > 0 && (
       <div className="absolute right-2 top-1/2 -translate-y-1/2 flex flex-col gap-1.5 sm:right-auto sm:top-auto sm:translate-y-0 sm:bottom-4 sm:left-4">
         <ZBtn label="+" testid="zoom-in" onClick={() => zoomBy(1.5)} locale={locale} />
         <ZBtn label="−" testid="zoom-out" onClick={() => zoomBy(1 / 1.5)} locale={locale} />
-        <ZBtn label="⤢" testid="zoom-fit" onClick={() => fgRef.current?.zoomToFit(500, 50)} locale={locale} />
-        <span className="mt-1 hidden sm:block max-w-[9rem] font-mono text-[11px] leading-snug text-slate-500">
+        <ZBtn label="⤢" testid="zoom-fit" onClick={() => { userZoom.current = true; fgRef.current?.zoomToFit(reducedMotion ? 0 : 500, 50); }} locale={locale} />
+        {coarse && <button type="button" data-testid="graph-touch-mode" aria-pressed={touchExplore}
+          className="min-h-11 w-11 rounded-lg border border-slate-600 bg-slate-900 px-0.5 text-[10px] leading-tight text-slate-100"
+          onClick={() => setTouchExplore(v => !v)}>
+          {locale === 'es' ? (touchExplore ? 'Volver al scroll' : 'Mover mapa') : (touchExplore ? 'Scroll page' : 'Move map')}
+        </button>}
+        <span className="mt-1 hidden sm:block max-w-[9rem] font-mono text-xs leading-snug text-slate-300">
           {t.ayudaZoom}
         </span>
       </div>
@@ -821,7 +916,8 @@ export default function GrafoEcosistema({
                     <span className="h-1.5 w-1.5 rounded-full" style={{ background: act.c }} />
                     <span style={{ color: act.c }}>{act.t}</span>
                   </div>
-                  {f && <div className="text-slate-400">{t.ultimoMovimiento}<span className="text-slate-200">{f}</span></div>}
+                  {f && <div className="text-slate-300">{t.ultimoMovimiento}<span className="text-slate-100">{f}</span></div>}
+                  {selected.fechaRegistro && <div className="text-slate-300">{locale === 'es' ? 'En el catálogo desde: ' : 'In the catalog since: '}<span className="text-slate-100">{fmtFecha(selected.fechaRegistro, locale)}</span></div>}
                   <div className="text-slate-400">
                     {t.pesoMapa}<span className="text-slate-200">{t.conexion(nCon)}</span>
                     {nCon >= 8 ? t.nodoCentral : nCon >= 4 ? t.relevante : ''}
@@ -916,7 +1012,7 @@ function ZBtn({ label, onClick, testid, locale = 'es' }: { label: string; onClic
     <button
       data-testid={testid}
       onClick={onClick}
-      className="h-9 w-9 rounded-lg border border-slate-700/70 bg-slate-900/80 text-slate-200 text-lg leading-none backdrop-blur hover:border-cyan-500/60 hover:text-cyan-300 transition-colors"
+      className="h-11 w-11 rounded-lg border border-slate-700/70 bg-slate-900/80 text-slate-200 text-lg leading-none backdrop-blur hover:border-cyan-500/60 hover:text-cyan-300 transition-colors"
       aria-label={label === '+' ? t.acercar : label === '−' ? t.alejar : t.encuadrar}
     >
       {label}

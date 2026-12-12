@@ -151,6 +151,7 @@ export interface CasoIA {
   fuentes: Fuente[];
   
   // Meta
+  fechaRegistroEditorial?: string; // Primera publicación en el Observatorio.
   fechaReferencia?: string; // Resolución o publicación documental en fichas editoriales.
   fechaCreacion?: string;
   fechaActualizacion?: string;
