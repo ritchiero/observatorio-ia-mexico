@@ -235,6 +235,8 @@ export default function GrafoEcosistema({
   const [fotos, setFotos] = useState<Record<string, string>>({});
   // táctil (pointer coarse): pinch-zoom nativo del grafo; en escritorio manda Ctrl+rueda
   const [coarse, setCoarse] = useState(false);
+  const [touchExplore, setTouchExplore] = useState(false);
+  const allowCanvasGestures = chrome && (!coarse || touchExplore);
   useEffect(() => {
     const mq = window.matchMedia('(pointer: coarse)');
     setCoarse(mq.matches);
@@ -773,7 +775,7 @@ export default function GrafoEcosistema({
 
   return (
     // en modo ambiente (hero de la home) el canvas deja pasar el scroll táctil vertical
-    <div ref={boxRef} className="relative w-full h-full" style={{ touchAction: chrome ? 'none' : 'pan-y' }}>
+    <div ref={boxRef} className={`relative w-full h-full ${chrome && coarse && !touchExplore ? '[&_canvas]:touch-pan-y!' : ''}`} style={{ touchAction: allowCanvasGestures ? 'none' : 'pan-y' }}>
       {view && view.nodes.length === 0 && chrome ? (
         <p role="status" className="absolute inset-x-3 bottom-24 text-center text-sm text-slate-200">{locale === 'es' ? 'No hay nodos con estos filtros.' : 'No nodes match these filters.'}</p>
       ) : view ? (
@@ -819,8 +821,9 @@ export default function GrafoEcosistema({
           cooldownTicks={220}
           d3AlphaDecay={0.018}
           d3VelocityDecay={0.32}
-          enableZoomInteraction={chrome && coarse}
-          enablePanInteraction={chrome}
+          enableZoomInteraction={chrome && coarse && touchExplore}
+          enableNodeDrag={allowCanvasGestures}
+          enablePanInteraction={allowCanvasGestures}
         />
       ) : loadError && chrome ? (
         <div role="status" data-testid="grafo-error" className="absolute inset-x-4 bottom-24 mx-auto max-w-xs rounded-xl border border-slate-600 bg-slate-900 p-4 text-center text-sm text-slate-100 sm:bottom-24">
@@ -844,6 +847,11 @@ export default function GrafoEcosistema({
         <ZBtn label="+" testid="zoom-in" onClick={() => zoomBy(1.5)} locale={locale} />
         <ZBtn label="−" testid="zoom-out" onClick={() => zoomBy(1 / 1.5)} locale={locale} />
         <ZBtn label="⤢" testid="zoom-fit" onClick={() => { userZoom.current = true; fgRef.current?.zoomToFit(reducedMotion ? 0 : 500, 50); }} locale={locale} />
+        {coarse && <button type="button" data-testid="graph-touch-mode" aria-pressed={touchExplore}
+          className="min-h-11 w-11 rounded-lg border border-slate-600 bg-slate-900 px-0.5 text-[10px] leading-tight text-slate-100"
+          onClick={() => setTouchExplore(v => !v)}>
+          {locale === 'es' ? (touchExplore ? 'Volver al scroll' : 'Mover mapa') : (touchExplore ? 'Scroll page' : 'Move map')}
+        </button>}
         <span className="mt-1 hidden sm:block max-w-[9rem] font-mono text-xs leading-snug text-slate-300">
           {t.ayudaZoom}
         </span>
