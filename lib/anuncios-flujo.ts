@@ -55,7 +55,21 @@ export function ambitoAnuncio(a: AnuncioFlujoInput): AmbitoFlujo {
   return federal ? 'federal' : 'sin_clasificar';
 }
 
-type Unidad = { id: string; ids: string[]; seguimiento: SeguimientoFlujo; ambito: AmbitoFlujo };
+export type EscalaPresentacion = 'anio' | 'trimestre';
+export function periodoPresentacion(date: string | null, scale: EscalaPresentacion) {
+  if (!date) return 'sin-fecha';
+  const year = date.slice(0, 4);
+  return scale === 'anio' ? year : `${year}-${Math.ceil(Number(date.slice(5, 7)) / 3)}`;
+}
+
+function fechaPresentacion(value?: string | null): string | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(value)) return null;
+  const day = value.slice(0, 10);
+  const time = Date.parse(day);
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === day ? day : null;
+}
+
+type Unidad = { id: string; ids: string[]; seguimiento: SeguimientoFlujo; ambito: AmbitoFlujo; presentacion: string | null };
 export function seguimientoAnuncio(a: AnuncioFlujoInput, now: number): SeguimientoFlujo {
   const status = norm(a.status ?? '');
   if (status === 'abandonado') return 'abandonado';
@@ -99,7 +113,12 @@ export function unidadesAnuncio(anuncios: readonly AnuncioFlujoInput[], now: num
     const estados = entries.map(a => seguimientoAnuncio(a, now));
     const original = seguimientoAnuncio(base, now);
     const conocimiento = new Set(entries.map(ambitoAnuncio).filter(x => x !== 'sin_clasificar'));
+    const presentacion = entries.reduce<string | null>((first, item) => {
+      const date = fechaPresentacion(item.fechaAnuncio);
+      return date && (!first || date < first) ? date : first;
+    }, null);
     return {
+      presentacion,
       id, ids: entries.map(a => a.id),
       seguimiento: original === 'abierto' && estados.includes('retrasado') ? 'retrasado' : original,
       ambito: conocimiento.size > 1 ? 'mixto' : [...conocimiento][0] ?? 'sin_clasificar',

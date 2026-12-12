@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { ambitoKeys, DIAS_SIN_NOVEDAD, seguimientoKeys, type AmbitoFlujo, type SeguimientoFlujo } from '@/lib/anuncios-flujo';
+import { ambitoKeys, DIAS_SIN_NOVEDAD, seguimientoKeys, type AmbitoFlujo, type EscalaPresentacion, type SeguimientoFlujo } from '@/lib/anuncios-flujo';
 import styles from './flujos-anuncios.module.css';
 
 type Row<K extends string> = { key: K; n: number; es: string; en: string; color: string };
@@ -28,7 +28,6 @@ function rowsOf<K extends string>(keys: readonly K[], labels: Record<K, readonly
   return keys.map(key => ({ key, n: counts[key], es: labels[key][0], en: labels[key][1], color: labels[key][2] }));
 }
 
-const heading = { es: 'Ámbito', en: 'Scope' };
 const shortScope: Record<AmbitoFlujo, [string, string]> = {
   federal: ['Federal', 'Federal'],
   local: ['Local', 'Local'],
@@ -36,12 +35,28 @@ const shortScope: Record<AmbitoFlujo, [string, string]> = {
   mixto: ['Mixto', 'Joint'],
   sin_clasificar: ['Sin identificar', 'Unknown'],
 };
-type Cross = Record<AmbitoFlujo, Count<SeguimientoFlujo>>;
+type Cross = Record<string, Count<SeguimientoFlujo>>;
+export type VariableAnuncios = 'ambito' | EscalaPresentacion;
+const dateColors = ['#3e85c9', '#5477c6', '#6967b8', '#8b61b1', '#9c51a8', '#b25491', '#9762b9', '#5575a5'];
+function presentationRows(periods: Cross): Row<string>[] {
+  return Object.keys(periods).sort((a, b) => a.localeCompare(b)).map((key, index) => {
+    const [year, quarter] = key.split('-');
+    return {
+      key,
+      n: Object.values(periods[key]).reduce((a,b) => a+b,0),
+      es: key === 'sin-fecha' ? 'Sin fecha' : quarter ? `${year} · T${quarter}` : year,
+      en: key === 'sin-fecha' ? 'Undated' : quarter ? `${year} · Q${quarter}` : year,
+      color: key === 'sin-fecha' ? '#6f7186' : dateColors[index % dateColors.length],
+    };
+  });
+}
 type Junction<K extends string> = {
-  rows: Row<AmbitoFlujo>[];
-  count: (origin: AmbitoFlujo, destination: K) => number;
-  selected: AmbitoFlujo | null;
-  onChange: (value: AmbitoFlujo | null) => void;
+  rows: Row<string>[];
+  label: string;
+  short: (key: string) => string | undefined;
+  count: (origin: string, destination: K) => number;
+  selected: string | null;
+  onChange: (value: string | null) => void;
 };
 
 function layout<K extends string>(rows: Row<K>[], scale: number, min: number, gap: number) {
@@ -110,8 +125,8 @@ function Sankey<K extends string>({ title, root, rows, en, total, selected, onCh
       <figcaption className={styles.title}><span aria-hidden="true">{second ? '02' : '01'}</span>{title}</figcaption>
       <div className={styles.columns} data-junction={Boolean(junction)} aria-hidden="true">
         <span>Total</span>
-        <span>{junction ? (en ? heading.en : heading.es) : ''}</span>
-        <span>{junction ? (en ? 'Status' : 'Situación') : (en ? heading.en : heading.es)}</span>
+        <span>{junction?.label ?? ''}</span>
+        <span>{junction ? (en ? 'Status' : 'Situación') : (en ? 'Scope' : 'Ámbito')}</span>
       </div>
       <div className={styles.chart}>
         <div className={styles.root}><strong>{total}</strong><span>{root}</span></div>
@@ -140,9 +155,9 @@ function Sankey<K extends string>({ title, root, rows, en, total, selected, onCh
           </svg>
           {junction && origins.map(o => (
             <button key={o.key} type="button" className={styles.origin} style={{ top: o.y + middle + o.h / 2 }}
-              aria-label={`${name(o)}: ${o.n}`} aria-pressed={junction.selected === o.key}
+              data-sankey-origin={o.key} aria-label={`${name(o)}: ${o.n}`} aria-pressed={junction.selected === o.key}
               onClick={() => junction.onChange(junction.selected === o.key ? null : o.key)}>
-              {shortScope[o.key][en ? 1 : 0]} <strong>{o.n}</strong>
+              {junction.short(o.key) ?? name(o)} <strong>{o.n}</strong>
             </button>
           ))}
         </div>
@@ -162,9 +177,11 @@ function Sankey<K extends string>({ title, root, rows, en, total, selected, onCh
   );
 }
 
-export default function FlujosAnuncios({ locale, total, rawTotal, grouped, setGrouped, status, scopes, cross, estado, ambito, onEstado, onAmbito }: {
+export default function FlujosAnuncios({ locale, total, rawTotal, grouped, setGrouped, status, scopes, cross, periodoCross, variable, onVariable, periodo, onPeriodo, estado, ambito, onEstado, onAmbito }: {
   locale: 'es' | 'en'; total: number; rawTotal: number; grouped: boolean; setGrouped: (v: boolean) => void;
-  status: Count<SeguimientoFlujo>; scopes: Count<AmbitoFlujo>; cross: Cross;
+  status: Count<SeguimientoFlujo>; scopes: Count<AmbitoFlujo>; cross: Cross; periodoCross: Cross;
+  variable: VariableAnuncios; onVariable: (v: VariableAnuncios) => void;
+  periodo: string | null; onPeriodo: (v: string | null) => void;
   estado: SeguimientoFlujo | null; ambito: AmbitoFlujo | null;
   onEstado: (v: SeguimientoFlujo | null) => void; onAmbito: (v: AmbitoFlujo | null) => void;
 }) {
@@ -172,6 +189,8 @@ export default function FlujosAnuncios({ locale, total, rawTotal, grouped, setGr
   const en = locale === 'en';
   const root = grouped ? (en ? 'Initiatives' : 'Iniciativas') : (en ? 'Announcements' : 'Anuncios');
   const scopeRows = rowsOf(ambitoKeys, ambitos, scopes);
+  const byScope = variable === 'ambito';
+  const views = [['ambito','Ámbito','Scope'],['anio','Año','Year'],['trimestre','Trimestre','Quarter']] as const;
   return (
     <div className={styles.section} data-anuncios-sankey>
       <div className={styles.bar}>
@@ -186,9 +205,23 @@ export default function FlujosAnuncios({ locale, total, rawTotal, grouped, setGr
           <button type="button" aria-pressed={!grouped} onClick={() => setGrouped(false)}>{en ? 'By announcement' : 'Por anuncio'}</button>
         </div>
       </div>
+      <div className={styles.variables}>
+        <span>{en ? 'Group by' : 'Agrupar por'}</span>
+        <div role="group" className={styles.mode} aria-label={en ? 'Flow variable' : 'Variable del flujo'}>
+          {views.map(([key, es, english]) => <button key={key} type="button" aria-pressed={variable === key}
+            onClick={() => onVariable(key)}>{en ? english : es}</button>)}
+        </div>
+      </div>
       <div className={styles.figures}>
         <Sankey title={en ? 'From announcement to current status' : 'Del anuncio a su situación actual'} root={root} rows={rowsOf(seguimientoKeys, seguimiento, status).filter(r => r.n > 0 || ['retrasado','sin_novedades','abandonado'].includes(r.key))} en={en} total={total} selected={estado} onChange={onEstado}
-          junction={{ rows: scopeRows.filter(r => r.n > 0), count: (o,s) => cross[o][s], selected: ambito, onChange: onAmbito }} />
+          junction={byScope ? {
+            rows: scopeRows.filter(r => r.n > 0), label: en ? 'Scope' : 'Ámbito',
+            short: key => shortScope[key as AmbitoFlujo]?.[en ? 1 : 0],
+            count: (o,s) => cross[o][s], selected: ambito, onChange: v => onAmbito(v as AmbitoFlujo | null),
+          } : {
+            rows: presentationRows(periodoCross), label: en ? 'Announcement date' : 'Fecha de presentación',
+            short: () => undefined, count: (o,s) => periodoCross[o][s], selected: periodo, onChange: onPeriodo,
+          }} />
         <Sankey second title={en ? 'Who made the announcement?' : '¿Quién lo anunció?'} root={root} rows={scopeRows.filter(r => r.n > 0 || ['federal','local'].includes(r.key))} en={en} total={total} selected={ambito} onChange={onAmbito} />
       </div>
       <div className={styles.notes}>
@@ -196,8 +229,8 @@ export default function FlujosAnuncios({ locale, total, rawTotal, grouped, setGr
         <details>
           <summary>{en ? 'How we count' : 'Cómo se cuenta'}</summary>
           <p>{en
-            ? `We group only documented links; that is not a census of every unique AI project. A delay needs a documented postponement. An expired or unfulfilled commitment does not, by itself, prove delay or abandonment. No recorded update usually means at least ${DIAS_SIN_NOVEDAD} days without a later source in the register, or a review that found no progress. The scope is assigned to the institution responsible, not where the work happens.`
-            : `Solo agrupamos vínculos documentados; no es un censo definitivo de proyectos únicos. El retraso exige evidencia de que el calendario se recorrió. Un plazo vencido o un compromiso incumplido no prueban por sí solos retraso ni abandono. Sin novedad registrada suele indicar al menos ${DIAS_SIN_NOVEDAD} días sin una fuente posterior en la ficha, o una revisión que no encontró avance. El ámbito corresponde a la institución responsable, no al lugar de la obra.`}</p>
+            ? `We group only documented links; that is not a census of every unique AI project. A delay needs a documented postponement. An expired or unfulfilled commitment does not, by itself, prove delay or abandonment. No recorded update usually means at least ${DIAS_SIN_NOVEDAD} days without a later source in the register, or a review that found no progress. The scope is assigned to the institution responsible, not where the work happens. The announcement date is the date in the register, not the update or deadline. For grouped initiatives we use the earliest known announcement.`
+            : `Solo agrupamos vínculos documentados; no es un censo definitivo de proyectos únicos. El retraso exige evidencia de que el calendario se recorrió. Un plazo vencido o un compromiso incumplido no prueban por sí solos retraso ni abandono. Sin novedad registrada suele indicar al menos ${DIAS_SIN_NOVEDAD} días sin una fuente posterior en la ficha, o una revisión que no encontró avance. El ámbito corresponde a la institución responsable, no al lugar de la obra. Para fecha de presentación usamos la fecha del anuncio, no la de actualización ni el plazo prometido. Si una iniciativa agrupa varios anuncios, usamos el primero con fecha registrada.`}</p>
         </details>
       </div>
     </div>

@@ -4,8 +4,8 @@ import { useId, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight, Download } from 'lucide-react';
 import AnuncioImagen from '@/components/AnuncioImagen';
-import FlujosAnuncios from '@/components/FlujosAnuncios';
-import { ambitoKeys, unidadesAnuncio, type AnuncioFlujoInput, type AmbitoFlujo, type SeguimientoFlujo } from '@/lib/anuncios-flujo';
+import FlujosAnuncios, { type VariableAnuncios } from '@/components/FlujosAnuncios';
+import { ambitoKeys, periodoPresentacion, unidadesAnuncio, type AnuncioFlujoInput, type AmbitoFlujo, type SeguimientoFlujo } from '@/lib/anuncios-flujo';
 import { type StatusAnuncio } from '@/lib/estados';
 
 export interface AnuncioRegistro extends AnuncioFlujoInput {
@@ -34,6 +34,8 @@ const estado = (value: string) => Object.hasOwn(estados, value)
   ? estados[value as keyof typeof estados]
   : estados.sin_clasificar;
 
+const emptyStatus = (): Record<SeguimientoFlujo, number> => ({ realizado: 0, abierto: 0, retrasado: 0, plazo: 0, sin_novedades: 0, abandonado: 0, sin_clasificar: 0 });
+
 export default function RegistroAnuncios({ anuncios, stats, loading, error, locale }: {
   anuncios: AnuncioRegistro[];
   stats: Stats;
@@ -43,21 +45,30 @@ export default function RegistroAnuncios({ anuncios, stats, loading, error, loca
 }) {
   const [filter, setFilter] = useState('todos');
   const [grouped, setGrouped] = useState(true);
+  const [variable, setVariable] = useState<VariableAnuncios>('anio');
+  const [periodo, setPeriodo] = useState<string | null>(null);
   const [estadoFlujo, setEstadoFlujo] = useState<SeguimientoFlujo | null>(null);
   const [ambitoFlujo, setAmbitoFlujo] = useState<AmbitoFlujo | null>(null);
   const [corte] = useState(Date.now);
   const units = useMemo(() => unidadesAnuncio(anuncios, corte, grouped), [anuncios, corte, grouped]);
-  const status = { realizado: 0, abierto: 0, retrasado: 0, plazo: 0, sin_novedades: 0, abandonado: 0, sin_clasificar: 0 };
+  const status = emptyStatus();
   const scopes = { federal: 0, local: 0, nacional: 0, mixto: 0, sin_clasificar: 0 };
-  const cross = Object.fromEntries(ambitoKeys.map(key => [key, { ...status }])) as Record<AmbitoFlujo, typeof status>;
+  const cross = Object.fromEntries(ambitoKeys.map(key => [key, emptyStatus()])) as Record<AmbitoFlujo, typeof status>;
+  const periodoCross: Record<string, typeof status> = {};
   for (const unit of units) {
+    if (variable !== 'ambito') {
+      const key = periodoPresentacion(unit.presentacion, variable);
+      periodoCross[key] ??= emptyStatus();
+      periodoCross[key][unit.seguimiento]++;
+    }
     status[unit.seguimiento]++;
     scopes[unit.ambito]++;
     cross[unit.ambito][unit.seguimiento]++;
   }
-  const graphFilter = Boolean(estadoFlujo || ambitoFlujo);
+  const graphFilter = Boolean(estadoFlujo || ambitoFlujo || periodo);
   const graphIds = graphFilter ? new Set(units.filter(u =>
-    (!estadoFlujo || u.seguimiento === estadoFlujo) && (!ambitoFlujo || u.ambito === ambitoFlujo)
+    (!estadoFlujo || u.seguimiento === estadoFlujo) && (!ambitoFlujo || u.ambito === ambitoFlujo) &&
+    (!periodo || (variable !== 'ambito' && periodoPresentacion(u.presentacion, variable) === periodo))
   ).flatMap(u => u.ids)) : null;
 
   const id = useId();
@@ -70,7 +81,10 @@ export default function RegistroAnuncios({ anuncios, stats, loading, error, loca
     (filter === 'todos' || estado(item.status)[0] === filter));
   const onEstado = (v: SeguimientoFlujo | null) => { setEstadoFlujo(v); setFilter('todos'); };
   const onAmbito = (v: AmbitoFlujo | null) => { setAmbitoFlujo(v); setFilter('todos'); };
-  const onGroup = (v: boolean) => { setGrouped(v); setEstadoFlujo(null); setAmbitoFlujo(null); setFilter('todos'); };
+  const onVariable = (v: VariableAnuncios) => { if (v !== variable) setPeriodo(null); setVariable(v); };
+  const onPeriodo = (v: string | null) => { setPeriodo(v); setFilter('todos'); };
+  const clearFlow = () => { setEstadoFlujo(null); setAmbitoFlujo(null); setPeriodo(null); };
+  const onGroup = (v: boolean) => { if (v === grouped) return; setGrouped(v); clearFlow(); setFilter('todos'); };
 
   return (
     <section id="tracker" aria-labelledby={id + '-title'} className="scroll-mt-24 border-t border-slate-200 bg-white px-4 py-10 sm:py-14">
@@ -89,11 +103,11 @@ export default function RegistroAnuncios({ anuncios, stats, loading, error, loca
         </div>
         {!loading && !error && (
           <FlujosAnuncios locale={locale} total={units.length} rawTotal={anuncios.length} grouped={grouped} setGrouped={onGroup}
-            status={status} scopes={scopes} cross={cross} estado={estadoFlujo} ambito={ambitoFlujo} onEstado={onEstado} onAmbito={onAmbito} />
+            status={status} scopes={scopes} cross={cross} periodoCross={periodoCross} variable={variable} onVariable={onVariable} periodo={periodo} onPeriodo={onPeriodo} estado={estadoFlujo} ambito={ambitoFlujo} onEstado={onEstado} onAmbito={onAmbito} />
         )}
         {graphFilter && <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-slate-700">
           <span role="status">{en ? `${rows.length} announcements match the graph selection` : `${rows.length} anuncios coinciden con la selección del diagrama`}</span>
-          <button type="button" className="text-blue-800 underline underline-offset-4" onClick={() => { onEstado(null); onAmbito(null); }}>
+          <button type="button" className="text-blue-800 underline underline-offset-4" onClick={() => { clearFlow(); setFilter('todos'); }}>
             {en ? 'Clear chart filters' : 'Quitar filtros de los diagramas'}
           </button>
         </div>}
