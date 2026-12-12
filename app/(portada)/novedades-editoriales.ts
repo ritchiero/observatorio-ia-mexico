@@ -4,6 +4,7 @@ export type NotaEditorial = {
   clase: 'legislacion' | 'anuncio' | 'casos-ia';
   fecha: string;
   fuente: string;
+  fichaCaso?: string;
   equivalentes?: readonly string[];
   es: { titulo: string; resumen: string; etiqueta: string; estado: string };
   en: { titulo: string; resumen: string; etiqueta: string; estado: string };
@@ -12,6 +13,7 @@ export type NotaEditorial = {
 export const notasEditoriales: readonly NotaEditorial[] = [
   {
     id: 'sjf-2033106-2033107',
+    fichaCaso: 'ad-241-2025-ia-accesibilidad',
     clase: 'casos-ia',
     fecha: '2026-12-11T16:23:00Z',
     fuente: 'https://www.scjn.gob.mx/sites/default/files/comunicacion_digital/2026-12/Tesis_publicacion_semanal_11_12_2026.pdf#page=72',

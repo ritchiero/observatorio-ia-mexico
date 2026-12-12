@@ -1,5 +1,10 @@
 // Art-directed generated images, decorative rather than documentary.
 const images: Record<string, string> = {
+  'ad-241-2025-ia-accesibilidad': 'audio-accessibility',
+  'sx-jg-200-2025': 'verified-citations',
+  'sup-rep-893-2024': 'election-verification',
+  'sre-psl-19-2025': 'synthetic-disclosure',
+  'sre-psd-15-2025': 'image-provenance',
   LmjCcmsxiufJLEd7HbKt: 'distorted-frame',
   Ocn8xpPRIeFV3jQVJMiy: 'mobile-signal',
   Q8f10SLFPMZHh1owFshb: 'biometric-ridges',

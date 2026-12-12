@@ -109,6 +109,7 @@ export type MateriaCaso =
   | 'administrativo'
   | 'laboral'
   | 'familiar'
+  | 'electoral'
   | 'mercantil';
 
 export interface CasoIA {
@@ -150,6 +151,7 @@ export interface CasoIA {
   fuentes: Fuente[];
   
   // Meta
+  fechaReferencia?: string; // Resolución o publicación documental en fichas editoriales.
   fechaCreacion?: string;
   fechaActualizacion?: string;
 }
@@ -178,6 +180,7 @@ export const MATERIAS: Record<MateriaCaso, string> = {
   laboral: 'Laboral',
   familiar: 'Familiar',
   mercantil: 'Mercantil',
+  electoral: 'Electoral',
 };
 
 export const TIPOS_CRITERIO: Record<string, { label: string; emoji: string }> = {

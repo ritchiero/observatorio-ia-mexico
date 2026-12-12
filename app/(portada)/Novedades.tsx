@@ -86,6 +86,7 @@ function Story({ item, locale }: { item: Entrada; locale: Locale }) {
   const { registro: r, clase, fecha, fuente } = item;
   const index = locale === 'en' ? 1 : 0;
   const note = item.notaEditorial?.[locale];
+  const fichaCaso = item.notaEditorial?.fichaCaso;
   const title = note?.titulo || displayTitles[r.id]?.[index] || r.titulo || r.nombre || '';
   const statusRaw = r.estatus || r.status || r.estado;
   const status = note?.estado ?? (statusRaw ? stages[statusRaw]?.[index] : undefined);
@@ -94,7 +95,7 @@ function Story({ item, locale }: { item: Entrada; locale: Locale }) {
     <article className={styles.card}>
       <header className={`font-serif-display ${styles.title} ${title.length > 105 ? styles.longTitle : ''}`}>
         <h3 className="inline font-medium text-[#181b16]">
-          {note ? <a href={fuente} className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2f5341]">
+          {fichaCaso ? <Link href={`${prefix}/casos-ia/${fichaCaso}`} className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2f5341]">{title}</Link> : note ? <a href={fuente} className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2f5341]">
             {title}
           </a> : <Link href={`${prefix}/${clase}/${encodeURIComponent(r.id)}`} className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2f5341]">
             {title}

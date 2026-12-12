@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { requireAdmin } from '@/lib/auth';
 import { Timestamp } from 'firebase-admin/firestore';
+import { agregarCasosEditoriales } from '@/data/casos-ia-editoriales';
 import { CasoIA } from '@/types/casos-ia';
 import {
   loadPublicReadFallback,
@@ -43,7 +44,7 @@ export async function GET() {
     );
     if (fallback.used) {
       console.info('[api/casos-ia] Usando datos públicos para la vista local');
-      return NextResponse.json(fallback.data);
+      return NextResponse.json({ casos: agregarCasosEditoriales(fallback.data.casos as CasoIA[]) });
     }
 
     const db = getAdminDb();
@@ -62,7 +63,7 @@ export async function GET() {
         } as CasoIA;
       });
     
-    return NextResponse.json({ casos });
+    return NextResponse.json({ casos: agregarCasosEditoriales(casos) });
   } catch (error) {
     console.error('Error fetching casos:', error);
     return NextResponse.json(

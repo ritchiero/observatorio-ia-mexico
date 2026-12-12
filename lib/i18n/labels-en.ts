@@ -62,6 +62,7 @@ export const MATERIAS_EN: Record<string, string> = {
   laboral: 'Labor',
   familiar: 'Family',
   mercantil: 'Commercial',
+  electoral: 'Electoral',
 };
 
 export const TIPOS_CRITERIO_EN: Record<string, { label: string; emoji: string }> = {
