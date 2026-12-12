@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 
 import { consolidatedRunState, dateOf, selectEntries, validDate, type Actividad, type Entrada, type RegistroPortada } from './novedades-data';
+import { notasEditoriales } from './novedades-editoriales';
 import styles from './novedades.module.css';
 export type { RegistroPortada } from './novedades-data';
 
@@ -14,7 +15,7 @@ const copy = {
   es: {
     latest: 'Qué cambió', subtitle: 'Cambios en leyes, tribunales y gobierno, con sus fuentes.',
     previous: 'Noticia anterior', next: 'Siguiente noticia',
-    published: 'Última novedad con fecha de registro', review: 'Última revisión automatizada', unknown: 'Sin dato confirmado',
+    editorial: 'Última novedad verificada', published: 'Última novedad con fecha de registro', review: 'Última revisión automatizada', unknown: 'Sin dato confirmado',
     partial: 'Cobertura parcial', senate: 'Sin sesiones del Senado recuperadas', completed: 'Barrido reportado como completo',
     failed: 'Revisión con fallos', source: 'Consultar fuente', activity: 'Ver bitácora', method: 'Cómo verificamos los datos',
     legislacion: 'Iniciativa', anuncio: 'Gobierno', 'casos-ia': 'Caso judicial', update: 'Actualización registrada', recorded: 'Registrado',
@@ -23,7 +24,7 @@ const copy = {
   en: {
     latest: 'What changed', subtitle: 'Developments in legislation, courts and government, with sources.',
     previous: 'Previous story', next: 'Next story',
-    published: 'Latest development with a recorded date', review: 'Latest automated source check', unknown: 'Not confirmed',
+    editorial: 'Latest verified development', published: 'Latest development with a recorded date', review: 'Latest automated source check', unknown: 'Not confirmed',
     partial: 'Partial coverage', senate: 'No Senate sessions retrieved', completed: 'Run reported complete',
     failed: 'Source check reported errors', source: 'View source', activity: 'View activity log', method: 'How we verify the data',
     legislacion: 'Bill', anuncio: 'Government', 'casos-ia': 'Court case', update: 'Update recorded', recorded: 'Recorded',
@@ -84,17 +85,20 @@ function Story({ item, locale }: { item: Entrada; locale: Locale }) {
   const prefix = locale === 'en' ? '/en' : '';
   const { registro: r, clase, fecha, fuente } = item;
   const index = locale === 'en' ? 1 : 0;
-  const title = displayTitles[r.id]?.[index] || r.titulo || r.nombre || '';
+  const note = item.notaEditorial?.[locale];
+  const title = note?.titulo || displayTitles[r.id]?.[index] || r.titulo || r.nombre || '';
   const statusRaw = r.estatus || r.status || r.estado;
-  const status = statusRaw ? stages[statusRaw]?.[index] : undefined;
-  const summary = editorialSummaries[r.id]?.[index];
+  const status = note?.estado ?? (statusRaw ? stages[statusRaw]?.[index] : undefined);
+  const summary = note?.resumen ?? editorialSummaries[r.id]?.[index];
   return (
     <article className={styles.card}>
       <header className={`font-serif-display ${styles.title} ${title.length > 105 ? styles.longTitle : ''}`}>
         <h3 className="inline font-medium text-[#181b16]">
-          <Link href={`${prefix}/${clase}/${encodeURIComponent(r.id)}`} className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2f5341]">
+          {note ? <a href={fuente} className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2f5341]">
             {title}
-          </Link>{summary && !/[.!?…]$/.test(title) ? '.' : null}
+          </a> : <Link href={`${prefix}/${clase}/${encodeURIComponent(r.id)}`} className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#2f5341]">
+            {title}
+          </Link>}{summary && !/[.!?…]$/.test(title) ? '.' : null}
         </h3>
         {summary && <p className="inline text-[#55584e]">{' '}{summary}</p>}
       </header>
@@ -108,7 +112,7 @@ function Story({ item, locale }: { item: Entrada; locale: Locale }) {
         </svg>
         <div className="min-w-0 text-right font-sans-tech text-xs leading-relaxed text-[#50544a]">
           <p className="flex flex-wrap justify-end gap-x-1.5">
-            <span>{item.actualizacion ? t.update : t[clase]}</span><span aria-hidden="true">·</span>
+            <span>{note?.etiqueta ?? (item.actualizacion ? t.update : t[clase])}</span><span aria-hidden="true">·</span>
             <span>{item.fechaDeRegistro && !item.actualizacion ? t.recorded + ' ' : null}<EntryDate value={fecha} locale={locale} /></span>
             {status && <><span aria-hidden="true">·</span><span>{status}</span></>}
           </p>
@@ -159,7 +163,7 @@ export default function Novedades({ iniciativas, anuncios, casos, loading, local
     return () => { window.clearTimeout(timeout); controller.abort(); };
   }, []);
 
-  const entries = useMemo(() => selectEntries(actividad || [], { legislacion: iniciativas, anuncio: anuncios, 'casos-ia': casos }), [actividad, anuncios, iniciativas, casos]);
+  const entries = useMemo(() => selectEntries(actividad || [], { legislacion: iniciativas, anuncio: anuncios, 'casos-ia': casos }, notasEditoriales), [actividad, anuncios, iniciativas, casos]);
   const stories = entries.slice(0, 3);
   const storyCount = stories.length;
   useEffect(() => {
@@ -170,6 +174,7 @@ export default function Novedades({ iniciativas, anuncios, casos, loading, local
     return () => observer.disconnect();
   }, [storyCount, updatePosition]);
   const latest = entries.find(e => e.registroNuevo)?.registroNuevo;
+  const latestEditorial = entries.find(e => e.notaEditorial)?.fecha;
   const review = actividad?.find(a => a.tipo?.startsWith('agente_') && /^Corrida consolidada\b/.test(a.descripcion || ''));
   const runState = consolidatedRunState(review);
   const senateGap = runState === 'partial' && actividad?.some(a =>
@@ -210,6 +215,7 @@ export default function Novedades({ iniciativas, anuncios, casos, loading, local
             <span className="font-semibold">{state}</span>{senateGap && <><span aria-hidden="true">·</span><span>{t.senate}</span></>}
           </p>}
           <dl className="mt-1 flex flex-wrap gap-x-5 gap-y-1 font-sans-tech text-xs leading-relaxed text-[#44483e]">
+            {latestEditorial && <div className="flex flex-wrap gap-x-1.5"><dt>{t.editorial}:</dt><dd className="font-semibold text-[#20231d]"><EntryDate value={latestEditorial} locale={locale} /></dd></div>}
             <div className="flex flex-wrap gap-x-1.5"><dt>{t.published}:</dt><dd className="font-semibold text-[#20231d]">{latest ? <EntryDate value={latest} locale={locale} /> : t.unknown}</dd></div>
             <div className="flex flex-wrap gap-x-1.5"><dt>{t.review}:</dt><dd className="font-semibold text-[#20231d]">{review?.fecha ? <EntryDate value={review.fecha} locale={locale} /> : t.unknown}</dd></div>
           </dl>

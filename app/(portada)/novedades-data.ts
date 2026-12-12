@@ -1,3 +1,5 @@
+import type { NotaEditorial } from './novedades-editoriales';
+
 export interface RegistroPortada {
   id: string;
   titulo?: string;
@@ -32,6 +34,7 @@ export type Entrada = {
   actualizacion: boolean;
   fechaDeRegistro: boolean;
   fuente?: string;
+  notaEditorial?: NotaEditorial;
 };
 
 export const validDate = (s?: string): s is string => typeof s === 'string' && !!s && Number.isFinite(Date.parse(s));
@@ -44,7 +47,7 @@ function publicUrl(s?: string) {
   } catch { return undefined; }
 }
 
-export function selectEntries(activity: Actividad[], catalogs: Record<Entrada['clase'], RegistroPortada[]>): Entrada[] {
+export function selectEntries(activity: Actividad[], catalogs: Record<Entrada['clase'], RegistroPortada[]>, notes: readonly NotaEditorial[] = []): Entrada[] {
   const byRecord = new Map<string, Entrada>();
   const publish = /^(?:nueva_iniciativa|nuevo_anuncio|nuevo_caso|actualizacion|cambio_status)$/;
   Object.entries(catalogs).forEach(([key, records]) => {
@@ -70,7 +73,20 @@ export function selectEntries(activity: Actividad[], catalogs: Record<Entrada['c
       byRecord.set(`${clase}/${registro.id}`, { registro, clase, fecha, actualizacion: updated, fechaDeRegistro, fuente, registroNuevo: validDate(recorded) ? recorded : undefined });
     });
   });
-  return [...byRecord.values()].sort((a, b) => dateOf(b.registroNuevo || b.fecha) - dateOf(a.registroNuevo || a.fecha));
+  const officialEntries = [...byRecord.values()];
+  const supplemental = notes.flatMap((note): Entrada[] => {
+    const source = publicUrl(note.fuente);
+    if (!source || !validDate(note.fecha)) return [];
+    const identifiers = new Set([note.id, source, ...(note.equivalentes ?? [])]);
+    if (officialEntries.some(entry => entry.clase === note.clase &&
+      [entry.registro.id, entry.fuente, entry.registro.urlGaceta, ...(entry.registro.fuentes ?? []).map(f => f?.url)]
+        .some(value => Boolean(value && identifiers.has(value))))) return [];
+    return [{
+      clase: note.clase, fecha: note.fecha, fuente: source, registro: { id: note.id, titulo: note.es.titulo },
+      actualizacion: false, fechaDeRegistro: false, notaEditorial: note,
+    }];
+  });
+  return [...officialEntries, ...supplemental].sort((a, b) => dateOf(b.registroNuevo || b.fecha) - dateOf(a.registroNuevo || a.fecha));
 }
 
 export function consolidatedRunState(review?: Actividad): 'partial' | 'completed' | 'failed' | null {
