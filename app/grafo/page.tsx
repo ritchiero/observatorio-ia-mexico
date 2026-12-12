@@ -289,7 +289,7 @@ export default function GrafoPage() {
               aria-controls="graph-search-results"
               onFocus={() => setResultsOpen(true)}
               onChange={(e) => { setQuery(e.target.value); setResultsOpen(true); if (ai || aiBusy) limpiarAi(); }}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (periodo || corte !== null) { if (results[0]) irA(results[0].id); } else preguntar(); } }}
+              onKeyDown={(e) => { if (e.key === 'ArrowDown' && resultsOpen && results.length && !ai && !aiBusy) { e.preventDefault(); document.querySelector<HTMLButtonElement>('[data-graph-suggestion]')?.focus(); } if (e.key === 'Enter') { e.preventDefault(); if (periodo || corte !== null) { if (results[0]) irA(results[0].id); } else preguntar(); } }}
               placeholder="Pregúntale al mapa: ¿qué pasa con los deepfakes? ¿qué opera hoy?…"
               className="w-full bg-transparent py-2.5 text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none"
             />
@@ -361,7 +361,7 @@ export default function GrafoPage() {
             );
           })}
 
-          {stats && viewIds && <span className="text-[11px] text-slate-300" data-testid="map-count-explainer">En el mapa / en el catálogo del periodo. Algunos anuncios no tienen conexiones.</span>}
+          {stats && viewIds && <span data-testid="map-count-explainer" className="rounded-full border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] text-slate-200" title="En el mapa / en el catálogo del periodo. Algunos anuncios no tienen conexiones.">Mapa / catálogo<span className="sr-only">. En el mapa / en el catálogo del periodo. Algunos anuncios no tienen conexiones.</span></span>}
           <span className="mx-1 h-4 w-px bg-slate-700/70 hidden sm:block" />
           <Link
             href="/mapa-vivo"
@@ -508,6 +508,7 @@ export default function GrafoPage() {
               {results.map((n) => (
                 <button
                   key={n.id}
+                  data-graph-suggestion
                   onClick={() => irA(n.id)}
                   className="flex w-full items-center gap-2 px-3.5 py-1.5 text-left text-xs text-slate-200 hover:bg-slate-800/80"
                 >
