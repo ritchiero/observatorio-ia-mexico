@@ -196,3 +196,9 @@ export const TIPOS_CRITERIO: Record<string, { label: string; emoji: string }> = 
 export function getTipoCriterio(tipo: string): { label: string; emoji: string } {
   return TIPOS_CRITERIO[tipo] || { label: tipo || 'Criterio', emoji: '📌' };
 }
+
+/** A case may produce several criteria; criterio is the legacy first-item alias. */
+export function criteriosDelCaso(caso: Pick<CasoIA, 'criterio' | 'criterios'>): Criterio[] {
+  const items = caso.criterios?.length ? caso.criterios : caso.criterio ? [caso.criterio] : [];
+  return items.filter(criterio => criterio?.tiene);
+}

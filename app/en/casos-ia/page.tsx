@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { ZONA_FECHAS } from '@/lib/utils';
 import { Gavel, FileText, Building } from 'lucide-react';
-import { CasoIA } from '@/types/casos-ia';
+import { criteriosDelCaso, CasoIA } from '@/types/casos-ia';
 import { TEMAS_IA_EN, MATERIAS_EN, getTipoCriterioEn } from '@/lib/i18n/labels-en';
 import { fetchOverlayEn, aplicarOverlay } from '@/lib/i18n/client';
 import JudicialCatalogueHero from '@/components/JudicialCatalogueHero';
@@ -40,24 +40,23 @@ export default function CasosIAPageEn() {
 
   const casosFiltrados = casos.filter(caso => {
     if (filtroTema !== 'todos' && caso.temaIA !== filtroTema) return false;
-    if (filtroCriterio === 'con_criterio' && !caso.criterio?.tiene) return false;
-    if (filtroCriterio === 'sin_criterio' && caso.criterio?.tiene) return false;
-    if (filtroTipoCriterio !== 'todos' && caso.criterio?.tipo !== filtroTipoCriterio) return false;
+    const criterios = criteriosDelCaso(caso);
+    if (filtroCriterio === 'con_criterio' && !criterios.length) return false;
+    if (filtroCriterio === 'sin_criterio' && criterios.length) return false;
+    if (filtroTipoCriterio !== 'todos' && !criterios.some(c => c.tipo === filtroTipoCriterio)) return false;
     return true;
   });
 
   // Sort: cases with an established criterio (precedent) come first
   const casosOrdenados = [...casosFiltrados].sort((a, b) => {
-    if (a.criterio?.tiene && !b.criterio?.tiene) return -1;
-    if (!a.criterio?.tiene && b.criterio?.tiene) return 1;
-    return 0;
+    return Number(criteriosDelCaso(b).length > 0) - Number(criteriosDelCaso(a).length > 0);
   });
 
   const stats = {
     total: casos.length,
-    conCriterio: casos.filter(c => c.criterio?.tiene).length,
-    jurisprudencias: casos.filter(c => c.criterio?.tipo === 'jurisprudencia').length,
-    tesisAisladas: casos.filter(c => c.criterio?.tipo === 'tesis_aislada').length,
+    conCriterio: casos.filter(c => criteriosDelCaso(c).length).length,
+    jurisprudencias: casos.flatMap(criteriosDelCaso).filter(c => c.tipo === 'jurisprudencia').length,
+    tesisAisladas: casos.flatMap(criteriosDelCaso).filter(c => c.tipo === 'tesis_aislada').length,
   };
 
   const formatFecha = (fecha: string) => {
