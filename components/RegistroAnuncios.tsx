@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ArrowUpRight, Download } from 'lucide-react';
 import AnuncioImagen from '@/components/AnuncioImagen';
 import FlujosAnuncios from '@/components/FlujosAnuncios';
-import { unidadesAnuncio, type AnuncioFlujoInput, type AmbitoFlujo, type SeguimientoFlujo } from '@/lib/anuncios-flujo';
+import { ambitoKeys, unidadesAnuncio, type AnuncioFlujoInput, type AmbitoFlujo, type SeguimientoFlujo } from '@/lib/anuncios-flujo';
 import { type StatusAnuncio } from '@/lib/estados';
 
 export interface AnuncioRegistro extends AnuncioFlujoInput {
@@ -49,7 +49,12 @@ export default function RegistroAnuncios({ anuncios, stats, loading, error, loca
   const units = useMemo(() => unidadesAnuncio(anuncios, corte, grouped), [anuncios, corte, grouped]);
   const status = { realizado: 0, abierto: 0, retrasado: 0, plazo: 0, sin_novedades: 0, abandonado: 0, sin_clasificar: 0 };
   const scopes = { federal: 0, local: 0, nacional: 0, mixto: 0, sin_clasificar: 0 };
-  for (const unit of units) { status[unit.seguimiento]++; scopes[unit.ambito]++; }
+  const cross = Object.fromEntries(ambitoKeys.map(key => [key, { ...status }])) as Record<AmbitoFlujo, typeof status>;
+  for (const unit of units) {
+    status[unit.seguimiento]++;
+    scopes[unit.ambito]++;
+    cross[unit.ambito][unit.seguimiento]++;
+  }
   const graphFilter = Boolean(estadoFlujo || ambitoFlujo);
   const graphIds = graphFilter ? new Set(units.filter(u =>
     (!estadoFlujo || u.seguimiento === estadoFlujo) && (!ambitoFlujo || u.ambito === ambitoFlujo)
@@ -84,7 +89,7 @@ export default function RegistroAnuncios({ anuncios, stats, loading, error, loca
         </div>
         {!loading && !error && (
           <FlujosAnuncios locale={locale} total={units.length} rawTotal={anuncios.length} grouped={grouped} setGrouped={onGroup}
-            status={status} scopes={scopes} estado={estadoFlujo} ambito={ambitoFlujo} onEstado={onEstado} onAmbito={onAmbito} />
+            status={status} scopes={scopes} cross={cross} estado={estadoFlujo} ambito={ambitoFlujo} onEstado={onEstado} onAmbito={onAmbito} />
         )}
         {graphFilter && <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-slate-700">
           <span role="status">{en ? `${rows.length} announcements match the graph selection` : `${rows.length} anuncios coinciden con la selección del diagrama`}</span>
