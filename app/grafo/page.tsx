@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import GrafoEcosistema, { EstadoFilter, NodoLite, PoderFilter } from '@/components/GrafoEcosistema';
 import { PLAYBACK_INICIO, visibleEnAnio } from '@/lib/grafo-tiempo';
+import GrafoResultados from '@/components/GrafoResultados';
+import { buscarMapa, normalizarBusquedaGrafo, type VecinosBusqueda } from '@/lib/grafo-busqueda-local';
 import { contarRegistrosVisibles } from '@/lib/grafo-presentacion';
 
 // tokens de la skin glass del hero de la home (misma marca, mismo evento)
@@ -50,8 +52,10 @@ export default function GrafoPage() {
   // móvil: la fila de filtros vive detrás de un toggle para no tapar el mapa
   const [filtrosOpen, setFiltrosOpen] = useState(false);
 
-  // ---- buscador del hero: instantáneo al teclear, análisis con Enter ----
+  // ---- buscador del hero: instantáneo al teclear; Preguntar es una acción separada ----
   const [nodos, setNodos] = useState<NodoLite[]>([]);
+  const [searchNeighbors, setSearchNeighbors] = useState<VecinosBusqueda>(() => new Map());
+  const searchResultsRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
   const [ai, setAi] = useState<{ respuesta: string; nodos: { id: string; label: string; type: string }[] } | null>(null);
@@ -164,21 +168,27 @@ export default function GrafoPage() {
 
   const corte = historia && anio < ANIO_ACTUAL ? anio : null;
 
-  const slug = (x: string) => x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  const ITEMS = useMemo(() => new Set(['anuncio', 'iniciativa', 'caso']), []);
-  const results = useMemo(() => {
-    const q = slug(query.trim());
-    if (q.length < 2) return [];
-    const hit = (n: NodoLite) =>
-      slug(n.label).includes(q) || slug(n.communityLabel ?? '').includes(q) || slug(n.desc ?? '').includes(q);
-    const enCorte = (n: NodoLite) => visibleEnAnio(n.anio ?? null, corte, ANIO_ACTUAL);
-    // sólo lo que existe en el mapa filtrado es clicable (evita viajes a nodos ocultos)
-    const enView = (n: NodoLite) => !viewIds || viewIds.has(n.id);
-    const hubs = nodos.filter((n) => !ITEMS.has(n.type) && hit(n) && enCorte(n) && enView(n));
-    const items = nodos.filter((n) => ITEMS.has(n.type) && hit(n) && enCorte(n) && enView(n));
-    return [...hubs, ...items].slice(0, 8);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nodos, query, ITEMS, corte, ANIO_ACTUAL, viewIds]);
+  const { resultados: results, directos, ocultos } = useMemo(() => buscarMapa(
+    nodos, searchNeighbors, query, n => (!viewIds || viewIds.has(n.id)) &&
+      visibleEnAnio(n.anio ?? null, corte, ANIO_ACTUAL),
+  ), [nodos, searchNeighbors, query, viewIds, corte, ANIO_ACTUAL]);
+  const localSearchActive = !ai && !aiBusy && viewIds !== null && normalizarBusquedaGrafo(query).length >= 2;
+  const showResults = localSearchActive && !filtrosOpen && resultsOpen;
+  const searchFocus = useMemo(
+    () => localSearchActive ? (directos.length ? directos : results.slice(0, 6).map(n => n.id)) : null,
+    [localSearchActive, directos, results],
+  );
+  const quitarFiltrosBusqueda = () => {
+    setPoderes({ anuncio: true, iniciativa: true, caso: true });
+    setEstado('todos');
+    setPeriodo(null);
+    setHistoria(false);
+    setPlaying(false);
+    setAnio(ANIO_ACTUAL);
+    setFiltrosOpen(false);
+    setResultsOpen(true);
+    searchRef.current?.focus();
+  };
 
   const irA = (id: string) => {
     setQuery('');
@@ -249,7 +259,7 @@ export default function GrafoPage() {
     <div data-testid="graph-stage" className="relative h-[calc(100dvh-4rem)] min-h-[560px] bg-[#0B1220] overflow-hidden">
       {/* Grafo a pantalla completa */}
       <div className="absolute inset-0">
-        <GrafoEcosistema onStats={setStats} onNodes={setNodos} onViewIds={setViewIds} spotlight={spotlight} travel={travel} poderes={poderes} estado={estado} periodo={periodo} anio={corte} anioActual={ANIO_ACTUAL} />
+        <GrafoEcosistema onStats={setStats} onNodes={setNodos} onSearchNeighbors={setSearchNeighbors} searchFocus={searchFocus} onViewIds={setViewIds} spotlight={spotlight} travel={travel} poderes={poderes} estado={estado} periodo={periodo} anio={corte} anioActual={ANIO_ACTUAL} />
       </div>
 
       {/* Overlay hero: primero QUIÉN (Observatorio) y QUÉ PELEA; el mapa es la prueba */}
@@ -280,7 +290,7 @@ export default function GrafoPage() {
           Cada punto representa un registro, tema, persona u organización. Pasa el cursor para ver sus conexiones; haz clic para abrir el apunte.
         </p>
 
-        {/* Buscador protagonista: instantáneo al teclear · análisis con Enter */}
+        {/* Buscador protagonista: instantáneo al teclear · análisis con Preguntar */}
         <div className="mt-4 max-w-2xl pointer-events-auto relative">
           <div className="flex items-center gap-2 rounded-2xl border border-cyan-500/40 bg-slate-900/95 px-4 py-1 shadow-[0_0_36px_rgba(61,224,255,0.18)] backdrop-blur focus-within:border-cyan-400/80 focus-within:shadow-[0_0_44px_rgba(61,224,255,0.32)]">
             <span className="text-cyan-300 text-base" aria-hidden>✨</span>
@@ -292,8 +302,17 @@ export default function GrafoPage() {
               aria-controls="graph-search-results"
               onFocus={() => { setFiltrosOpen(false); setResultsOpen(true); }}
               onChange={(e) => { setQuery(e.target.value); setResultsOpen(true); if (ai || aiBusy) limpiarAi(); }}
-              onKeyDown={(e) => { if (e.key === 'ArrowDown' && resultsOpen && results.length && !ai && !aiBusy) { e.preventDefault(); document.querySelector<HTMLButtonElement>('[data-graph-suggestion]')?.focus(); } if (e.key === 'Enter') { e.preventDefault(); if (periodo || corte !== null) { if (results[0]) irA(results[0].id); } else preguntar(); } }}
-              placeholder="Pregúntale al mapa: ¿qué pasa con los deepfakes? ¿qué opera hoy?…"
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
+                if (e.key === 'ArrowDown' || e.key === 'Enter') {
+                  e.preventDefault();
+                  if (!showResults) { setResultsOpen(true); return; }
+                  const first = searchResultsRef.current?.querySelector<HTMLElement>('[data-graph-suggestion]');
+                  if (e.key === 'ArrowDown') first?.focus();
+                  else first?.click();
+                }
+              }}
+              placeholder="Busca en el mapa: deepfakes, casos, iniciativas…"
               className="w-full bg-transparent py-2.5 text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none"
             />
             {corte !== null && (
@@ -319,7 +338,7 @@ export default function GrafoPage() {
         {/* móvil: toggle que abre/cierra la fila de filtros; resume lo activo cuando está cerrada */}
         <div ref={filtrosRef} className="relative mt-2 flex max-w-2xl flex-wrap items-center gap-2 pointer-events-auto">
           <button type="button" data-testid="filtros-toggle" aria-expanded={filtrosOpen} aria-controls="graph-filter-panel"
-            onClick={() => { setResultsOpen(false); setFiltrosOpen(open => !open); }}
+            onClick={() => setFiltrosOpen(open => !open)}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-600 bg-slate-900/95 px-3 text-xs text-slate-100 transition-colors hover:border-cyan-400 focus-visible:outline-2 focus-visible:outline-cyan-300">
             Filtros{filterCount > 0 && <span className="rounded-full bg-cyan-300 px-1.5 text-[10px] font-semibold text-slate-950">{filterCount}</span>}
             <span aria-hidden="true" className="text-slate-400">{filtrosOpen ? '▴' : '▾'}</span>
@@ -405,24 +424,9 @@ export default function GrafoPage() {
             </section>
           )}
         </div>
-        <div id="graph-search-results" className="mt-2 max-w-2xl pointer-events-none [&>*]:pointer-events-auto">
-          {!filtrosOpen && resultsOpen && results.length > 0 && !ai && !aiBusy && (
-            <div className="max-h-[28dvh] overflow-auto overscroll-contain rounded-xl border border-slate-700 bg-slate-900/95 backdrop-blur">
-              <button type="button" className="flex min-h-8 w-full items-center justify-end px-3 text-xs text-slate-300 hover:text-white" onClick={() => setResultsOpen(false)}>Cerrar sugerencias</button>
-              {results.map((n) => (
-                <button
-                  key={n.id}
-                  data-graph-suggestion
-                  onClick={() => irA(n.id)}
-                  className="flex w-full items-center gap-2 px-3.5 py-1.5 text-left text-xs text-slate-200 hover:bg-slate-800/80"
-                >
-                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: PODER_COLOR[n.type] ?? '#94a3b8' }} />
-                  <span className="truncate">{n.label}</span>
-                  <span className="ml-auto shrink-0 font-mono text-[11px] uppercase text-slate-500">{n.type}</span>
-                </button>
-              ))}
-            </div>
-          )}
+        <div ref={searchResultsRef} id="graph-search-results" className="mt-2 max-w-2xl pointer-events-none [&>*]:pointer-events-auto">
+          {showResults && <GrafoResultados results={results} hidden={ocultos} locale="es" cutoff={corte}
+            onClear={quitarFiltrosBusqueda} onClose={() => setResultsOpen(false)} onSelect={irA} />}
 
           {!filtrosOpen && (aiBusy || ai) && (
             <div className="max-h-[29dvh] overflow-auto overscroll-contain rounded-xl border border-cyan-800/50 bg-slate-900/95 p-3 backdrop-blur">
@@ -430,13 +434,13 @@ export default function GrafoPage() {
                 <div role="status" className="flex items-center gap-2 text-xs text-cyan-200">
                   <span className="h-3 w-3 animate-spin rounded-full border border-cyan-400 border-t-transparent" />
                   Consultando los registros…
-                  <button type="button" className="ml-auto rounded px-2 py-1 underline" onClick={limpiarAi}>Cancelar</button>
+                  <button type="button" className="ml-auto rounded px-2 py-1 underline" onClick={() => { limpiarAi(); setResultsOpen(true); }}>Cancelar</button>
                 </div>
               ) : ai && (
                 <>
                   <div className="flex items-start justify-between gap-2">
                     <div className="font-mono text-[11px] uppercase tracking-widest text-cyan-400">✨ Respuesta del mapa</div>
-                    <button onClick={limpiarAi} aria-label="Cerrar" className="rounded px-1 text-slate-400 hover:text-slate-100">✕</button>
+                    <button onClick={() => { limpiarAi(); setResultsOpen(true); }} aria-label="Cerrar" className="rounded px-1 text-slate-400 hover:text-slate-100">✕</button>
                   </div>
                   <p role="status" className="mt-1 text-xs leading-relaxed text-slate-200">{ai.respuesta}</p>
                   {ai.nodos.length > 0 && (

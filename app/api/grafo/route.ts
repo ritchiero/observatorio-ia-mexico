@@ -4,6 +4,7 @@ import { asignarComunidades } from '@/lib/grafo-comunidades';
 import { anioAparicionItem, anioHub, anioMesh } from '@/lib/grafo-tiempo';
 import { enteDeLabel, type Ente } from '@/lib/entes';
 import { bucketDe } from '@/lib/estados';
+import { urlFuenteGrafo } from '@/lib/grafo-busqueda-local';
 import { fechasCasoGrafo } from '@/lib/grafo-presentacion';
 import { metadatosFechaEditorial } from '@/data/casos-ia-editoriales';
 
@@ -25,6 +26,8 @@ type Node = {
   val: number;          // tamaño relativo
   href?: string;        // a dónde navegar al hacer clic
   status?: string;
+  fuente?: string;
+  fuenteUrl?: string; fuenteTitulo?: string;
   estado?: 'vigente' | 'tramite' | 'inactivo';  // bucket de segmentación
   nuevo?: boolean;      // detectado en los últimos 90 días
   community?: string;   // casa primaria para separar el mapa en archipiélagos
@@ -86,6 +89,16 @@ type RawRecord = Record<string, unknown>;
 const isRecord = (value: unknown): value is RawRecord =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+function primeraFuente(candidatos: unknown): Pick<Node, 'fuenteUrl' | 'fuenteTitulo'> {
+  if (Array.isArray(candidatos)) {
+    for (const f of candidatos.filter(isRecord)) {
+      const fuenteUrl = urlFuenteGrafo(f.url);
+      if (fuenteUrl) return { fuenteUrl, fuenteTitulo: norm(f.titulo ?? f.medio).slice(0, 160) || undefined };
+    }
+  }
+  return {};
+}
+
 export async function GET() {
   try {
     const base =
@@ -130,7 +143,9 @@ export async function GET() {
       // el ente del anuncio lo define su dependencia (ej. BUAP→academia, NVIDIA→privado,
       // Poder Judicial→judicial); por default el aparato ejecutivo.
       const ente = enteDeLabel(dep, 'ejecutivo') ?? 'ejecutivo';
-      addItem({ id, label: norm(a.titulo), type: 'anuncio', val: 2, href: `/anuncio/${a.id}`, status: st, estado: bucket(st), nuevo: esNuevo(a.fechaAnuncio ?? a.createdAt), desc: norm(a.resumenAgente || a.descripcion).slice(0, 460), fecha: norm(a.fechaAnuncio ?? a.createdAt) || undefined, anio: anioAparicionItem('anuncio', a), ente });
+      const original = urlFuenteGrafo(a.fuenteOriginal);
+      const fuente = original ? { fuenteUrl: original } : primeraFuente(a.fuentes);
+      addItem({ id, label: norm(a.titulo), type: 'anuncio', val: 2, href: `/anuncio/${a.id}`, fuente: dep || undefined, ...fuente, status: st, estado: bucket(st), nuevo: esNuevo(a.fechaAnuncio ?? a.createdAt), desc: norm(a.resumenAgente || a.descripcion).slice(0, 460), fecha: norm(a.fechaAnuncio ?? a.createdAt) || undefined, anio: anioAparicionItem('anuncio', a), ente });
       if (dep) addConn(`d:${keyify(dep)}`, { id: `d:${keyify(dep)}`, label: dep, type: 'actor', val: 3, ente }, id, true);
       const resp = norm(a.responsable);
       if (resp && !esInstitucion(resp)) addConn(`r:${keyify(resp)}`, { id: `r:${keyify(resp)}`, label: resp, type: 'persona', val: 3, ente }, id);
@@ -140,7 +155,16 @@ export async function GET() {
     for (const i of iniciativas) {
       const id = `i:${i.id}`;
       const st = norm(i.status ?? i.estatus);
-      addItem({ id, label: norm(i.titulo), type: 'iniciativa', val: 2, href: '/legislacion', status: st, estado: bucket(st), nuevo: esNuevo(i.fecha), desc: norm(i.descripcion).slice(0, 460), fecha: norm(i.fecha) || undefined, anio: anioAparicionItem('iniciativa', i), ente: 'legislativo' });
+      const cam = norm(i.camara);
+      const canon = normalizarCamara(cam);
+      const entidad = canon === 'Local' ? entidadDe(i) : null;
+      const nombreCamara = !cam ? undefined : canon === 'Diputados' ? 'Cámara de Diputados'
+        : canon === 'Senado' ? 'Senado'
+        : entidad ? nombreCongresoDe(entidad)
+        : (CAMARA_LABEL[cam.toLowerCase()] ?? cam.replace(/_/g, ' '));
+      const gaceta = urlFuenteGrafo(i.urlGaceta);
+      const fuente = gaceta ? { fuenteUrl: gaceta } : primeraFuente(i.fuentes);
+      addItem({ id, label: norm(i.titulo), type: 'iniciativa', val: 2, href: `/legislacion/${i.id}`, fuente: nombreCamara, ...fuente, status: st, estado: bucket(st), nuevo: esNuevo(i.fecha), desc: norm(i.descripcion).slice(0, 460), fecha: norm(i.fecha) || undefined, anio: anioAparicionItem('iniciativa', i), ente: 'legislativo' });
       const temas = Array.isArray(i.tematicas)
         ? i.tematicas.filter((tema): tema is string => typeof tema === 'string')
         : [];
@@ -149,16 +173,9 @@ export async function GET() {
       // la CDMX» y «congreso_cdmx»: sin canon el mapa pintaba el Senado dos veces y
       // la CDMX otras dos. Las federales se agrupan por su nombre canónico y las
       // locales por su entidad, que es lo que de verdad las distingue.
-      const cam = norm(i.camara);
-      if (cam) {
-        const canon = normalizarCamara(cam);
-        const entidad = canon === 'Local' ? entidadDe(i) : null;
+      if (cam && nombreCamara) {
         const clave = canon === 'Diputados' || canon === 'Senado' ? canon : (entidad ?? cam);
-        const label = canon === 'Diputados' ? 'Cámara de Diputados'
-          : canon === 'Senado' ? 'Senado'
-          : entidad ? nombreCongresoDe(entidad)
-          : (CAMARA_LABEL[cam.toLowerCase()] ?? cam.replace(/_/g, ' '));
-        addConn(`c:${keyify(clave)}`, { id: `c:${keyify(clave)}`, label, type: 'camara', val: 4, ente: 'legislativo' }, id, !hayTema);
+        addConn(`c:${keyify(clave)}`, { id: `c:${keyify(clave)}`, label: nombreCamara, type: 'camara', val: 4, ente: 'legislativo' }, id, !hayTema);
       }
       temas.slice(0, 3).forEach((t, k) => {
         const tt = norm(t);
@@ -175,7 +192,9 @@ export async function GET() {
       const id = `j:${c.id}`;
       const st = norm(c.estado);
       const fechas = fechasCasoGrafo({ ...metadatosFechaEditorial(c.id), ...c });
-      addItem({ id, label: norm(c.nombre ?? c.titulo), type: 'caso', val: 3, href: `/casos-ia/${c.id}`, status: st, estado: bucket(st), nuevo: esNuevo(fechas.novedad), desc: norm(c.resumen ?? c.hechos).slice(0, 460), fecha: fechas.movimiento || undefined, fechaRegistro: fechas.registro || undefined, anio: anioAparicionItem('caso', c), ente: 'judicial' });
+      const documental = primeraFuente(c.documentos);
+      const fuente = documental.fuenteUrl ? documental : primeraFuente(c.fuentes);
+      addItem({ id, label: norm(c.nombre ?? c.titulo), type: 'caso', val: 3, href: `/casos-ia/${c.id}`, fuente: norm(c.tribunalActual) || undefined, ...fuente, status: st, estado: bucket(st), nuevo: esNuevo(fechas.novedad), desc: norm(c.resumen ?? c.hechos).slice(0, 460), fecha: fechas.movimiento || undefined, fechaRegistro: fechas.registro || undefined, anio: anioAparicionItem('caso', c), ente: 'judicial' });
       const tema = norm(c.temaIA);
       if (tema) addConn(`t:${keyify(tema)}`, { id: `t:${keyify(tema)}`, label: tema.replace(/_/g, ' '), type: 'tema', val: 3 }, id, true);
       const mat = norm(c.materia);
@@ -205,6 +224,9 @@ export async function GET() {
         type: 'caso',
         val: 3,
         href: 'https://aldoricardo.com/Legal-IA-Lab/Rompehielos-Indautor-Obras-generadas-con-IA',
+        fuente: 'Legal IA Lab',
+        fuenteTitulo: 'Legal IA Lab',
+        fuenteUrl: 'https://aldoricardo.com/Legal-IA-Lab/Rompehielos-Indautor-Obras-generadas-con-IA',
         status: 'en_proceso',
         estado: 'tramite',
         nuevo: esNuevo('2026-05-29'),
