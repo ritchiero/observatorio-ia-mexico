@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { chocaEtiqueta, type CajaEtiqueta } from '@/lib/grafo-presentacion';
 import type { ForceGraphMethods, ForceGraphProps, LinkObject, NodeObject } from 'react-force-graph-2d';
 import { centrosDeComunidades } from '@/lib/grafo-comunidades';
+import { hrefFichaGrafo, type NodoBusqueda, type VecinosBusqueda } from '@/lib/grafo-busqueda-local';
 import { visibleEnAnio } from '@/lib/grafo-tiempo';
 // @ts-expect-error — d3-force-3d (dep de force-graph) no publica tipos
 import { forceX, forceY, forceCollide } from 'd3-force-3d';
@@ -77,7 +78,7 @@ export type EstadoFilter = 'todos' | 'nuevo' | 'vigente' | 'tramite' | 'inactivo
 
 type GNodeData = {
   id: string; label: string; type: string; val: number;
-  href?: string; estado?: string; nuevo?: boolean;
+  href?: string; estado?: string; nuevo?: boolean; status?: string; fuente?: string; fuenteUrl?: string; fuenteTitulo?: string;
   community?: string; communityLabel?: string;
   desc?: string; fecha?: string; fechaRegistro?: string; anio?: number | null;
   ente?: Ente;
@@ -105,10 +106,7 @@ const hash01 = (value: string) => {
   return (hash >>> 0) / 4294967295;
 };
 
-export type NodoLite = {
-  id: string; label: string; type: string;
-  estado?: string; nuevo?: boolean; desc?: string; communityLabel?: string; anio?: number | null;
-};
+export type NodoLite = NodoBusqueda;
 
 // Strings de UI del panel/tooltip/controles. Solo texto — la lógica de fuerzas,
 // clasificación y layout es idioma-neutral y no cambia con `locale`.
@@ -175,15 +173,11 @@ const L = {
   },
 } as const;
 
-function localizarHref(href: string | undefined, locale: 'es' | 'en'): string | undefined {
-  if (!href || locale !== 'en') return href;
-  if (href.startsWith('/en/') || href.startsWith('http')) return href;
-  return href.startsWith('/') ? `/en${href}` : href;
-}
-
 export default function GrafoEcosistema({
   onStats,
   onNodes,
+  onSearchNeighbors,
+  searchFocus = null,
   onViewIds,
   spotlight = null,
   travel = null,
@@ -198,6 +192,9 @@ export default function GrafoEcosistema({
   onStats?: (s: NonNullable<GData['stats']>) => void;
   /** entrega el catálogo lite de nodos (para buscadores externos) */
   onNodes?: (ns: NodoLite[]) => void;
+  onSearchNeighbors?: (ns: VecinosBusqueda) => void;
+  /** Local search only: emphasize matching connections without moving the camera. */
+  searchFocus?: string[] | null;
   /** ids presentes en el mapa tras filtros (pasar una función estable, p.ej. un setState) */
   onViewIds?: (ids: Set<string>) => void;
   /** ids a iluminar/enfocar (resultado de una búsqueda externa) */
@@ -300,14 +297,28 @@ export default function GrafoEcosistema({
             d.nodes.map((n) => ({
               id: String(n.id), label: n.label, type: n.type,
               estado: n.estado, nuevo: n.nuevo, desc: n.desc, communityLabel: n.communityLabel, anio: n.anio,
+              href: n.href, status: n.status, fecha: n.fecha, fuente: n.fuente, fuenteUrl: n.fuenteUrl, fuenteTitulo: n.fuenteTitulo,
             })),
           );
+        }
+        if (onSearchNeighbors) {
+          const vecinos = new Map<string, Set<string>>();
+          for (const l of d.links) {
+            if (l.kind !== 'rel') continue;
+            const a = lid(l.source);
+            const b = lid(l.target);
+            if (!vecinos.has(a)) vecinos.set(a, new Set());
+            if (!vecinos.has(b)) vecinos.set(b, new Set());
+            vecinos.get(a)!.add(b);
+            vecinos.get(b)!.add(a);
+          }
+          onSearchNeighbors(vecinos);
         }
       })
       .catch(() => { if (mounted) setLoadError(true); })
       .finally(() => clearTimeout(timeout));
     return () => { mounted = false; controller.abort(); clearTimeout(timeout); };
-  }, [loadAttempt, onStats, onNodes]);
+  }, [loadAttempt, onStats, onNodes, onSearchNeighbors]);
 
   useEffect(() => {
     if (!boxRef.current) return;
@@ -543,13 +554,20 @@ export default function GrafoEcosistema({
     return vis(hover) ?? vis(selected);
   }, [hover, selected, anio, anioActual]);
   const spotlightSet = useMemo(() => new Set(spotlight ?? []), [spotlight]);
+  const searchRoots = useMemo(() => new Set(searchFocus ?? []), [searchFocus]);
+  const searchLit = useMemo(() => {
+    const ids = new Set(searchRoots);
+    for (const id of searchRoots) for (const vecino of neigh.get(id) ?? []) ids.add(vecino);
+    return ids;
+  }, [searchRoots, neigh]);
   const isLit = useCallback(
     (id: string) => {
+      if (searchLit.size) return searchLit.has(id);
       if (active) return active.id === id || (neigh.get(String(active.id))?.has(id) ?? false);
       if (spotlightSet.size) return spotlightSet.has(id);   // resultados de búsqueda iluminados
       return true;
     },
-    [active, neigh, spotlightSet]
+    [active, neigh, spotlightSet, searchLit]
   );
 
   // reaccionar a órdenes externas: enfocar el conjunto / viajar a un nodo
@@ -558,6 +576,10 @@ export default function GrafoEcosistema({
     const t = setTimeout(() => fgRef.current?.zoomToFit(700, 90, (n: GNodeData) => spotlightSet.has(n.id)), 80);
     return () => clearTimeout(t);
   }, [spotlightSet]);
+  const isSearchLink = useCallback(
+    (l: GLink) => searchRoots.has(lid(l.source)) || searchRoots.has(lid(l.target)),
+    [searchRoots],
+  );
   const touchesHover = useCallback(
     (l: GLink) => active && (lid(l.source) === active.id || lid(l.target) === active.id),
     [active]
@@ -706,9 +728,9 @@ export default function GrafoEcosistema({
       // los medianos aparecen al acercarse, los items sólo de cerca o al hover
       const isHub = !ITEM_TYPES.has(node.type);
       const big = isHub && (node.val ?? 0) >= 7;
-      const showLabel = big || (isHub && scale > 1.1) || scale > 2.1 || (hover && lit);
+      const showLabel = big || (isHub && scale > 1.1) || scale > 2.1 || (hover && lit) || searchRoots.has(node.id);
       if (chrome) {
-        const focused = hover?.id === node.id || selected?.id === node.id;
+        const focused = hover?.id === node.id || selected?.id === node.id || searchRoots.has(node.id);
         const normal = (big && (node.val ?? 0) >= 10) || (isHub && scale >= 1.35) || scale >= 2.75;
         if ((focused || normal) && lit) {
           pendingLabels.current.push({ node, r, priority: (focused ? 1000 : 0) + (isHub ? 100 : 0) + (node.val ?? 0) });
@@ -727,7 +749,7 @@ export default function GrafoEcosistema({
       }
       ctx.restore();
     },
-    [hover, isLit, selected, enPasado, reducedMotion, chrome]
+    [hover, isLit, selected, enPasado, reducedMotion, chrome, searchRoots]
   );
 
   const beforeFrame = useCallback((ctx: CanvasRenderingContext2D, scale: number) => {
@@ -775,7 +797,7 @@ export default function GrafoEcosistema({
 
   return (
     // en modo ambiente (hero de la home) el canvas deja pasar el scroll táctil vertical
-    <div ref={boxRef} className={`relative w-full h-full ${chrome && coarse && !touchExplore ? '[&_canvas]:touch-pan-y!' : ''}`} style={{ touchAction: allowCanvasGestures ? 'none' : 'pan-y' }}>
+    <div data-search-focus={searchFocus?.length || undefined} ref={boxRef} className={`relative w-full h-full ${chrome && coarse && !touchExplore ? '[&_canvas]:touch-pan-y!' : ''}`} style={{ touchAction: allowCanvasGestures ? 'none' : 'pan-y' }}>
       {view && view.nodes.length === 0 && chrome ? (
         <p role="status" className="absolute inset-x-3 bottom-24 text-center text-sm text-slate-200">{locale === 'es' ? 'No hay nodos con estos filtros.' : 'No nodes match these filters.'}</p>
       ) : view ? (
@@ -799,13 +821,14 @@ export default function GrafoEcosistema({
           }}
           linkCurvature={(l: GLink) => (l.cross ? 0.18 : l.kind === 'mesh' ? 0.16 : 0.06)}
           linkColor={(l: GLink) => {
+            if (searchRoots.size) return isSearchLink(l) ? 'rgba(94,208,239,0.52)' : 'rgba(148,163,184,0.035)';
             const dim = hover && !(isLit(lid(l.source)) && isLit(lid(l.target)));
             if (dim) return 'rgba(148,163,184,0.03)';
             if (l.cross) return 'rgba(94,208,239,0.16)';
             return l.kind === 'mesh' ? 'rgba(94,208,239,0.16)' : 'rgba(148,163,184,0.16)';
           }}
-          linkWidth={(l: GLink) => (touchesHover(l) ? 1.8 : l.cross ? 0.55 : l.kind === 'mesh' ? Math.min(0.55 + (l.w ?? 2) * 0.1, 1.35) : 0.5)}
-          linkDirectionalParticles={(l: GLink) => (touchesHover(l) ? 2 : 0)}
+          linkWidth={(l: GLink) => (isSearchLink(l) || touchesHover(l) ? 1.8 : l.cross ? 0.55 : l.kind === 'mesh' ? Math.min(0.55 + (l.w ?? 2) * 0.1, 1.35) : 0.5)}
+          linkDirectionalParticles={(l: GLink) => (!searchRoots.size && touchesHover(l) ? 2 : 0)}
           linkDirectionalParticleWidth={1.8}
           linkDirectionalParticleSpeed={0.007}
           linkDirectionalParticleColor={() => '#5ed0ef'}
@@ -961,7 +984,7 @@ export default function GrafoEcosistema({
             )}
             {selected.href && (
               <a
-                href={localizarHref(selected.href, locale)}
+                href={hrefFichaGrafo(selected.href, locale)}
                 className="rounded-lg bg-cyan-600/90 px-3 py-1.5 text-center text-xs font-medium text-white hover:bg-cyan-500"
               >
                 {t.abrirFicha}
