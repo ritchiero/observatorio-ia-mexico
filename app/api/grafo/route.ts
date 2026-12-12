@@ -4,6 +4,8 @@ import { asignarComunidades } from '@/lib/grafo-comunidades';
 import { anioAparicionItem, anioHub, anioMesh } from '@/lib/grafo-tiempo';
 import { enteDeLabel, type Ente } from '@/lib/entes';
 import { bucketDe } from '@/lib/estados';
+import { fechasCasoGrafo } from '@/lib/grafo-presentacion';
+import { metadatosFechaEditorial } from '@/data/casos-ia-editoriales';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -29,6 +31,7 @@ type Node = {
   communityLabel?: string;
   desc?: string;        // memoria del nodo: qué es / qué pasa con el tema
   fecha?: string;       // último movimiento conocido (ISO)
+  fechaRegistro?: string; // incorporación al catálogo
   anio?: number | null; // año de APARICIÓN en el atlas (modo Historia)
   ente?: Ente;          // rama/sector al que pertenece (para agrupar en 5 súper-regiones)
 };
@@ -39,7 +42,7 @@ const DIAS_NUEVO = 90;
 const bucket = bucketDe;
 function esNuevo(fecha: unknown): boolean {
   const t = fecha ? new Date(String(fecha)).getTime() : NaN;
-  return Number.isFinite(t) && Date.now() - t < DIAS_NUEVO * 24 * 3600 * 1000;
+  return Number.isFinite(t) && t <= Date.now() && Date.now() - t < DIAS_NUEVO * 24 * 3600 * 1000;
 }
 type Link = { source: string; target: string; kind?: 'rel' | 'mesh'; w?: number; prim?: boolean; cross?: boolean; anio?: number | null };
 
@@ -94,6 +97,7 @@ export async function GET() {
       fetch(`${base}/api/iniciativas`, { next: { revalidate: 300 } }),
       fetch(`${base}/api/casos-ia`, { next: { revalidate: 300 } }),
     ]);
+    if (![anR, inR, caR].every(r => r.ok)) throw new Error('No se pudo consultar un catálogo de origen');
     const pick = (json: unknown, ...keys: string[]): RawRecord[] => {
       if (Array.isArray(json)) return json.filter(isRecord);
       if (!isRecord(json)) return [];
@@ -170,7 +174,8 @@ export async function GET() {
     for (const c of casos) {
       const id = `j:${c.id}`;
       const st = norm(c.estado);
-      addItem({ id, label: norm(c.nombre ?? c.titulo), type: 'caso', val: 3, href: `/casos-ia/${c.id}`, status: st, estado: bucket(st), nuevo: esNuevo(c.fechaActualizacion ?? c.fechaCreacion), desc: norm(c.resumen ?? c.hechos).slice(0, 460), fecha: norm(c.fechaActualizacion ?? c.fechaCreacion) || undefined, anio: anioAparicionItem('caso', c), ente: 'judicial' });
+      const fechas = fechasCasoGrafo({ ...metadatosFechaEditorial(c.id), ...c });
+      addItem({ id, label: norm(c.nombre ?? c.titulo), type: 'caso', val: 3, href: `/casos-ia/${c.id}`, status: st, estado: bucket(st), nuevo: esNuevo(fechas.novedad), desc: norm(c.resumen ?? c.hechos).slice(0, 460), fecha: fechas.movimiento || undefined, fechaRegistro: fechas.registro || undefined, anio: anioAparicionItem('caso', c), ente: 'judicial' });
       const tema = norm(c.temaIA);
       if (tema) addConn(`t:${keyify(tema)}`, { id: `t:${keyify(tema)}`, label: tema.replace(/_/g, ' '), type: 'tema', val: 3 }, id, true);
       const mat = norm(c.materia);
@@ -196,18 +201,18 @@ export async function GET() {
       const labId = 'lab:rompehielos-indautor';
       addItem({
         id: labId,
-        label: 'Rompehielos INDAUTOR — obras generadas con IA (Legal-IA-Lab)',
+        label: 'Rompehielos INDAUTOR · expediente del laboratorio (no es un caso adicional)',
         type: 'caso',
         val: 3,
         href: 'https://aldoricardo.com/Legal-IA-Lab/Rompehielos-Indautor-Obras-generadas-con-IA',
         status: 'en_proceso',
         estado: 'tramite',
         nuevo: esNuevo('2026-05-29'),
-        fecha: '2026-05-29',
+        fecha: '2026-10-26',
         anio: 2025,
         ente: 'judicial',
         desc:
-          'Experimento del laboratorio del Observatorio: se solicitó a INDAUTOR el registro de dos obras visuales generadas con IA (GPT-4o, 1 prompt; Midjourney, 5 prompts) declarando el uso de IA, para forzar un pronunciamiento sobre la autoría humana asistida. INDAUTOR desechó ambos registros (jun-2025) y el TFJA (Sala de Propiedad Intelectual, exp. 1637/25-EPI-01-10) ratificó las negativas en mayo de 2026: “es la IA quien materializa la idea”. Próximo paso: amparo.',
+          'Experimento del laboratorio del Observatorio: se solicitó a INDAUTOR el registro de dos obras visuales generadas con IA (GPT-4o, 1 prompt; Midjourney, 5 prompts) declarando el uso de IA, para forzar un pronunciamiento sobre la autoría humana asistida. INDAUTOR desechó ambos registros (jun-2025) y el TFJA (Sala de Propiedad Intelectual, exp. 1637/25-EPI-01-10) ratificó las negativas en mayo de 2026: “es la IA quien materializa la idea”. El expediente documenta dos amparos admitidos: 558/2026 (Midjourney) y 566/2026 (GPT-4o). No es un tercer caso judicial.',
       });
       addConn('t:derechos-autor', { id: 't:derechos-autor', label: 'derechos autor', type: 'tema', val: 3 }, labId, true);
       addConn('t:propiedad-intelectual', { id: 't:propiedad-intelectual', label: 'propiedad intelectual', type: 'tema', val: 3 }, labId);

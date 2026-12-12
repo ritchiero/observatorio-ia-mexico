@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import GrafoEcosistema, { EstadoFilter, NodoLite, PoderFilter } from '@/components/GrafoEcosistema';
 import { PLAYBACK_INICIO, visibleEnAnio } from '@/lib/grafo-tiempo';
+import { contarRegistrosVisibles } from '@/lib/grafo-presentacion';
 
 // Twin en inglés de app/grafo/page.tsx — misma lógica, mismos datos, strings en inglés.
 // El buscador manda lang:'en' a /api/grafo/buscar para respuesta y fast-path en inglés.
@@ -29,9 +30,9 @@ const PODER_COLOR: Record<string, string> = {
   actor: '#94a3b8', camara: '#7ea2ff', tema: '#34d399', persona: '#fbbf24',
 };
 const PODER_META: { key: keyof PoderFilter; label: string; color: string }[] = [
-  { key: 'anuncio', label: 'Executive', color: '#22d3ee' },
-  { key: 'iniciativa', label: 'Legislative', color: '#7ea2ff' },
-  { key: 'caso', label: 'Judicial', color: '#c084fc' },
+  { key: 'anuncio', label: 'Announcements', color: '#22d3ee' },
+  { key: 'iniciativa', label: 'Bills', color: '#7ea2ff' },
+  { key: 'caso', label: 'Cases', color: '#c084fc' },
 ];
 const ESTADOS: { key: EstadoFilter; label: string }[] = [
   { key: 'todos', label: 'All' },
@@ -57,6 +58,9 @@ export default function GrafoPageEn() {
   const [spotlight, setSpotlight] = useState<string[] | null>(null);
   const [travel, setTravel] = useState<{ id: string; t: number } | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const [resultsOpen, setResultsOpen] = useState(false);
+  const requestRef = useRef<AbortController | null>(null);
+  useEffect(() => () => requestRef.current?.abort(), []);
 
   const [historia, setHistoria] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -73,6 +77,7 @@ export default function GrafoPageEn() {
   const periodoGuardado = useRef<{ desde: number; hasta: number } | null>(null);
   const periodoRef = useRef<HTMLDivElement>(null);
   const [viewIds, setViewIds] = useState<Set<string> | null>(null);
+  const visible = useMemo(() => contarRegistrosVisibles(nodos, viewIds), [nodos, viewIds]);
   useEffect(() => {
     if (!periodoOpen) return;
     const onDown = (e: PointerEvent) => {
@@ -170,21 +175,27 @@ export default function GrafoPageEn() {
 
   const irA = (id: string) => {
     setQuery('');
+    setResultsOpen(false);
     setTravel({ id, t: Date.now() });
   };
 
   const preguntar = async () => {
     const q = query.trim();
-    if (corte !== null) return;
+    if (corte !== null || periodo) return;
     if (q.length < 3 || aiBusy) return;
+    const request = new AbortController();
+    requestRef.current?.abort();
+    requestRef.current = request;
+    setResultsOpen(false);
     setAiBusy(true);
     try {
       const r = await fetch('/api/grafo/buscar', {
-        method: 'POST',
+        method: 'POST', signal: request.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ q, lang: 'en' }),
       });
       const d = await r.json();
+      if (request.signal.aborted) return;
       if (!r.ok) {
         setAi({ respuesta: d?.error ?? 'The search is unavailable right now.', nodos: [] });
         setSpotlight(null);
@@ -193,13 +204,14 @@ export default function GrafoPageEn() {
         setSpotlight((d.nodos ?? []).map((n: { id: string }) => n.id));
       }
     } catch {
+      if (request.signal.aborted) return;
       setAi({ respuesta: 'Could not reach the search.', nodos: [] });
     } finally {
-      setAiBusy(false);
+      if (requestRef.current === request) { requestRef.current = null; setAiBusy(false); }
     }
   };
 
-  const limpiarAi = () => { setAi(null); setSpotlight(null); };
+  const limpiarAi = () => { requestRef.current?.abort(); requestRef.current = null; setAiBusy(false); setAi(null); setSpotlight(null); };
 
   useEffect(() => {
     if (corte !== null || periodo) limpiarAi();
@@ -210,7 +222,7 @@ export default function GrafoPageEn() {
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement)?.tagName === 'INPUT';
       if (e.key === '/' && !typing) { e.preventDefault(); searchRef.current?.focus(); }
-      else if (e.key === 'Escape') { limpiarAi(); setQuery(''); setPeriodoOpen(false); searchRef.current?.blur(); }
+      else if (e.key === 'Escape') { limpiarAi(); setQuery(''); setResultsOpen(false); setPeriodoOpen(false); searchRef.current?.blur(); }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -248,7 +260,7 @@ export default function GrafoPageEn() {
           Citizen watchdog on AI in the Mexican state · real data
         </p>
         <p className="hidden sm:block text-slate-300/90 text-xs sm:text-sm mt-1.5 max-w-2xl">
-          Every dot is a real record from the state. Hover to light up its neighborhood; click to read the note.
+          Each dot represents a record, topic, person or organization. Hover for connections; click to open its note.
         </p>
 
         <div className="mt-4 max-w-2xl pointer-events-auto relative">
@@ -258,8 +270,11 @@ export default function GrafoPageEn() {
               ref={searchRef}
               data-testid="grafo-buscar"
               value={query}
-              onChange={(e) => { setQuery(e.target.value); if (ai) limpiarAi(); }}
-              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); preguntar(); } }}
+              aria-label="Search the map"
+              aria-controls="graph-search-results"
+              onFocus={() => setResultsOpen(true)}
+              onChange={(e) => { setQuery(e.target.value); setResultsOpen(true); if (ai || aiBusy) limpiarAi(); }}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (periodo || corte !== null) { if (results[0]) irA(results[0].id); } else preguntar(); } }}
               placeholder="Ask the map: what's going on with deepfakes? what's live today?…"
               className="w-full bg-transparent py-2.5 text-sm text-slate-100 placeholder:text-slate-400 focus:outline-none"
             />
@@ -268,70 +283,24 @@ export default function GrafoPageEn() {
                 🕰 {anio}
               </span>
             )}
-            {corte === null && (
+            {corte === null && !periodo && (
             <button
               onClick={preguntar}
               data-testid="grafo-preguntar"
               className="shrink-0 rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition-transform hover:scale-105 disabled:opacity-50"
-              disabled={aiBusy}
+              disabled={aiBusy || query.trim().length < 3}
             >
               {aiBusy ? '…' : 'Ask'}
             </button>
             )}
           </div>
 
-          {results.length > 0 && !ai && !aiBusy && (
-            <div className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-slate-700/70 bg-slate-900/95 backdrop-blur">
-              {results.map((n) => (
-                <button
-                  key={n.id}
-                  onClick={() => irA(n.id)}
-                  className="flex w-full items-center gap-2 px-3.5 py-1.5 text-left text-xs text-slate-200 hover:bg-slate-800/80"
-                >
-                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: PODER_COLOR[n.type] ?? '#94a3b8' }} />
-                  <span className="truncate">{n.label}</span>
-                  <span className="ml-auto shrink-0 font-mono text-[11px] uppercase text-slate-500">{n.type}</span>
-                </button>
-              ))}
-            </div>
-          )}
 
-          {(aiBusy || ai) && (
-            <div className="absolute inset-x-0 top-full z-50 mt-1 rounded-xl border border-cyan-800/50 bg-slate-900/95 p-3 backdrop-blur">
-              {aiBusy ? (
-                <div className="flex items-center gap-2 text-xs text-cyan-200/80">
-                  <span className="h-3 w-3 animate-spin rounded-full border border-cyan-400 border-t-transparent" />
-                  The Observatory is reading the map…
-                </div>
-              ) : ai && (
-                <>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="font-mono text-[11px] uppercase tracking-widest text-cyan-400">✨ Answer from the map</div>
-                    <button onClick={limpiarAi} aria-label="Close" className="rounded px-1 text-slate-400 hover:text-slate-100">✕</button>
-                  </div>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-200">{ai.respuesta}</p>
-                  {ai.nodos.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {ai.nodos.map((n) => (
-                        <button
-                          key={n.id}
-                          onClick={() => irA(n.id)}
-                          className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-slate-700/70 bg-slate-800/60 px-2 py-0.5 text-[11px] text-slate-200 hover:border-cyan-500/50"
-                        >
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: PODER_COLOR[n.type] ?? '#94a3b8' }} />
-                          <span className="truncate">{n.label.slice(0, 40)}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          )}
         </div>
 
         <button
           data-testid="filtros-toggle"
+          aria-expanded={filtrosOpen}
           onClick={() => setFiltrosOpen((o) => !o)}
           className={`sm:hidden mt-2.5 pointer-events-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] backdrop-blur ${
             historia || periodo || estado !== 'todos' || !poderes.anuncio || !poderes.iniciativa || !poderes.caso
@@ -345,6 +314,9 @@ export default function GrafoPageEn() {
           {estado !== 'todos' ? ` · ${ESTADOS.find((e) => e.key === estado)?.label ?? estado}` : ''}
           <span className="text-slate-400">{filtrosOpen ? '▴' : '▾'}</span>
         </button>
+        <Link href="/en/grafo/tabla" className="pointer-events-auto ml-2 inline-flex min-h-9 items-center rounded-full border border-slate-600 bg-slate-900/95 px-3 text-xs text-cyan-200 underline sm:hidden">
+          Table
+        </Link>
 
         <div className={`${filtrosOpen ? 'flex' : 'hidden'} sm:flex flex-wrap items-center gap-2 mt-2 sm:mt-3 pointer-events-auto`}>
           {PODER_META.map((p) => {
@@ -358,6 +330,7 @@ export default function GrafoPageEn() {
                 key={p.key}
                 data-testid={`f-${p.key}`}
                 onClick={() => togglePoder(p.key)}
+                aria-pressed={on}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs backdrop-blur transition-all ${
                   on
                     ? 'border-slate-500/80 bg-slate-800/80 text-slate-100'
@@ -366,11 +339,12 @@ export default function GrafoPageEn() {
               >
                 <span className="h-2 w-2 rounded-full" style={{ background: on ? p.color : '#475569' }} />
                 {p.label}
-                {count !== null && <span className="text-slate-400 tabular-nums">{count}</span>}
+                {count !== null && viewIds && <span className="text-slate-300 tabular-nums" data-testid={`map-count-${p.key}`}>{visible[p.key]}/{count}</span>}
               </button>
             );
           })}
 
+          {stats && viewIds && <span className="text-[11px] text-slate-300" data-testid="map-count-explainer">On map / in catalog for this date range. Some announcements have no links.</span>}
           <span className="mx-1 h-4 w-px bg-slate-700/70 hidden sm:block" />
           <Link
             href="/en/mapa-vivo"
@@ -390,6 +364,7 @@ export default function GrafoPageEn() {
               <button
                 key={e.key}
                 data-testid={`f-estado-${e.key}`}
+                aria-pressed={estado === e.key}
                 disabled={historia}
                 title={historia ? 'In History mode only the current status exists' : undefined}
                 onClick={() => setEstado(e.key)}
@@ -507,6 +482,58 @@ export default function GrafoPageEn() {
             <span style={{ width: 5, height: 5, borderRadius: 999, background: T.void }} />
           </Link>
         </div>
+        <div id="graph-search-results" className="mt-2 max-w-2xl pointer-events-none [&>*]:pointer-events-auto">
+          {resultsOpen && results.length > 0 && !ai && !aiBusy && (
+            <div className="max-h-[28dvh] overflow-auto overscroll-contain rounded-xl border border-slate-700 bg-slate-900/95 backdrop-blur">
+              <button type="button" className="flex min-h-8 w-full items-center justify-end px-3 text-xs text-slate-300 hover:text-white" onClick={() => setResultsOpen(false)}>Close matches</button>
+              {results.map((n) => (
+                <button
+                  key={n.id}
+                  onClick={() => irA(n.id)}
+                  className="flex w-full items-center gap-2 px-3.5 py-1.5 text-left text-xs text-slate-200 hover:bg-slate-800/80"
+                >
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: PODER_COLOR[n.type] ?? '#94a3b8' }} />
+                  <span className="truncate">{n.label}</span>
+                  <span className="ml-auto shrink-0 font-mono text-[11px] uppercase text-slate-500">{n.type}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {(aiBusy || ai) && (
+            <div className="max-h-[29dvh] overflow-auto overscroll-contain rounded-xl border border-cyan-800/50 bg-slate-900/95 p-3 backdrop-blur">
+              {aiBusy ? (
+                <div role="status" className="flex items-center gap-2 text-xs text-cyan-200">
+                  <span className="h-3 w-3 animate-spin rounded-full border border-cyan-400 border-t-transparent" />
+                  Looking up records…
+                  <button type="button" className="ml-auto rounded px-2 py-1 underline" onClick={limpiarAi}>Cancel</button>
+                </div>
+              ) : ai && (
+                <>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="font-mono text-[11px] uppercase tracking-widest text-cyan-400">✨ Answer from the map</div>
+                    <button onClick={limpiarAi} aria-label="Close" className="rounded px-1 text-slate-400 hover:text-slate-100">✕</button>
+                  </div>
+                  <p role="status" className="mt-1 text-xs leading-relaxed text-slate-200">{ai.respuesta}</p>
+                  {ai.nodos.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {ai.nodos.filter(n => !viewIds || viewIds.has(n.id)).map((n) => (
+                        <button
+                          key={n.id}
+                          onClick={() => irA(n.id)}
+                          className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-slate-700/70 bg-slate-800/60 px-2 py-0.5 text-[11px] text-slate-200 hover:border-cyan-500/50"
+                        >
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: PODER_COLOR[n.type] ?? '#94a3b8' }} />
+                          <span className="truncate">{n.label.slice(0, 40)}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {historia && (
@@ -529,6 +556,7 @@ export default function GrafoPageEn() {
             <input
               type="range"
               data-testid="historia-slider"
+              aria-label="Historical cutoff year"
               min={PLAYBACK_INICIO}
               max={ANIO_ACTUAL}
               value={anio}
@@ -559,7 +587,7 @@ export default function GrafoPageEn() {
 
       <div className="pointer-events-none absolute right-4 bottom-4 rounded-lg border border-slate-700/60 bg-slate-900/80 px-3 py-2 backdrop-blur hidden sm:block">
         <div className="text-[11px] font-mono uppercase tracking-widest text-slate-400 mb-1.5">Legend</div>
-        <Leg color="#22d3ee" t="Announcement (Executive)" />
+        <Leg color="#22d3ee" t="Announcement from any sector" />
         <Leg color="#7ea2ff" t="Bill / chamber (Legislative)" />
         <Leg color="#c084fc" t="Precedent (Judicial)" />
         <Leg color="#34d399" t="Topic — bridge between branches" />
@@ -570,7 +598,7 @@ export default function GrafoPageEn() {
         <div className="mt-1 text-[11px] text-slate-500">Color = origin / type · ring = new · dim = inactive · click = note</div>
         <div className="mt-1 text-[11px]">
           <Link href="/en/grafo/tabla" className="pointer-events-auto text-cyan-400/80 hover:text-cyan-300 underline">
-            Accessible view: the same data as a table →
+            View full catalog as a table →
           </Link>
         </div>
       </div>

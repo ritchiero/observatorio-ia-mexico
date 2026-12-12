@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { bucketDe } from '@/lib/estados';
+import { fechasCasoGrafo } from '@/lib/grafo-presentacion';
 import { buscarPorTerminos, respuestaRespaldo } from '@/lib/grafo-busqueda-fallback';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +15,8 @@ export const maxDuration = 60;
 const MODEL = process.env.GRAFO_MODEL || 'x-ai/grok-4.5';
 // Tope para el modelo. La función tiene 60 s; sin este tope, una respuesta lenta
 // de OpenRouter colgaba al usuario hasta el maxDuration (auditoría 1-sep-2026: 25 s+).
-const TIMEOUT_MODELO_MS = Number(process.env.GRAFO_TIMEOUT_MS || 20_000);
+const configuredTimeout = Number(process.env.GRAFO_TIMEOUT_MS);
+const TIMEOUT_MODELO_MS = configuredTimeout > 0 ? Math.min(configuredTimeout, 12_000) : 12_000;
 const MAX_NODOS = 8;
 
 type GNode = {
@@ -66,7 +68,7 @@ async function catalogoAutoritativo(base: string): Promise<ItemAut[]> {
       gid: `i:${s(i.id)}`, tipo: 'iniciativa', label: s(i.titulo), status: s(i.status ?? i.estatus), fecha: s(i.fecha),
     })),
     ...arr(cR, 'casos', 'data').map((c): ItemAut => ({
-      gid: `j:${s(c.id)}`, tipo: 'caso', label: s(c.nombre ?? c.titulo), status: s(c.estado), fecha: s(c.fechaActualizacion ?? c.fechaCreacion),
+      gid: `j:${s(c.id)}`, tipo: 'caso', label: s(c.nombre ?? c.titulo), status: s(c.estado), fecha: fechasCasoGrafo(c).movimiento,
     })),
   ];
 }
@@ -108,9 +110,10 @@ async function fastPathEstados(
     }
     const lista = hits.slice(0, MAX_NODOS).map((it) => `«${it.label.slice(0, 65)}»`).join(' · ');
     const extraCount = hits.length > MAX_NODOS ? ` …and ${hits.length - MAX_NODOS} more.` : '';
-    const enMapa = hits.filter((it) => byId.has(it.gid)).slice(0, MAX_NODOS).map((it) => byId.get(it.gid)!);
-    const notaMapa = enMapa.length < Math.min(hits.length, MAX_NODOS)
-      ? ` (${enMapa.length} of ${hits.length} are drawn on the map; the rest don't have enough connections to appear as a node).`
+    const mapped = hits.filter((it) => byId.has(it.gid));
+    const enMapa = mapped.slice(0, MAX_NODOS).map((it) => byId.get(it.gid)!);
+    const notaMapa = mapped.length < hits.length
+      ? ` The map draws ${mapped.length} of ${hits.length}; the table includes all of them.`
       : '';
     return {
       respuesta: `There are ${hits.length} ${query.labelEn} ${alcanceEn} — direct count from the database. ${lista}${extraCount}${notaMapa}`,
@@ -125,9 +128,10 @@ async function fastPathEstados(
   const lista = hits.slice(0, MAX_NODOS).map((it) => `«${it.label.slice(0, 65)}»`).join(' · ');
   const extraCount = hits.length > MAX_NODOS ? ` …y ${hits.length - MAX_NODOS} más.` : '';
   // para iluminar: sólo los que existen como nodo en el mapa (el conteo NO depende de esto)
-  const enMapa = hits.filter((it) => byId.has(it.gid)).slice(0, MAX_NODOS).map((it) => byId.get(it.gid)!);
-  const notaMapa = enMapa.length < Math.min(hits.length, MAX_NODOS)
-    ? ` (${enMapa.length} de ${hits.length} se pintan en el mapa; el resto no tiene conexiones suficientes para aparecer como nodo).`
+  const mapped = hits.filter((it) => byId.has(it.gid));
+  const enMapa = mapped.slice(0, MAX_NODOS).map((it) => byId.get(it.gid)!);
+  const notaMapa = mapped.length < hits.length
+    ? ` El mapa dibuja ${mapped.length} de ${hits.length}; la tabla incluye todos.`
     : '';
   return {
     // sin truncar: la lista de títulos ya está acotada (MAX_NODOS × 65 chars)
@@ -165,7 +169,7 @@ export async function POST(request: NextRequest) {
     const key = process.env.OPENROUTER_API_KEY;
     if (!key) {
       return NextResponse.json(
-        { error: lang === 'en' ? 'AI search is not configured (missing OPENROUTER_API_KEY)' : 'Buscador IA no configurado (falta OPENROUTER_API_KEY en el entorno)' },
+        { error: lang === 'en' ? 'AI search is unavailable. You can still search the map by keyword.' : 'La búsqueda por IA no está disponible. Puedes buscar en el mapa por palabras clave.' },
         { status: 503 },
       );
     }
@@ -180,7 +184,7 @@ export async function POST(request: NextRequest) {
       .map((n) =>
         [
           n.id,
-          n.type,
+          n.id.startsWith('lab:') ? 'laboratorio (no expediente judicial)' : n.type,
           n.estado ?? '',
           (n as { fecha?: string }).fecha?.slice(0, 10) ?? '',
           n.label.slice(0, 72),
@@ -198,7 +202,7 @@ Rules:
 2. Order "nodos" the same way: active/in-progress first (most recent first), relevant inactive ones last.
 3. Maximum ${MAX_NODOS} nodes; use only ids that exist in the catalog.
 4. If nothing is relevant, return nodos:[] and say so honestly.
-5. Never invent facts not in the catalog; cite dates when available.
+5. Never invent facts not in the catalog; cite dates when available. A lab: node is a party dossier, not a distinct court case. A resolved case is not necessarily binding precedent.
 6. Official names of laws, courts, and agencies stay in Spanish, with a brief English gloss in parentheses the first time. Mexican legal/procedural terms (amparo, tesis, jurisprudencia, SCJN...) stay in Spanish with a brief gloss too. Everything else: clear, natural English.`
       : `Eres el buscador del Observatorio IA México: un mapa (grafo) de cómo el Estado mexicano usa la inteligencia artificial. Recibes el catálogo completo de nodos (formato: id|tipo|estado|fecha_ultimo_movimiento|título|memoria) y una consulta del usuario en lenguaje natural.
 Responde ÚNICAMENTE con JSON válido, sin markdown ni texto extra, con esta forma exacta:
@@ -208,7 +212,7 @@ Reglas:
 2. Ordena "nodos" igual: primero vigentes/en trámite (lo más reciente primero), al final los inactivos relevantes.
 3. Máximo ${MAX_NODOS} nodos; usa exclusivamente ids que existan en el catálogo.
 4. Si nada es relevante devuelve nodos:[] y dilo con honestidad.
-5. Nunca inventes hechos que no estén en el catálogo; cita fechas cuando existan.`;
+5. Nunca inventes hechos que no estén en el catálogo; cita fechas cuando existan. Un nodo lab: es el expediente de una parte, no un caso judicial distinto. Un caso resuelto no necesariamente es un precedente vinculante.`;
 
     // Respaldo: si el modelo tarda o falla, se responde con coincidencia literal
     // sobre el catálogo y se dice explícitamente que es un respaldo.

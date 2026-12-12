@@ -1,3 +1,5 @@
+import { metadatosFechaEditorial } from '@/data/casos-ia-editoriales';
+import { fechasCasoGrafo } from '@/lib/grafo-presentacion';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { enteDeLabel } from '@/lib/entes';
@@ -22,7 +24,7 @@ export const metadata: Metadata = {
 
 const BASE = 'https://www.observatorio-ia-mexico.com';
 
-type Registro = { tipo: string; titulo: string; estado: string; fecha: string; href: string };
+type Registro = { tipo: string; titulo: string; estado: string; fecha: string; registro?: string; href: string };
 
 const s = (v: unknown) => String(v ?? '').trim();
 const f10 = (v: unknown) => s(v).slice(0, 10);
@@ -78,7 +80,7 @@ async function getRegistros(): Promise<Registro[]> {
         tipo: 'Case (Judicial)',
         titulo: casosT[id]?.nombre ?? s(c.nombre ?? c.titulo),
         estado: estadoEn(s(c.estado).replace(/_/g, ' ')),
-        fecha: f10(c.fechaCreacion), href: `/en/casos-ia/${id}`,
+        fecha: fechasCasoGrafo({ ...metadatosFechaEditorial(c.id), ...c }).referencia, registro: fechasCasoGrafo({ ...metadatosFechaEditorial(c.id), ...c }).registro, href: `/en/casos-ia/${id}`,
       };
     }),
     {
@@ -126,7 +128,8 @@ export default async function GrafoTablaPageEn() {
               <th scope="col" className="px-3 py-2 font-semibold">Type</th>
               <th scope="col" className="px-3 py-2 font-semibold">Record</th>
               <th scope="col" className="px-3 py-2 font-semibold">Status</th>
-              <th scope="col" className="px-3 py-2 font-semibold">Date</th>
+              <th scope="col" className="px-3 py-2 font-semibold">Reference date</th>
+              <th scope="col" className="px-3 py-2 font-semibold">Added to catalog</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
@@ -141,6 +144,9 @@ export default async function GrafoTablaPageEn() {
                 <td className="px-3 py-2 whitespace-nowrap capitalize text-gray-600">{r.estado || '—'}</td>
                 <td className="px-3 py-2 whitespace-nowrap font-mono text-xs text-gray-500">
                   {r.fecha ? <time dateTime={r.fecha}>{r.fecha}</time> : '—'}
+                </td>
+                <td className="px-3 py-2 whitespace-nowrap font-mono text-xs text-gray-500">
+                  {r.registro ? <time dateTime={r.registro}>{r.registro}</time> : '—'}
                 </td>
               </tr>
             ))}
