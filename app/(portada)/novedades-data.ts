@@ -79,7 +79,7 @@ export function selectEntries(activity: Actividad[], catalogs: Record<Entrada['c
     if (!source || !validDate(note.fecha)) return [];
     const identifiers = new Set([note.id, source, ...(note.equivalentes ?? [])]);
     if (officialEntries.some(entry => entry.clase === note.clase &&
-      [entry.registro.id, entry.fuente, entry.registro.urlGaceta, ...(entry.registro.fuentes ?? []).map(f => f?.url)]
+      [entry.registro.id, entry.fuente, entry.registro.urlGaceta, ...(Array.isArray(entry.registro.fuentes) ? entry.registro.fuentes.map(f => f?.url) : [])]
         .some(value => Boolean(value && identifiers.has(value))))) return [];
     return [{
       clase: note.clase, fecha: note.fecha, fuente: source, registro: { id: note.id, titulo: note.es.titulo },
