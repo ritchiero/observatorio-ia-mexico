@@ -1,4 +1,6 @@
 import type { MetadataRoute } from 'next';
+import { aliasCaso241, caso241 } from '@/data/casos-ia-editoriales';
+import { anuncioReclasificado, iniciativaDiciembre } from '@/data/indice-editorial-16-dic';
 
 const BASE = 'https://www.observatorio-ia-mexico.com';
 
@@ -34,12 +36,17 @@ async function fetchHemeroteca(): Promise<Array<{ slug: string; fecha?: string; 
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [anuncios, iniciativas, casos, hemeroteca] = await Promise.all([
+  const [datosAnuncios, datosIniciativas, datosCasos, hemeroteca] = await Promise.all([
     fetchIds('/api/anuncios', 'anuncios'),
     fetchIds('/api/iniciativas', 'data'),
     fetchIds('/api/casos-ia', 'casos'),
     fetchHemeroteca(),
   ]);
+
+  // Keep editorial canonical URLs discoverable during the catalog cache rollover.
+  const anuncios = datosAnuncios.filter(id => id !== anuncioReclasificado);
+  const iniciativas = [...new Set([...datosIniciativas, iniciativaDiciembre.id])];
+  const casos = [...new Set([...datosCasos.filter(id => !aliasCaso241.includes(id)), caso241])];
 
   const now = new Date();
   const fechaDe = (iso?: string) => {
