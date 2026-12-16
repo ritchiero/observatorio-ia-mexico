@@ -52,6 +52,12 @@ export default function ProcesoLegislativoPageEn() {
           </div>
         </div>
 
+        <aside className="mb-8 rounded-xl border border-blue-200 bg-blue-50 p-5">
+          <h2 className="font-serif-display text-xl text-slate-900">Senate Gazette · December 10, 2026</h2>
+          <p className="mt-2 text-sm text-slate-700">The December bill is distinct from the April working text summarized below. The legislative record says it was not taken up on December 10. A subsequent referral or approval has not been verified.</p>
+          <Link className="mt-3 inline-block text-sm font-semibold text-blue-800 underline" href="/en/legislacion/sil-senado-5233098">View the record and official documents</Link>
+        </aside>
+
         <section className="mb-12">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 bg-emerald-100 rounded-xl flex items-center justify-center">

@@ -1,4 +1,6 @@
 import type { NextConfig } from "next";
+import { aliasCaso241, caso241 } from "./data/casos-ia-editoriales";
+import { anuncioReclasificado, iniciativaDiciembre } from "./data/indice-editorial-16-dic";
 
 const contentSecurityPolicyReportOnly = [
   "default-src 'self'",
@@ -40,6 +42,14 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   turbopack: {
     root: process.cwd(),
+  },
+  async redirects() {
+    return ["", "/en"].flatMap(prefix => [
+      ...aliasCaso241.map(id => ({
+        source: `${prefix}/casos-ia/${id}`, destination: `${prefix}/casos-ia/${caso241}`, permanent: true,
+      })),
+      { source: `${prefix}/anuncio/${anuncioReclasificado}`, destination: `${prefix}/legislacion/${iniciativaDiciembre.id}`, permanent: true },
+    ]);
   },
   async headers() {
     return [

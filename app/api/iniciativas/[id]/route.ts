@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { sanitizePublicRecord } from '@/lib/public-record-sanitizer';
+import { indexarIniciativas, iniciativaDiciembre } from '@/data/indice-editorial-16-dic';
 
 // Asegura que se ejecute en runtime de Node (necesario para Admin SDK)
 export const runtime = 'nodejs';
@@ -17,9 +18,15 @@ export async function GET(
       );
     }
 
+    if (id === iniciativaDiciembre.id && !process.env.FIREBASE_ADMIN_PROJECT_ID) {
+      return NextResponse.json({ iniciativa: iniciativaDiciembre });
+    }
     const db = await getAdminDb();
     const doc = await db.collection('iniciativas').doc(id).get();
 
+    if (!doc.exists && id === iniciativaDiciembre.id) {
+      return NextResponse.json({ iniciativa: iniciativaDiciembre });
+    }
     if (!doc.exists) {
       return NextResponse.json(
         { error: 'Iniciativa no encontrada' },
@@ -48,7 +55,7 @@ export async function GET(
       })) || [],
     };
 
-    return NextResponse.json({ iniciativa }, { status: 200 });
+    return NextResponse.json({ iniciativa: indexarIniciativas([iniciativa]).find((i) => i.id === id) }, { status: 200 });
   } catch (error) {
     console.error('Error al obtener iniciativa:', error);
     return NextResponse.json(

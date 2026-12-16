@@ -52,6 +52,12 @@ export default function ProcesoLegislativoPage() {
           </div>
         </div>
 
+        <aside className="mb-8 rounded-xl border border-blue-200 bg-blue-50 p-5">
+          <h2 className="font-serif-display text-xl text-slate-900">Gaceta del Senado · 10 de diciembre de 2026</h2>
+          <p className="mt-2 text-sm text-slate-700">La iniciativa de diciembre es distinta del texto de trabajo de abril que se resume abajo. El SIL indica que no se abordó en la sesión del 10 de diciembre. No se ha verificado un turno posterior ni una aprobación.</p>
+          <Link className="mt-3 inline-block text-sm font-semibold text-blue-800 underline" href="/legislacion/sil-senado-5233098">Consultar ficha y documentos oficiales</Link>
+        </aside>
+
         <section className="mb-12">
           <div className="flex items-center gap-3 mb-6">
             <div className="w-10 h-10 bg-emerald-100 rounded-xl flex items-center justify-center">

@@ -92,6 +92,7 @@ export default function LegislacionClientEn({ iniciativas }: Props) {
 
   const getStatusBadge = (status: IniciativaStatus | string) => {
     const badges: Record<string, { text: string; color: string }> = {
+      'sin_turno_confirmado': { text: ESTATUS_INICIATIVA_EN.sin_turno_confirmado, color: 'bg-slate-100 text-slate-700 border-slate-200' },
       'en_comisiones': { text: ESTATUS_INICIATIVA_EN.en_comisiones, color: 'bg-blue-100 text-blue-700 border-blue-200' },
       'en comisiones': { text: ESTATUS_INICIATIVA_EN.en_comisiones, color: 'bg-blue-100 text-blue-700 border-blue-200' },
       'desechada_termino': { text: ESTATUS_INICIATIVA_EN.desechada_termino, color: 'bg-gray-100 text-gray-700 border-gray-200' },

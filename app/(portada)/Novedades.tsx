@@ -35,6 +35,7 @@ const copy = {
 const stages: Record<string, [string, string]> = {
   turnada: ['Turnada a comisión', 'Referred to committee'],
   en_comisiones: ['En comisiones', 'In committee'],
+  sin_turno_confirmado: ['Sin turno confirmado', 'Referral not confirmed'],
   presentada: ['Presentada', 'Introduced'],
   aprobada: ['Aprobada', 'Passed'],
   publicada: ['Publicada', 'Published'],

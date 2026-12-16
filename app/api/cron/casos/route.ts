@@ -1,3 +1,4 @@
+import { esTesisDelCaso241 } from '@/data/casos-ia-editoriales';
 import { NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { searchWithClaude } from '@/lib/claude';
@@ -169,7 +170,7 @@ export async function GET(request: Request) {
         const esDuplicado = nombresExistentes.some(n =>
           n.toLowerCase().trim() === nombreNormalizado
         );
-        if (esDuplicado) {
+        if (esDuplicado || esTesisDelCaso241(caso)) {
           console.log(`[CRON] Caso duplicado, saltando: ${caso.nombre}`);
           continue;
         }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { requireAdmin } from '@/lib/auth';
 import { Timestamp } from 'firebase-admin/firestore';
+import { indexarAnuncio } from '@/data/indice-editorial-16-dic';
 
 // Helper para convertir Timestamp a ISO string
 function convertTimestamp(value: unknown): string | null {
@@ -60,7 +61,7 @@ export async function GET(
       })) || [],
     };
 
-    return NextResponse.json({ anuncio });
+    return NextResponse.json({ anuncio: indexarAnuncio(anuncio) });
   } catch (error) {
     console.error('Error al obtener anuncio:', error);
     return NextResponse.json(

@@ -27,6 +27,7 @@ export const ESTATUS_INICIATIVA_EN: Record<string, string> = {
   archivada: 'Archived',
   desechada_termino: 'Discarded (term expired)',
   en_comisiones: 'In committee',
+  sin_turno_confirmado: 'Referral not confirmed',
   en_discusion: 'Under debate',
   en_elaboracion: 'Drafting',
   en_proceso: 'In progress',
