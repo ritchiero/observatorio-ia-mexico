@@ -481,6 +481,7 @@ export function estatusLegible(estatus?: string): string {
     archivada: 'Archivada',
     desechada_termino: 'Desechada por término',
     en_comisiones: 'En comisiones',
+    sin_turno_confirmado: 'Sin turno confirmado',
     en_discusion: 'En discusión',
     en_elaboracion: 'En elaboración',
     en_proceso: 'En proceso',

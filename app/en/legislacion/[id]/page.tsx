@@ -142,6 +142,7 @@ export default function IniciativaDetallePageEn() {
 
   const getStatusBadge = (status: IniciativaStatus | string) => {
     const badges: Record<string, { text: string; color: string }> = {
+      'sin_turno_confirmado': { text: ESTATUS_INICIATIVA_EN.sin_turno_confirmado, color: 'bg-slate-100 text-slate-700 border-slate-200' },
       'en_comisiones': { text: ESTATUS_INICIATIVA_EN.en_comisiones, color: 'bg-blue-100 text-blue-700 border-blue-200' },
       'en_comision': { text: ESTATUS_INICIATIVA_EN.en_comisiones, color: 'bg-blue-100 text-blue-700 border-blue-200' },
       'turnada': { text: ESTATUS_INICIATIVA_EN.turnada, color: 'bg-yellow-100 text-yellow-700 border-yellow-200' },

@@ -167,7 +167,16 @@ function clave(c: CasoIA) {
   // Numeric amparo dockets are not unique across courts.
   return /^\d+\/\d{4}$/.test(docket) ? `${normalizar(c.tribunalActual ?? '')}:${docket}` : docket;
 }
-export function agregarCasosEditoriales(casos: readonly CasoIA[]): CasoIA[] {
+export const aliasCaso241 = ['9CMj4ssZrIXiytMLjot5', 'wcFw0E0jCWBe5Fw2jDgt'] as readonly string[];
+export const caso241 = 'ad-241-2025-ia-accesibilidad';
+
+export function esTesisDelCaso241(c: Pick<CasoIA, 'nombre' | 'expedienteActual' | 'tribunalActual'>): boolean {
+  return clave(c as CasoIA) === clave(casosEditoriales[0]) ||
+    (/^tesis\b/i.test(c.nombre ?? '') && /\b203310[67]\b/.test(c.nombre ?? ''));
+}
+
+export function agregarCasosEditoriales(input: readonly CasoIA[]): CasoIA[] {
+  const casos = input.filter(c => !aliasCaso241.includes(c.id) && (c.id === caso241 || !esTesisDelCaso241(c)));
   const ids = new Set(casos.map(c => c.id));
   const expedientes = new Set(casos.map(clave));
   return [

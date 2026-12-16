@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { indexarIniciativas } from '@/data/indice-editorial-16-dic';
 import { getAdminDb } from '@/lib/firebase-admin';
 import {
   loadPublicReadFallback,
@@ -38,10 +39,8 @@ export async function GET() {
     );
     if (fallback.used) {
       console.info('[api/iniciativas] Usando datos públicos para la vista local');
-      return NextResponse.json({
-        ...fallback.data,
-        data: sanitizePublicRecords(fallback.data.data),
-      });
+      const data = indexarIniciativas(sanitizePublicRecords(fallback.data.data) as Record<string, unknown>[]);
+      return NextResponse.json({ ...fallback.data, count: data.length, data });
     }
 
     console.log('[API] Fetching iniciativas from Firestore...');
@@ -80,12 +79,12 @@ export async function GET() {
       return dateB - dateA;
     });
     
-    console.log('[API] Iniciativas fetched:', iniciativas.length);
+    const data = indexarIniciativas(iniciativas);
     
     return NextResponse.json({
       success: true,
-      count: iniciativas.length,
-      data: iniciativas
+      count: data.length,
+      data
     });
     
   } catch (error: unknown) {

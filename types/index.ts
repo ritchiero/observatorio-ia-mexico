@@ -340,7 +340,8 @@ export type ActividadTipoExtendido = ActividadTipo | 'nuevo_caso' | 'nuevo_crite
 // TIPOS PARA SECCIÓN LEGISLATIVA
 // ============================================
 
-export type IniciativaStatus = 
+export type IniciativaStatus =
+  | 'sin_turno_confirmado'
   | 'en_comisiones'           // Activas en legislatura actual
   | 'desechada_termino'       // Desechadas por término de legislatura
   | 'archivada'               // Archivadas explícitamente
