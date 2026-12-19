@@ -9,8 +9,12 @@ export const steps = [
 ] satisfies { id: Step; name: Copy; detail: Copy }[];
 
 type Evidence = { label: Copy; detail: Copy; url?: string };
+export const regionFlags = {
+  MX: '🇲🇽', JP: '🇯🇵', SG: '🇸🇬', UE: '🇪🇺', US: '🇺🇸', BR: '🇧🇷',
+} as const;
+
 export type Profile = {
-  id: string; group: 'mx' | 'ref'; code: string; region: Copy;
+  id: string; group: 'mx' | 'ref'; code: keyof typeof regionFlags; region: Copy;
   name: Copy; status: Copy; scope: Copy; timing: Copy;
   source: { label: string; url: string };
   measures: Partial<Record<Step, Evidence>>;

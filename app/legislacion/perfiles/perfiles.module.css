@@ -46,6 +46,7 @@
 .instrument { display:block; width:100%; text-align:left; padding:10px 13px; cursor:pointer; line-height:1.26; }
 .instrument:hover .instrumentTitle { color:#194b9d; text-decoration:underline; }
 .region,.status { display:block; color:#4b6081; font-size:.65rem; font-weight:500; }
+.flag { margin-inline-end:.38em; font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif; font-size:1em; }
 .instrumentTitle { display:block; margin:3px 0 4px; font-weight:600; font-size:clamp(.95rem,1.8vw,1.2rem); }
 .blank { color:#768398; }
 .dot { width:32px; height:32px; border-radius:50%; position:relative; cursor:pointer; vertical-align:middle; }

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { profiles, steps, type Copy, type Lang, type Step } from './perfiles-data';
+import { profiles, regionFlags, steps, type Profile, type Copy, type Lang, type Step } from './perfiles-data';
 import s from './perfiles.module.css';
 
 type Filter = 'all' | 'mx' | 'ref';
@@ -12,6 +12,10 @@ const filters: { id: Filter; label: Copy }[] = [
   { id: 'ref', label: ['Referencias','Benchmarks'] },
 ];
 const blank = '—';
+
+function RegionFlag({ code }: { code: Profile['code'] }) {
+  return <span className={s.flag} aria-hidden="true">{regionFlags[code]}</span>;
+}
 
 export default function PerfilRegulatorio({ lang }: { lang: Lang }) {
   const en = lang === 'en';
@@ -94,7 +98,7 @@ export default function PerfilRegulatorio({ lang }: { lang: Lang }) {
                   <tr key={p.id} data-current={p.id === active?.id}>
                     <th scope="row">
                       <button type="button" className={s.instrument} onClick={() => select(p.id, axis ?? steps.find(a => p.measures[a.id])?.id ?? null)}>
-                        <span className={s.region}>{t(p.region)}</span>
+                        <span className={s.region}><RegionFlag code={p.code} />{t(p.region)}</span>
                         <span className={s.instrumentTitle}>{t(p.name)}</span>
                         <span className={s.status}>{t(p.status)}</span>
                       </button>
@@ -116,7 +120,7 @@ export default function PerfilRegulatorio({ lang }: { lang: Lang }) {
             <p className={s.kicker} id="perfil-evidencia">{t(['FICHA DE LECTURA','EVIDENCE CARD'])}</p>
             {active ? <>
               <h2>{t(active.name)}</h2>
-              <p className={s.sub}>{t(active.region)} · {t(active.status)}</p>
+              <p className={s.sub}><RegionFlag code={active.code} />{t(active.region)} · {t(active.status)}</p>
               {measure && stageName && <section className={s.measure} data-step={stage ?? undefined}>
                 <p className={s.measureBadge}>{t(stageName)}</p>
                 <h3>{t(measure.label)}</h3>
