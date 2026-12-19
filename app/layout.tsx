@@ -54,6 +54,12 @@ export default async function RootLayout({
   return (
     <html lang={locale}>
       <head>
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title="Observatorio IA México — RSS"
+          href="https://www.observatorio-ia-mexico.com/rss.xml"
+        />
       </head>
       <body className={`${jakarta.className} min-h-screen flex flex-col bg-white antialiased`}>
         <Header />
