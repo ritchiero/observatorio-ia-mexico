@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { requireAdmin } from '@/lib/auth';
 import { Timestamp } from 'firebase-admin/firestore';
-import { aliasCaso241, caso241, casosEditoriales } from '@/data/casos-ia-editoriales';
+import { aplicarRevisionEditorial, aliasCaso241, caso241, casosEditoriales } from '@/data/casos-ia-editoriales';
 import { CasoIA } from '@/types/casos-ia';
 
 // Helper para convertir Timestamps a strings
@@ -52,7 +52,7 @@ export async function GET(
       ...converted,
     } as CasoIA;
     
-    return NextResponse.json({ caso });
+    return NextResponse.json({ caso: aplicarRevisionEditorial(caso) });
   } catch (error) {
     console.error('Error fetching caso:', error);
     return NextResponse.json(

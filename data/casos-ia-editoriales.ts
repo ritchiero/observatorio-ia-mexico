@@ -158,6 +158,41 @@ export const casosEditoriales: readonly CasoIA[] = [
   }),
 ];
 
+const falloZacatecas = 'https://www2.scjn.gob.mx/juridica/engroses/3/2024/19/3_332081_7138_firmado.pdf';
+const sesionINE = 'https://centralelectoral.ine.mx/2026/12/17/version-estenografica-de-la-sesion-ordinaria-del-consejo-general-del-ine-17-e-diciembre-de-2026/';
+const etiquetaINE = 'INE · Sesión del 17 de diciembre de 2026, punto 21';
+const seguimientoINE = 'El 17 de diciembre de 2026, el Consejo General del INE aprobó por unanimidad las modificaciones en cumplimiento del fallo. Según la presentación en sesión, la representación digital de menores reconocibles en actos proselitistas queda sujeta a consentimiento, opinión informada y otras medidas de protección; también se precisó cómo revocar el consentimiento. No se ha verificado aquí la publicación ni la entrada en vigor del acuerdo final.';
+
+/** Apply source-verified edits without replacing the record's ID or metadata. */
+export function aplicarRevisionEditorial(caso: CasoIA): CasoIA {
+  if (caso.id === '0QUD4bRUHIALKV9FwGKI') {
+    const titulo = 'SCJN · Engrose de la acción de inconstitucionalidad 80/2024';
+    return {
+      ...caso,
+      expedienteActual: 'Acción de inconstitucionalidad 80/2024',
+      estado: 'resuelto',
+      resumen: 'El Pleno de la SCJN resolvió el asunto el 22 de abril de 2025. Reconoció la validez únicamente de la porción «uso de inteligencia artificial» del artículo 9, fracción III, inciso c), de la Ley de los Derechos de Niñas, Niños y Adolescentes del Estado de Zacatecas. No revisó todo el inciso ni toda la reforma.',
+      elementoIA: 'La IA es parte de la norma impugnada, no una herramienta usada para decidir. La Corte consideró que la frase impugnada no vulnera los principios de legalidad y seguridad jurídica.',
+      trayectoria: caso.trayectoria.map((etapa, i) => i === 0 ? {
+        ...etapa, expediente: 'Acción de inconstitucionalidad 80/2024',
+        fechaIngreso: '2024-04-01', fechaResolucion: '2025-04-22',
+        estado: 'resuelto', sentido: 'Se reconoció la validez de la porción impugnada.',
+      } : etapa),
+      documentos: [{ titulo, tipo: 'sentencia', url: falloZacatecas }],
+      fuentes: [{ titulo, url: falloZacatecas, medio: 'SCJN', fecha: '2025-04-22' }],
+    };
+  }
+  if (caso.id === 'sup-rap-214-2026') {
+    return {
+      ...caso,
+      hechos: caso.hechos?.includes(seguimientoINE) ? caso.hechos : [caso.hechos, seguimientoINE].filter(Boolean).join(' '),
+      documentos: [...caso.documentos.filter(d => d.url !== sesionINE), { titulo: etiquetaINE, tipo: 'otro', url: sesionINE }],
+      fuentes: [...(caso.fuentes ?? []).filter(f => f.url !== sesionINE), { titulo: etiquetaINE, url: sesionINE, medio: 'INE', fecha: '2026-12-17' }],
+    };
+  }
+  return caso;
+}
+
 /** Preserve the existing record if the same docket is already catalogued. */
 function normalizar(s: string) {
   return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'');
@@ -181,7 +216,7 @@ export function agregarCasosEditoriales(input: readonly CasoIA[]): CasoIA[] {
   const expedientes = new Set(casos.map(clave));
   return [
     ...casosEditoriales.filter(c => !ids.has(c.id) && !expedientes.has(clave(c))),
-    ...casos,
+    ...casos.map(aplicarRevisionEditorial),
   ];
 }
 
