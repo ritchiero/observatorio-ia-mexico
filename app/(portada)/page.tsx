@@ -181,6 +181,9 @@ export default function Home() {
               <p className="text-gray-600 font-sans-tech text-sm sm:text-base max-w-xl">
                 Seguimiento determinista en Congreso de la Unión y congresos estatales: qué leyes se buscan reformar y en qué fase se encuentran.
               </p>
+              <Link href="/legislacion/perfiles" className="mt-3 inline-block text-sm font-semibold text-blue-700 underline-offset-4 hover:underline focus-visible:underline">
+                Explorar el perfil regulatorio →
+              </Link>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
