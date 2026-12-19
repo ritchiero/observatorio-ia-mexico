@@ -56,6 +56,7 @@ function alta(a: Alta): CasoIA {
 
 const rompehielosUrl = 'https://aldoricardo.com/Legal-IA-Lab/Rompehielos-Indautor-Obras-generadas-con-IA';
 const rompeDocs = 'https://aldoricardo.com/assets/legal-lab/docs/';
+const autoAtraccion = rompeDocs + 'expediente/scjn-atraccion-1449-2026-admision-7dic2026.pdf';
 const tfja = 'Sala Especializada en Materia de Propiedad Intelectual del TFJA';
 const fichaAvatar = 'https://www.observatorio-ia-mexico.com/casos-ia/yZmMwc4LtTSwjxirJLuZ';
 
@@ -70,6 +71,7 @@ function rompehielos(r: Rompe): CasoIA {
   const otro = r.docket === '558' ? '566' : '558';
   const docs: Documento[] = [
     sentencia, auto,
+    { titulo: 'SCJN · Acuerdo de admisión de la solicitud 1449/2026 (7 de diciembre de 2026)', tipo: 'otro', url: autoAtraccion },
     { titulo: 'SCJN · Proyecto de AD 6/2025', tipo: 'otro', url: 'https://www.scjn.gob.mx/sites/default/files/listas/documento_dos/2025-06/AD%206-2025_0.pdf' },
     { titulo: 'SCJN · Sentencia firmada de AD 6/2025', tipo: 'sentencia', url: 'https://www2.scjn.gob.mx/juridica/engroses/2/2025/1/2_346361_7265_firmado.pdf' },
   ];
@@ -79,7 +81,7 @@ function rompehielos(r: Rompe): CasoIA {
     materia: 'amparo', temaIA: 'propiedad_intelectual',
     fechaReferencia: r.auto, fechaRegistroEditorial: '2026-12-11',
     partes: { actor: 'Aldo Ricardo Rodríguez Cortés', demandado: tfja },
-    resumen: `INDAUTOR desechó la solicitud de registro de una imagen creada con ${r.herramienta}. El TFJA confirmó el desechamiento en el juicio ${r.juicio}. El tribunal colegiado admitió el amparo directo. No se ha verificado una resolución de fondo del amparo ni un acuerdo de la SCJN que ejerza la atracción.`,
+    resumen: `INDAUTOR desechó la solicitud de registro de una imagen creada con ${r.herramienta}. El TFJA confirmó el desechamiento en el juicio ${r.juicio}. La Presidencia de la SCJN admitió a trámite la solicitud de atracción 1449/2026 el 7 de diciembre y ordenó suspender el dictado de sentencia en ambos amparos. No se ha verificado que el Pleno haya decidido atraerlos ni que exista sentencia de fondo del amparo.`,
     hechos: 'La defensa cuestiona que el TFJA reprodujera pasajes del proyecto del amparo directo 6/2025 como si fueran de la sentencia firmada. El pasaje sobre repetición e intentos reiterativos puede cotejarse en los documentos enlazados. No hay evidencia de que el TFJA haya usado IA para redactar la sentencia.',
     elementoIA: `La imagen en disputa se generó con ${r.herramienta} mediante ${r.instrucciones}. La persona solicitante reclama su propia autoría, no la de la herramienta. La imagen que acompaña esta ficha es la obra en litigio, tomada del expediente público del Legal AI Lab.`,
     trayectoria: [
@@ -89,6 +91,7 @@ function rompehielos(r: Rompe): CasoIA {
     documentos: docs,
     fuentes: [
       { titulo: 'Rompehielos · Legal AI Lab', url: rompehielosUrl, medio: 'Expediente público de la parte quejosa, que dirige el Observatorio' },
+      { titulo: 'SCJN · Acuerdo de admisión y suspensión 1449/2026', url: autoAtraccion, medio: 'Acuerdo judicial en copia pública alojada por la parte quejosa', fecha: '2026-12-07' },
       { titulo: 'Columna de la parte quejosa · Nexos', url: 'https://eljuegodelacorte.nexos.com.mx/cuando-el-tribunal-alucina-y-el-magistrado-cita-criterios-inexistentes/' },
       { titulo: `Asunto relacionado · AD ${otro}/2026`, url: `https://www.observatorio-ia-mexico.com/casos-ia/ad-${otro}-2026-rompehielos` },
       { titulo: 'Caso distinto citado por el TFJA · Avatar Virtual, AD 6/2025', url: fichaAvatar },
@@ -158,6 +161,41 @@ export const casosEditoriales: readonly CasoIA[] = [
   }),
 ];
 
+const falloZacatecas = 'https://www2.scjn.gob.mx/juridica/engroses/3/2024/19/3_332081_7138_firmado.pdf';
+const sesionINE = 'https://centralelectoral.ine.mx/2026/12/17/version-estenografica-de-la-sesion-ordinaria-del-consejo-general-del-ine-17-e-diciembre-de-2026/';
+const etiquetaINE = 'INE · Sesión del 17 de diciembre de 2026, punto 21';
+const seguimientoINE = 'El 17 de diciembre de 2026, el Consejo General del INE aprobó por unanimidad las modificaciones en cumplimiento del fallo. Según la presentación en sesión, la representación digital de menores reconocibles en actos proselitistas queda sujeta a consentimiento, opinión informada y otras medidas de protección; también se precisó cómo revocar el consentimiento. No se ha verificado aquí la publicación ni la entrada en vigor del acuerdo final.';
+
+/** Apply source-verified edits without replacing the record's ID or metadata. */
+export function aplicarRevisionEditorial(caso: CasoIA): CasoIA {
+  if (caso.id === '0QUD4bRUHIALKV9FwGKI') {
+    const titulo = 'SCJN · Engrose de la acción de inconstitucionalidad 80/2024';
+    return {
+      ...caso,
+      expedienteActual: 'Acción de inconstitucionalidad 80/2024',
+      estado: 'resuelto',
+      resumen: 'El Pleno de la SCJN resolvió el asunto el 22 de abril de 2025. Reconoció la validez únicamente de la porción «uso de inteligencia artificial» del artículo 9, fracción III, inciso c), de la Ley de los Derechos de Niñas, Niños y Adolescentes del Estado de Zacatecas. No revisó todo el inciso ni toda la reforma.',
+      elementoIA: 'La IA es parte de la norma impugnada, no una herramienta usada para decidir. La Corte consideró que la frase impugnada no vulnera los principios de legalidad y seguridad jurídica.',
+      trayectoria: caso.trayectoria.map((etapa, i) => i === 0 ? {
+        ...etapa, expediente: 'Acción de inconstitucionalidad 80/2024',
+        fechaIngreso: '2024-04-01', fechaResolucion: '2025-04-22',
+        estado: 'resuelto', sentido: 'Se reconoció la validez de la porción impugnada.',
+      } : etapa),
+      documentos: [{ titulo, tipo: 'sentencia', url: falloZacatecas }],
+      fuentes: [{ titulo, url: falloZacatecas, medio: 'SCJN', fecha: '2025-04-22' }],
+    };
+  }
+  if (caso.id === 'sup-rap-214-2026') {
+    return {
+      ...caso,
+      hechos: caso.hechos?.includes(seguimientoINE) ? caso.hechos : [caso.hechos, seguimientoINE].filter(Boolean).join(' '),
+      documentos: [...caso.documentos.filter(d => d.url !== sesionINE), { titulo: etiquetaINE, tipo: 'otro', url: sesionINE }],
+      fuentes: [...(caso.fuentes ?? []).filter(f => f.url !== sesionINE), { titulo: etiquetaINE, url: sesionINE, medio: 'INE', fecha: '2026-12-17' }],
+    };
+  }
+  return caso;
+}
+
 /** Preserve the existing record if the same docket is already catalogued. */
 function normalizar(s: string) {
   return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,'');
@@ -181,7 +219,7 @@ export function agregarCasosEditoriales(input: readonly CasoIA[]): CasoIA[] {
   const expedientes = new Set(casos.map(clave));
   return [
     ...casosEditoriales.filter(c => !ids.has(c.id) && !expedientes.has(clave(c))),
-    ...casos,
+    ...casos.map(aplicarRevisionEditorial),
   ];
 }
 

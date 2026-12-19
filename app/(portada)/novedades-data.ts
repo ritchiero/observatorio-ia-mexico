@@ -74,19 +74,22 @@ export function selectEntries(activity: Actividad[], catalogs: Record<Entrada['c
     });
   });
   const officialEntries = [...byRecord.values()];
+  const revisadas = new Set<Entrada>();
   const supplemental = notes.flatMap((note): Entrada[] => {
     const source = publicUrl(note.fuente);
     if (!source || !validDate(note.fecha)) return [];
     const identifiers = new Set([note.id, source, ...(note.equivalentes ?? [])]);
-    if (officialEntries.some(entry => entry.clase === note.clase &&
+    const coincidencias = officialEntries.filter(entry => entry.clase === note.clase &&
       [entry.registro.id, entry.fuente, entry.registro.urlGaceta, ...(Array.isArray(entry.registro.fuentes) ? entry.registro.fuentes.map(f => f?.url) : [])]
-        .some(value => Boolean(value && identifiers.has(value))))) return [];
+        .some(value => Boolean(value && identifiers.has(value))));
+    if (coincidencias.length && !note.prioridadEditorial) return [];
+    for (const entrada of coincidencias) revisadas.add(entrada);
     return [{
       clase: note.clase, fecha: note.fecha, fuente: source, registro: { id: note.id, titulo: note.es.titulo },
       actualizacion: false, fechaDeRegistro: false, notaEditorial: note,
     }];
   });
-  return [...officialEntries, ...supplemental].sort((a, b) => dateOf(b.registroNuevo || b.fecha) - dateOf(a.registroNuevo || a.fecha));
+  return [...officialEntries.filter(entry => !revisadas.has(entry)), ...supplemental].sort((a, b) => dateOf(b.registroNuevo || b.fecha) - dateOf(a.registroNuevo || a.fecha));
 }
 
 export function consolidatedRunState(review?: Actividad): 'partial' | 'completed' | 'failed' | null {
