@@ -56,6 +56,7 @@ function alta(a: Alta): CasoIA {
 
 const rompehielosUrl = 'https://aldoricardo.com/Legal-IA-Lab/Rompehielos-Indautor-Obras-generadas-con-IA';
 const rompeDocs = 'https://aldoricardo.com/assets/legal-lab/docs/';
+const autoAtraccion = rompeDocs + 'expediente/scjn-atraccion-1449-2026-admision-7dic2026.pdf';
 const tfja = 'Sala Especializada en Materia de Propiedad Intelectual del TFJA';
 const fichaAvatar = 'https://www.observatorio-ia-mexico.com/casos-ia/yZmMwc4LtTSwjxirJLuZ';
 
@@ -70,6 +71,7 @@ function rompehielos(r: Rompe): CasoIA {
   const otro = r.docket === '558' ? '566' : '558';
   const docs: Documento[] = [
     sentencia, auto,
+    { titulo: 'SCJN · Acuerdo de admisión de la solicitud 1449/2026 (7 de diciembre de 2026)', tipo: 'otro', url: autoAtraccion },
     { titulo: 'SCJN · Proyecto de AD 6/2025', tipo: 'otro', url: 'https://www.scjn.gob.mx/sites/default/files/listas/documento_dos/2025-06/AD%206-2025_0.pdf' },
     { titulo: 'SCJN · Sentencia firmada de AD 6/2025', tipo: 'sentencia', url: 'https://www2.scjn.gob.mx/juridica/engroses/2/2025/1/2_346361_7265_firmado.pdf' },
   ];
@@ -79,7 +81,7 @@ function rompehielos(r: Rompe): CasoIA {
     materia: 'amparo', temaIA: 'propiedad_intelectual',
     fechaReferencia: r.auto, fechaRegistroEditorial: '2026-12-11',
     partes: { actor: 'Aldo Ricardo Rodríguez Cortés', demandado: tfja },
-    resumen: `INDAUTOR desechó la solicitud de registro de una imagen creada con ${r.herramienta}. El TFJA confirmó el desechamiento en el juicio ${r.juicio}. El tribunal colegiado admitió el amparo directo. No se ha verificado una resolución de fondo del amparo ni un acuerdo de la SCJN que ejerza la atracción.`,
+    resumen: `INDAUTOR desechó la solicitud de registro de una imagen creada con ${r.herramienta}. El TFJA confirmó el desechamiento en el juicio ${r.juicio}. La Presidencia de la SCJN admitió a trámite la solicitud de atracción 1449/2026 el 7 de diciembre y ordenó suspender el dictado de sentencia en ambos amparos. No se ha verificado que el Pleno haya decidido atraerlos ni que exista sentencia de fondo del amparo.`,
     hechos: 'La defensa cuestiona que el TFJA reprodujera pasajes del proyecto del amparo directo 6/2025 como si fueran de la sentencia firmada. El pasaje sobre repetición e intentos reiterativos puede cotejarse en los documentos enlazados. No hay evidencia de que el TFJA haya usado IA para redactar la sentencia.',
     elementoIA: `La imagen en disputa se generó con ${r.herramienta} mediante ${r.instrucciones}. La persona solicitante reclama su propia autoría, no la de la herramienta. La imagen que acompaña esta ficha es la obra en litigio, tomada del expediente público del Legal AI Lab.`,
     trayectoria: [
@@ -89,6 +91,7 @@ function rompehielos(r: Rompe): CasoIA {
     documentos: docs,
     fuentes: [
       { titulo: 'Rompehielos · Legal AI Lab', url: rompehielosUrl, medio: 'Expediente público de la parte quejosa, que dirige el Observatorio' },
+      { titulo: 'SCJN · Acuerdo de admisión y suspensión 1449/2026', url: autoAtraccion, medio: 'Acuerdo judicial en copia pública alojada por la parte quejosa', fecha: '2026-12-07' },
       { titulo: 'Columna de la parte quejosa · Nexos', url: 'https://eljuegodelacorte.nexos.com.mx/cuando-el-tribunal-alucina-y-el-magistrado-cita-criterios-inexistentes/' },
       { titulo: `Asunto relacionado · AD ${otro}/2026`, url: `https://www.observatorio-ia-mexico.com/casos-ia/ad-${otro}-2026-rompehielos` },
       { titulo: 'Caso distinto citado por el TFJA · Avatar Virtual, AD 6/2025', url: fichaAvatar },
