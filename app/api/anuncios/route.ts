@@ -3,6 +3,7 @@ import { getAdminDb } from '@/lib/firebase-admin';
 import { requireAdmin } from '@/lib/auth';
 import { Timestamp } from 'firebase-admin/firestore';
 import { indexarAnuncios } from '@/data/indice-editorial-16-dic';
+import { sanitizePublicRecords } from '@/lib/public-record-sanitizer';
 import {
   loadPublicReadFallback,
   PublicReadFallbackError,
@@ -33,7 +34,7 @@ export async function GET() {
     );
     if (fallback.used) {
       console.info('[api/anuncios] Usando datos públicos para la vista local');
-      return NextResponse.json({ anuncios: indexarAnuncios(fallback.data.anuncios as Record<string, unknown>[]) });
+      return NextResponse.json({ anuncios: sanitizePublicRecords(indexarAnuncios(fallback.data.anuncios as Record<string, unknown>[])) });
     }
 
     const db = getAdminDb();
@@ -78,7 +79,7 @@ export async function GET() {
       return tb - ta;
     });
 
-    return NextResponse.json({ anuncios: indexarAnuncios(anuncios) });
+    return NextResponse.json({ anuncios: sanitizePublicRecords(indexarAnuncios(anuncios)) });
   } catch (error) {
     console.error('Error al obtener anuncios:', error);
     return NextResponse.json(

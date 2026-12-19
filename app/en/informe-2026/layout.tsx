@@ -15,5 +15,34 @@ export const metadata: Metadata = {
 };
 
 export default function LayoutEn({ children }: { children: ReactNode }) {
-  return children;
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Report',
+    name: 'AI in the Mexican State — 2026 Index',
+    description:
+      'Annual report by Observatorio IA México covering Executive AI promises, legislation, judicial precedents, and federalism in Mexico.',
+    url: 'https://www.observatorio-ia-mexico.com/en/informe-2026',
+    inLanguage: 'en',
+    license: 'https://creativecommons.org/licenses/by/4.0/',
+    author: {
+      '@type': 'Organization',
+      name: 'Observatorio IA México',
+      url: 'https://www.observatorio-ia-mexico.com/en',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'Observatorio IA México',
+      url: 'https://www.observatorio-ia-mexico.com/en',
+    },
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      {children}
+    </>
+  );
 }

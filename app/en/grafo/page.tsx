@@ -63,8 +63,41 @@ export default function GrafoPageEn() {
   const [travel, setTravel] = useState<{ id: string; t: number } | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [resultsOpen, setResultsOpen] = useState(false);
+  const [hubsOpen, setHubsOpen] = useState(false);
+  const [hydratedUrl, setHydratedUrl] = useState(false);
   const requestRef = useRef<AbortController | null>(null);
   useEffect(() => () => requestRef.current?.abort(), []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const p = new URLSearchParams(window.location.search);
+    const qParam = p.get('q');
+    if (qParam) {
+      setQuery(qParam);
+      setResultsOpen(true);
+    }
+    const estParam = p.get('estado') as EstadoFilter | null;
+    if (estParam && ['todos', 'nuevo', 'vigente', 'tramite', 'inactivo'].includes(estParam)) {
+      setEstado(estParam);
+    }
+    const tipoParam = p.get('tipo');
+    if (tipoParam) {
+      const set = new Set(tipoParam.split(',').map((s) => s.trim()));
+      setPoderes({
+        anuncio: set.has('anuncio'),
+        iniciativa: set.has('iniciativa'),
+        caso: set.has('caso'),
+      });
+    }
+    const desdeP = Number(p.get('desde'));
+    const hastaP = Number(p.get('hasta'));
+    if (Number.isFinite(desdeP) && Number.isFinite(hastaP) && desdeP > 2000 && hastaP >= desdeP) {
+      setPeriodo({ desde: desdeP, hasta: hastaP });
+    }
+    const nodoP = p.get('nodo');
+    if (nodoP) setTravel({ id: nodoP, t: Date.now() });
+    setHydratedUrl(true);
+  }, []);
 
   const [historia, setHistoria] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -239,6 +272,31 @@ export default function GrafoPageEn() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (!hydratedUrl || typeof window === 'undefined') return;
+    const p = new URLSearchParams();
+    if (query.trim()) p.set('q', query.trim());
+    if (estado !== 'todos') p.set('estado', estado);
+    const activos = (Object.keys(poderes) as (keyof PoderFilter)[]).filter((k) => poderes[k]);
+    if (activos.length < 3 && activos.length > 0) p.set('tipo', activos.join(','));
+    if (periodo) {
+      p.set('desde', String(periodo.desde));
+      p.set('hasta', String(periodo.hasta));
+    }
+    const qs = p.toString();
+    const next = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+    window.history.replaceState(null, '', next);
+  }, [hydratedUrl, query, estado, poderes, periodo]);
+
+  const topHubs = useMemo(() => {
+    return nodos
+      .filter((n) => n.type === 'tema' || n.type === 'actor' || n.type === 'camara')
+      .sort((a, b) => (searchNeighbors.get(b.id)?.size ?? 0) - (searchNeighbors.get(a.id)?.size ?? 0))
+      .slice(0, 14);
+  }, [nodos, searchNeighbors]);
+
+  const PRESETS_MAPA_EN = ['deepfakes', 'Ley General de IA', 'copyright', 'SCJN', 'Coatlicue'];
+
   const togglePoder = (k: keyof PoderFilter) =>
     setPoderes((p) => ({ ...p, [k]: !p[k] }));
 
@@ -321,16 +379,67 @@ export default function GrafoPageEn() {
 
         </div>
 
+        <div className="mt-2 flex max-w-2xl flex-wrap items-center gap-1.5 pointer-events-auto">
+          <span className="font-mono text-[10px] uppercase tracking-wider text-slate-400">Explore:</span>
+          {PRESETS_MAPA_EN.map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => {
+                setQuery(preset);
+                setResultsOpen(true);
+                if (ai || aiBusy) limpiarAi();
+              }}
+              className="rounded-full border border-slate-700/90 bg-slate-900/80 px-2.5 py-1 text-[11px] text-slate-200 hover:border-cyan-400 hover:text-cyan-200 transition-colors"
+            >
+              {preset}
+            </button>
+          ))}
+        </div>
+
         <div ref={filtrosRef} className="relative mt-2 flex max-w-2xl flex-wrap items-center gap-2 pointer-events-auto">
           <button type="button" data-testid="filtros-toggle" aria-expanded={filtrosOpen} aria-controls="graph-filter-panel"
-            onClick={() => setFiltrosOpen(open => !open)}
+            onClick={() => { setHubsOpen(false); setFiltrosOpen(open => !open); }}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-600 bg-slate-900/95 px-3 text-xs text-slate-100 transition-colors hover:border-cyan-400 focus-visible:outline-2 focus-visible:outline-cyan-300">
             Filters{filterCount > 0 && <span className="rounded-full bg-cyan-300 px-1.5 text-[10px] font-semibold text-slate-950">{filterCount}</span>}
             <span aria-hidden="true" className="text-slate-400">{filtrosOpen ? '▴' : '▾'}</span>
           </button>
+          {topHubs.length > 0 && (
+            <button
+              type="button"
+              aria-expanded={hubsOpen}
+              onClick={() => { setFiltrosOpen(false); setHubsOpen((o) => !o); }}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-600 bg-slate-900/95 px-3 text-xs text-slate-100 transition-colors hover:border-cyan-400"
+            >
+              Key hubs ({topHubs.length})
+              <span aria-hidden="true" className="text-slate-400">{hubsOpen ? '▴' : '▾'}</span>
+            </button>
+          )}
           <Link href="/en/grafo/tabla" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-slate-600 bg-slate-900/95 px-3 text-xs text-slate-100 transition-colors hover:border-cyan-400 focus-visible:outline-2 focus-visible:outline-cyan-300">
             View table <span aria-hidden="true">↗</span>
           </Link>
+
+          {hubsOpen && (
+            <section aria-label="Key hubs on the map" className="absolute inset-x-0 top-full z-50 mt-2 max-h-[42dvh] max-w-lg overflow-y-auto rounded-2xl border border-slate-600 bg-slate-900/95 p-3.5 shadow-xl">
+              <div className="flex items-center justify-between mb-2">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">Most connected hubs</h2>
+                <button type="button" onClick={() => setHubsOpen(false)} className="text-slate-400 hover:text-white px-2">×</button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {topHubs.map((h) => (
+                  <button
+                    key={h.id}
+                    type="button"
+                    onClick={() => { setHubsOpen(false); irA(h.id); }}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs text-slate-100 hover:border-cyan-400"
+                  >
+                    <span className="w-2 h-2 rounded-full" style={{ background: PODER_COLOR[h.type] ?? '#94a3b8' }} />
+                    {h.label}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
 
           {filtrosOpen && (
             <section id="graph-filter-panel" aria-label="Filter the map" className="absolute inset-x-0 top-full z-50 mt-2 max-h-[43dvh] max-w-lg space-y-3 overflow-y-auto overscroll-contain rounded-2xl border border-slate-600 bg-slate-900 p-3 shadow-xl sm:p-4">

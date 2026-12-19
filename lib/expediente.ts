@@ -4,16 +4,15 @@
 // dedup (para que no se revuelvan) y verificación de fuente (reja de credibilidad).
 // Servidor-only (lo usan los agentes/crons).
 
-// ---------- Verificación de fuente (espejo de lib/nivelConfianza.ts) ----------
-const RE_OFICIAL =
-  /(\.gob\.mx|dof\.gob\.mx|scjn|sjf2?\.scjn|diputados|senado\.gob|congreso|poderjudicial|tribunal|consejodelajudicatura|segob|inai\.org\.mx|ine\.mx|cndh|indautor|impi\.gob\.mx|profeco|banxico|inegi|sat\.gob\.mx|unesco|europa\.eu|un\.org|oecd\.org)/i;
+// ---------- Verificación de fuente (fuente única: lib/nivelConfianza.ts) ----------
+import { esUrlOficial } from './nivelConfianza.ts';
 
 export type TierFuente = 'oficial' | 'documentada' | 'sin_verificar';
 
 export function tierFuente(urls: (string | undefined | null)[]): TierFuente {
   const us = urls.filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u));
   if (us.length === 0) return 'sin_verificar';
-  if (us.some((u) => RE_OFICIAL.test(u))) return 'oficial';
+  if (us.some((u) => esUrlOficial(u))) return 'oficial';
   return 'documentada';
 }
 

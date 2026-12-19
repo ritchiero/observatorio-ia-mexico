@@ -4,10 +4,15 @@ import DetalleEnBreve, { hrefDeFuente } from '@/components/DetalleEnBreve';
 
 import { useEffect, useState } from 'react';
 import { ZONA_FECHAS } from '@/lib/utils';
-import { IniciativaStatus } from '@/types';
+import { IniciativaStatus, CATEGORIAS_TEMA, CategoriaTema } from '@/types';
+import { entidadDe, etiquetaCamara } from '@/lib/camaras';
+import { ordenamientoAfectado, comisionDe, diasSinMovimiento } from '@/lib/legislacion-meta';
 import NivelConfianzaBadge from '@/components/NivelConfianzaBadge';
+import NivelRevisionBadge, { type NivelRevisionTipo } from '@/components/NivelRevisionBadge';
 import FolioBadge from '@/components/FolioBadge';
-import { ArrowLeft, Scale, Calendar, User, Building, FileText, ExternalLink, AlertCircle, ShieldCheck } from 'lucide-react';
+import CitaYCorreccion from '@/components/CitaYCorreccion';
+import ExpedientesRelacionados from '@/components/ExpedientesRelacionados';
+import { ArrowLeft, Scale, Calendar, User, Building, FileText, ExternalLink, AlertCircle, ShieldCheck, Clock, Download } from 'lucide-react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 
@@ -21,17 +26,33 @@ interface IniciativaAPI {
   proponente: string;
   partido: string;
   fecha: string; // ISO string, no Timestamp
+  updatedAt?: string;
   legislatura: string;
   camara: string;
+  entidadFederativa?: string;
+  comision?: string;
   descripcion: string;
+  resumen?: string;
   status?: IniciativaStatus;
   estatus?: IniciativaStatus;
   tipo: string;
   tematicas?: string[];
-  urlGaceta: string;
+  temas?: string[];
+  categoriaTema?: CategoriaTema;
+  categoriasImpacto?: string[];
+  urlGaceta?: string;
   urlPDF?: string;
+  urlPDFBackup?: string;
   articuloSlug?: string;
   resumenAgente?: string;
+  nivelRevision?: NivelRevisionTipo;
+  deteccion?: {
+    metodo?: string;
+    relevancia?: string;
+    menciones?: number | null;
+    evidencia?: string;
+    cuerpoNoDisponible?: boolean;
+  };
   eventos?: Array<{
     fecha: string; // ISO string
     tipo: string;
@@ -163,6 +184,22 @@ export default function IniciativaDetallePage() {
   }
 
   const badge = getStatusBadge(iniciativa.status || iniciativa.estatus || '');
+  const ord = ordenamientoAfectado(iniciativa);
+  const comision = comisionDe(iniciativa);
+  const rez = diasSinMovimiento(iniciativa);
+  const entidad = entidadDe(iniciativa);
+  const nivelRevision: NivelRevisionTipo =
+    iniciativa.nivelRevision ||
+    (iniciativa.analisis || iniciativa.articuloSlug
+      ? 'editorial'
+      : iniciativa.estadoVerificacion === 'verificado'
+      ? 'verificado_ia'
+      : iniciativa.estadoVerificacion === 'revision'
+      ? 'revision'
+      : 'automatizado');
+  const gacetaHref = hrefDeFuente(iniciativa.urlGaceta);
+  const pdfOficial = hrefDeFuente(iniciativa.urlPDF);
+  const pdfRespaldo = hrefDeFuente(iniciativa.urlPDFBackup);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -190,42 +227,42 @@ export default function IniciativaDetallePage() {
           </h1>
 
           {/* Status badge */}
-          <div className="mb-6 flex flex-wrap gap-3">
-            <span className={`inline-flex items-center px-4 py-2 rounded-sm text-sm font-sans border ${badge.color}`}>
+          <div className="mb-6 flex flex-wrap items-center gap-2.5">
+            <span className={`inline-flex items-center px-3.5 py-1.5 rounded-sm text-sm font-sans border ${badge.color}`}>
               {badge.text}
             </span>
             <NivelConfianzaBadge item={iniciativa} size="md" />
+            <NivelRevisionBadge nivel={nivelRevision} fechaActualizacion={iniciativa.fechaVerificacion || iniciativa.updatedAt} locale="es" />
             <FolioBadge folio={iniciativa.folio} />
-            {iniciativa.estadoVerificacion === 'verificado' && (
-              // OIA-007: la verificación fue automatizada; no se anuncia auditoría
-              // humana mientras no exista un revisor identificable en el registro.
-              <span className="inline-flex items-center gap-2 px-4 py-2 rounded-sm text-sm font-sans border bg-sky-50 text-sky-700 border-sky-200">
-                <ShieldCheck size={16} />
-                Verificación automatizada (IA) · pendiente de auditoría humana
+            {!rez.cerrada && (
+              <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-sm text-xs font-sans border ${rez.estancada ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-gray-100 text-gray-700 border-gray-200'}`}>
+                <Clock size={13} />
+                {rez.etiquetaEs}
               </span>
             )}
           </div>
-          
-          {/* Verificación con IA - Detalle */}
+
+          {iniciativa.deteccion?.cuerpoNoDisponible && (
+            <div className="mb-5 p-3.5 bg-amber-50 border border-amber-200 rounded-sm text-xs text-amber-900">
+              <strong>Nota documental:</strong> La Gaceta publicó el articulado como imagen escaneada sin capa de texto; se evaluó el título oficial y falta cotejar el texto completo.
+            </div>
+          )}
+
           {iniciativa.estadoVerificacion === 'verificado' && (
-            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-sm">
-              <div className="flex items-center gap-2 mb-2">
+            <div className="mb-5 p-4 bg-emerald-50 border border-emerald-200 rounded-sm">
+              <div className="flex items-center gap-2 mb-1.5">
                 <ShieldCheck className="w-5 h-5 text-emerald-600" />
-                <span className="font-sans font-bold text-emerald-800">Verificación automatizada — pendiente de auditoría humana</span>
+                <span className="font-sans font-bold text-emerald-800 text-sm">Verificación automatizada — pendiente de auditoría humana</span>
               </div>
-              <p className="text-sm text-emerald-700">
-                Esta ficha fue verificada de forma <strong>automatizada</strong> con <strong>Claude Sonnet 4</strong> (Anthropic),
-                contrastando contra fuentes oficiales del gobierno mexicano. La revisión por una persona se
-                indicará aquí cuando exista un revisor y una fecha identificables en el expediente.
+              <p className="text-xs text-emerald-800 leading-relaxed">
+                Esta ficha fue contrastada de forma automatizada contra fuentes oficiales del Congreso y del SIL. La revisión por una persona se indicará en el expediente cuando quede documentada.
               </p>
               {iniciativa.fechaVerificacion && (
-                <p className="text-xs text-emerald-600 mt-2 font-mono">
+                <p className="text-xs text-emerald-700 mt-1.5 font-mono">
                   Última verificación: {new Date(iniciativa.fechaVerificacion).toLocaleDateString('es-MX', { timeZone: ZONA_FECHAS,
                     year: 'numeric',
                     month: 'long',
                     day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
                   })}
                 </p>
               )}
@@ -233,15 +270,15 @@ export default function IniciativaDetallePage() {
           )}
 
           {/* Metadata grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-gray-50 border border-gray-200 rounded-sm">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 p-4 bg-gray-50 border border-gray-200 rounded-sm">
             <div className="flex items-start gap-3">
               <User className="w-5 h-5 text-gray-400 flex-shrink-0 mt-0.5" />
               <div>
                 <div className="text-xs font-sans uppercase tracking-wider text-gray-500 mb-1">
                   Proponente
                 </div>
-                <div className="text-sm text-gray-900">{iniciativa.proponente}</div>
-                <div className="text-xs text-gray-600">{iniciativa.partido}</div>
+                <div className="text-sm text-gray-900">{iniciativa.proponente || 'No registrado'}</div>
+                {iniciativa.partido && <div className="text-xs text-gray-600">{iniciativa.partido}</div>}
               </div>
             </div>
 
@@ -259,20 +296,31 @@ export default function IniciativaDetallePage() {
               <Building className="w-5 h-5 text-gray-400 flex-shrink-0 mt-0.5" />
               <div>
                 <div className="text-xs font-sans uppercase tracking-wider text-gray-500 mb-1">
-                  Legislatura
+                  Cámara y entidad
                 </div>
-                <div className="text-sm text-gray-900">{iniciativa.legislatura}</div>
-                <div className="text-xs text-gray-600 capitalize">{iniciativa.camara.replaceAll('_', ' ')}</div>
+                <div className="text-sm text-gray-900">{etiquetaCamara(iniciativa.camara)}</div>
+                <div className="text-xs text-gray-600">{entidad} · {iniciativa.legislatura}</div>
               </div>
             </div>
 
             <div className="flex items-start gap-3">
+              <Scale className="w-5 h-5 text-gray-400 flex-shrink-0 mt-0.5" />
+              <div>
+                <div className="text-xs font-sans uppercase tracking-wider text-gray-500 mb-1">
+                  Ordenamiento afectado
+                </div>
+                <div className="text-sm text-gray-900 font-medium">{ord.labelEs}</div>
+                <div className="text-xs text-gray-600">{getTipoLabel(iniciativa.tipo)}</div>
+              </div>
+            </div>
+
+            <div className="flex items-start gap-3 md:col-span-2">
               <FileText className="w-5 h-5 text-gray-400 flex-shrink-0 mt-0.5" />
               <div>
                 <div className="text-xs font-sans uppercase tracking-wider text-gray-500 mb-1">
-                  Tipo
+                  Comisión de turno
                 </div>
-                <div className="text-sm text-gray-900">{getTipoLabel(iniciativa.tipo)}</div>
+                <div className="text-sm text-gray-900">{comision || 'Sin turno a comisión documentado en la ficha'}</div>
               </div>
             </div>
           </div>
@@ -344,17 +392,52 @@ export default function IniciativaDetallePage() {
           </div>
         )}
 
-        {/* Temáticas */}
-        {iniciativa.tematicas && iniciativa.tematicas.length > 0 && (
+        {/* Resumen de la propuesta (cuando es distinto de descripción) */}
+        {iniciativa.resumen && iniciativa.resumen !== iniciativa.descripcion && (
           <div className="bg-white border border-gray-200 rounded-sm p-6">
-            <h2 className="font-serif text-2xl text-gray-900 mb-4">Temáticas</h2>
+            <h2 className="font-serif text-2xl text-gray-900 mb-3">Resumen de la propuesta</h2>
+            <p className="font-sans text-sm text-gray-700 leading-relaxed whitespace-pre-line">{iniciativa.resumen}</p>
+          </div>
+        )}
+
+        {/* Evidencia de detección en cuerpo */}
+        {iniciativa.deteccion?.evidencia && (
+          <div className="bg-slate-50 border border-slate-200 rounded-sm p-5">
+            <h2 className="font-sans text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+              Fragmento de evidencia detectado en el texto oficial
+            </h2>
+            <p className="font-sans text-sm text-slate-700 leading-relaxed italic">
+              &ldquo;{iniciativa.deteccion.evidencia}&rdquo;
+            </p>
+          </div>
+        )}
+
+        {/* Temáticas y categorías */}
+        {((iniciativa.tematicas && iniciativa.tematicas.length > 0) ||
+          (iniciativa.categoriasImpacto && iniciativa.categoriasImpacto.length > 0) ||
+          iniciativa.categoriaTema) && (
+          <div className="bg-white border border-gray-200 rounded-sm p-6">
+            <h2 className="font-serif text-2xl text-gray-900 mb-4">Temáticas e impacto</h2>
             <div className="flex flex-wrap gap-2">
-              {iniciativa.tematicas.map((tematica, index) => (
+              {iniciativa.categoriaTema && CATEGORIAS_TEMA[iniciativa.categoriaTema] && (
+                <span className="px-3 py-1 bg-indigo-50 text-indigo-800 border border-indigo-200 rounded-sm text-sm font-sans font-medium">
+                  {CATEGORIAS_TEMA[iniciativa.categoriaTema].emoji} {CATEGORIAS_TEMA[iniciativa.categoriaTema].label}
+                </span>
+              )}
+              {(iniciativa.tematicas || []).map((tematica, index) => (
                 <span
-                  key={index}
+                  key={`t-${index}`}
                   className="px-3 py-1 bg-blue-50 text-blue-700 border border-blue-200 rounded-sm text-sm font-sans"
                 >
-                  {tematica}
+                  {tematica.replace(/_/g, ' ')}
+                </span>
+              ))}
+              {(iniciativa.categoriasImpacto || []).map((cat, index) => (
+                <span
+                  key={`c-${index}`}
+                  className="px-3 py-1 bg-slate-50 text-slate-700 border border-slate-200 rounded-sm text-sm font-sans"
+                >
+                  {cat.replace(/_/g, ' ')}
                 </span>
               ))}
             </div>
@@ -436,31 +519,67 @@ export default function IniciativaDetallePage() {
         )}
 
         {/* Enlaces oficiales */}
-        <div className="bg-white border border-gray-200 rounded-sm p-6">
-          <h2 className="font-serif text-2xl text-gray-900 mb-4">Enlaces Oficiales</h2>
-          <div className="space-y-3">
-            <a
-              href={iniciativa.urlGaceta}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-2 text-blue-500 hover:text-blue-600 transition-colors"
-            >
-              <ExternalLink size={16} />
-              <span className="font-sans text-sm">Ver en Gaceta Parlamentaria</span>
-            </a>
-            {iniciativa.urlPDF && (
-              <a
-                href={iniciativa.urlPDF}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 text-blue-500 hover:text-blue-600 transition-colors"
-              >
-                <ExternalLink size={16} />
-                <span className="font-sans text-sm">Descargar PDF</span>
-              </a>
-            )}
+        {(gacetaHref || pdfOficial || pdfRespaldo) && (
+          <div className="bg-white border border-gray-200 rounded-sm p-6">
+            <h2 className="font-serif text-2xl text-gray-900 mb-4">Documentos y Enlaces Oficiales</h2>
+            <div className="flex flex-wrap gap-3">
+              {gacetaHref && (
+                <a
+                  href={gacetaHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 transition-colors text-sm font-medium"
+                >
+                  <ExternalLink size={15} />
+                  Ver en Gaceta Parlamentaria / SIL
+                </a>
+              )}
+              {pdfOficial && (
+                <a
+                  href={pdfOficial}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition-colors text-sm font-medium"
+                >
+                  <Download size={15} />
+                  PDF oficial
+                </a>
+              )}
+              {pdfRespaldo && pdfRespaldo !== pdfOficial && (
+                <a
+                  href={pdfRespaldo}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-800 hover:bg-gray-50 transition-colors text-sm font-medium"
+                >
+                  <Download size={15} />
+                  Copia de respaldo (PDF)
+                </a>
+              )}
+            </div>
           </div>
-        </div>
+        )}
+
+        <ExpedientesRelacionados
+          origen={{
+            id: iniciativa.id,
+            pilar: 'iniciativa',
+            titulo: iniciativa.titulo,
+            proponente: iniciativa.proponente,
+            temas: [...(iniciativa.tematicas || []), ...(iniciativa.temas || []), iniciativa.categoriaTema].filter(Boolean) as string[],
+            texto: `${iniciativa.descripcion || ''} ${iniciativa.resumen || ''}`,
+          }}
+          locale="es"
+        />
+
+        <CitaYCorreccion
+          titulo={iniciativa.titulo}
+          ruta={`/legislacion/${iniciativa.id}`}
+          folio={iniciativa.folio}
+          fechaReferencia={iniciativa.fecha}
+          tipoRegistro="iniciativa"
+          locale="es"
+        />
       </section>
     </div>
   );

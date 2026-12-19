@@ -99,7 +99,7 @@ export default function HeroSectionGlass({ stats, legStats, casosStats, loading,
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  const navItems: [string, string][] = [['Tracker', '/'], ['Legislación', '/legislacion'], ['Casos', '/casos-ia'], ['Hemeroteca', '/hemeroteca'], ['Recap', '/recap'], ['Actividad', '/actividad'], ['Informe 2026', '/informe-2026']];
+  const navItems: [string, string][] = [['Tracker', '/'], ['Legislación', '/legislacion'], ['Ley General de IA', '/proceso-legislativo'], ['Casos', '/casos-ia'], ['Hemeroteca', '/hemeroteca'], ['Recap', '/recap'], ['Historial', '/historial'], ['Informe 2026', '/informe-2026']];
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -246,7 +246,7 @@ export default function HeroSectionGlass({ stats, legStats, casosStats, loading,
             color: T.text, fontWeight: 600, boxShadow: '0 4px 24px rgba(61,224,255,0.15)',
           }}>
             <span style={{ width: 8, height: 8, borderRadius: 999, background: T.cyan, boxShadow: `0 0 12px ${T.cyan}`, animation: 'glass-pulse 2s ease-in-out infinite' }} />
-            <span style={{ color: T.cyan }}>OBSERVING</span>
+            <span style={{ color: T.cyan }}>EN OBSERVACIÓN</span>
             <span style={{ color: T.faint }}>·</span>
             <span style={{ color: T.body }}>actualización continua</span>
           </div>
@@ -287,12 +287,10 @@ export default function HeroSectionGlass({ stats, legStats, casosStats, loading,
           </div>
 
           <div className="mt-12 flex flex-wrap gap-3">
-            <MetricPill n={nAnuncios} l="Anuncios" c={T.cyan} href="/" />
-            {/* OIA-002: "Productos" era engañoso — son anuncios en estado operando
-                (incluye cursos, convenios, políticas), no sólo productos utilizables */}
-            <MetricPill n={nProductos} l="Operando" c={T.blue} href="/" />
-            <MetricPill n={nIniciativas} l="Iniciativas" c={T.green} href="/legislacion" />
-            <MetricPill n={nCasos} l="Casos" c={T.violet} href="/casos-ia" />
+            <MetricPill n={nAnuncios} l="Anuncios" c={T.cyan} href="#tracker" />
+            <MetricPill n={nProductos} l="Operando" c={T.blue} href="/?status=operando#tracker" />
+            <MetricPill n={nIniciativas} l="Iniciativas" c={T.green} href="#legislacion" />
+            <MetricPill n={nCasos} l="Casos" c={T.violet} href="#precedentes" />
           </div>
         </div>
 

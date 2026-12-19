@@ -8,11 +8,13 @@
 export interface ActualizacionMin {
   fecha?: unknown;
   descripcion?: unknown;
+  tipo?: unknown;
 }
 
 export interface AnuncioPlazo {
   fechaPrometida?: unknown;
   actualizaciones?: unknown;
+  ultimaVerificacionAt?: unknown;
   status?: unknown;
 }
 
@@ -34,12 +36,15 @@ const SIN_PLAZO: EstadoPlazo = {
   sinVerificar: false,
 };
 
-/** Acepta Date, ISO string, o el {_seconds} que devuelve la API de Firestore. */
+const ESTADOS_CERRADOS = new Set(['operando', 'concluido', 'abandonado']);
+
+/** Acepta Date, ISO string, o el {_seconds}/{seconds} que devuelve la API de Firestore. */
 export function aFecha(v: unknown): Date | null {
   if (v instanceof Date) return isNaN(v.getTime()) ? null : v;
   if (v && typeof v === 'object') {
-    const s = (v as { _seconds?: unknown })._seconds;
-    if (typeof s === 'number') return new Date(s * 1000);
+    const o = v as { _seconds?: unknown; seconds?: unknown };
+    const s = typeof o._seconds === 'number' ? o._seconds : typeof o.seconds === 'number' ? o.seconds : null;
+    if (s !== null) return new Date(s * 1000);
   }
   if (typeof v === 'string' && /^\d{4}-\d\d-\d\d/.test(v)) {
     const d = new Date(v);
@@ -50,14 +55,29 @@ export function aFecha(v: unknown): Date | null {
 
 const DIA = 86_400_000;
 
-export function evaluarPlazo(anuncio: AnuncioPlazo, hoy: Date = new Date()): EstadoPlazo {
+export function evaluarPlazo(
+  anuncio: AnuncioPlazo,
+  hoy: Date = new Date(),
+  eventosTimeline: readonly ActualizacionMin[] = [],
+): EstadoPlazo {
   const prometida = aFecha(anuncio?.fechaPrometida);
   if (!prometida) return SIN_PLAZO;
 
+  const ultimaRevision = ultimaRevisionDe(anuncio, eventosTimeline);
+  const statusNorm = String(anuncio?.status ?? '').toLowerCase();
   const vencido = prometida.getTime() < hoy.getTime();
-  if (!vencido) return { ...SIN_PLAZO, ultimaRevision: ultimaRevisionDe(anuncio) };
+  if (!vencido) return { ...SIN_PLAZO, ultimaRevision };
 
-  const ultimaRevision = ultimaRevisionDe(anuncio);
+  // Si ya está operando, concluido o abandonado, no se muestra señal de plazo sin verificar.
+  if (ESTADOS_CERRADOS.has(statusNorm)) {
+    return {
+      vencido: true,
+      diasVencido: Math.max(0, Math.floor((hoy.getTime() - prometida.getTime()) / DIA)),
+      ultimaRevision,
+      sinVerificar: false,
+    };
+  }
+
   // Una revisión ANTERIOR al plazo no dice nada sobre si se cumplió: solo cuenta
   // la constancia posterior a la fecha comprometida.
   const revisadoDespues = !!ultimaRevision && ultimaRevision.getTime() >= prometida.getTime();
@@ -70,10 +90,13 @@ export function evaluarPlazo(anuncio: AnuncioPlazo, hoy: Date = new Date()): Est
   };
 }
 
-function ultimaRevisionDe(anuncio: AnuncioPlazo): Date | null {
+function ultimaRevisionDe(anuncio: AnuncioPlazo, eventosTimeline: readonly ActualizacionMin[] = []): Date | null {
   const arr = Array.isArray(anuncio?.actualizaciones) ? (anuncio.actualizaciones as ActualizacionMin[]) : [];
-  let max: Date | null = null;
-  for (const a of arr) {
+  const timeline = Array.isArray(eventosTimeline)
+    ? eventosTimeline.filter((e) => String(e?.tipo ?? '') !== 'anuncio_inicial')
+    : [];
+  let max: Date | null = aFecha(anuncio?.ultimaVerificacionAt);
+  for (const a of [...arr, ...timeline]) {
     const f = aFecha(a?.fecha);
     if (f && (!max || f > max)) max = f;
   }

@@ -24,14 +24,25 @@ const tipoIconos: Record<string, React.ComponentType<{ className?: string }>> = 
   agente_parcial: ExclamationTriangleIcon,
   agente_fallo: ExclamationTriangleIcon,
   nueva_iniciativa: PlusCircleIcon,
+  nuevo_caso: PlusCircleIcon,
   correccion: ArrowPathIcon,
 };
 
 // OIA-012: las corridas del agente SIN cambios no merecen una tarjeta cada una —
 // se colapsan en un resumen ("N verificaciones sin novedad") y el feed queda para
-// lo que sí cambió. La señal de vida se conserva; el ruido no.
-const esCorridaVacia = (item: ActividadLog) =>
-  item.tipo === 'agente_ejecutado' && /\b0 actualizaci/i.test(String(item.descripcion ?? ''));
+// lo que sí cambió. Cubre monitoreo, detección, legislación, casos y corridas consolidadas.
+const esCorridaVacia = (item: ActividadLog) => {
+  if (item.tipo !== 'agente_ejecutado') return false;
+  const d = String(item.descripcion ?? '');
+  if (/recap mensual/i.test(d)) return false;
+  if (/retirada\(s\)/i.test(d)) return false;
+  return (
+    /\b0 actualizaci/i.test(d) ||
+    /\b0 nuevo\(s\)\s+(anuncio|caso)/i.test(d) ||
+    /\b0 nueva\(s\)\s+iniciativa/i.test(d) ||
+    /^Corrida consolidada ejecutada exitosamente/i.test(d)
+  );
+};
 
 // Un fallo NUNCA se colapsa: "sin novedad" y "no pude revisar" son cosas distintas
 // y confundirlas fue lo que ocultó la caída del agente durante 20 corridas.
@@ -157,14 +168,32 @@ export default function ActividadFeed({ actividad }: ActividadFeedProps) {
                 {atenuada && notaEditorial && (
                   <p className="text-xs text-gray-500 mt-1 italic">{notaEditorial}</p>
                 )}
-                {item.anuncioId && item.anuncioTitulo && (
-                  <Link
-                    href={`/anuncio/${item.anuncioId}`}
-                    className="text-cyan-600 hover:text-cyan-700 text-xs sm:text-sm mt-2 inline-block font-medium transition-colors"
-                  >
-                    Ver anuncio: {item.anuncioTitulo} →
-                  </Link>
-                )}
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  {item.anuncioId && (
+                    <Link
+                      href={`/anuncio/${item.anuncioId}`}
+                      className="text-cyan-600 hover:text-cyan-700 text-xs sm:text-sm mt-2 inline-block font-medium transition-colors"
+                    >
+                      Ver anuncio{item.anuncioTitulo ? `: ${item.anuncioTitulo}` : ''} →
+                    </Link>
+                  )}
+                  {item.iniciativaId && (
+                    <Link
+                      href={`/legislacion/${item.iniciativaId}`}
+                      className="text-cyan-600 hover:text-cyan-700 text-xs sm:text-sm mt-2 inline-block font-medium transition-colors"
+                    >
+                      Ver iniciativa{item.iniciativaTitulo ? `: ${item.iniciativaTitulo}` : ''} →
+                    </Link>
+                  )}
+                  {item.casoId && (
+                    <Link
+                      href={`/casos-ia/${item.casoId}`}
+                      className="text-cyan-600 hover:text-cyan-700 text-xs sm:text-sm mt-2 inline-block font-medium transition-colors"
+                    >
+                      Ver caso{item.casoNombre ? `: ${item.casoNombre}` : ''} →
+                    </Link>
+                  )}
+                </div>
               </div>
             </div>
           </div>

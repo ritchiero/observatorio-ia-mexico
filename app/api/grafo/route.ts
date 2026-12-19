@@ -213,33 +213,8 @@ export async function GET() {
       }
     }
 
-    // === LABORATORIO DEL OBSERVATORIO: caso propio Rompehielos INDAUTOR ===
-    // Experimento transparente del Legal-IA-Lab: registrar ante INDAUTOR dos obras
-    // generadas con IA para forzar un pronunciamiento. Fuente: aldoricardo.com.
-    {
-      const labId = 'lab:rompehielos-indautor';
-      addItem({
-        id: labId,
-        label: 'Rompehielos INDAUTOR · expediente del laboratorio (no es un caso adicional)',
-        type: 'caso',
-        val: 3,
-        href: 'https://aldoricardo.com/Legal-IA-Lab/Rompehielos-Indautor-Obras-generadas-con-IA',
-        fuente: 'Legal IA Lab',
-        fuenteTitulo: 'Legal IA Lab',
-        fuenteUrl: 'https://aldoricardo.com/Legal-IA-Lab/Rompehielos-Indautor-Obras-generadas-con-IA',
-        status: 'en_proceso',
-        estado: 'tramite',
-        nuevo: esNuevo('2026-05-29'),
-        fecha: '2026-10-26',
-        anio: 2025,
-        ente: 'judicial',
-        desc:
-          'Experimento del laboratorio del Observatorio: se solicitó a INDAUTOR el registro de dos obras visuales generadas con IA (GPT-4o, 1 prompt; Midjourney, 5 prompts) declarando el uso de IA, para forzar un pronunciamiento sobre la autoría humana asistida. INDAUTOR desechó ambos registros (jun-2025) y el TFJA (Sala de Propiedad Intelectual, exp. 1637/25-EPI-01-10) ratificó las negativas en mayo de 2026: “es la IA quien materializa la idea”. El expediente documenta dos amparos admitidos: 558/2026 (Midjourney) y 566/2026 (GPT-4o). No es un tercer caso judicial.',
-      });
-      addConn('t:derechos-autor', { id: 't:derechos-autor', label: 'derechos autor', type: 'tema', val: 3 }, labId, true);
-      addConn('t:propiedad-intelectual', { id: 't:propiedad-intelectual', label: 'propiedad intelectual', type: 'tema', val: 3 }, labId);
-      addConn('p:aldo-ricardo-rodriguez-cortes', { id: 'p:aldo-ricardo-rodriguez-cortes', label: 'Aldo Ricardo Rodríguez Cortés', type: 'persona', val: 3, ente: 'judicial' }, labId);
-    }
+    // Los amparos reales de Rompehielos (558/2026 y 566/2026) ya viven en casos_ia
+    // vía data/casos-ia-editoriales.ts, por lo que no se duplica un nodo sintético lab:*.
 
     // materializar conectores con grado suficiente
     // (excepción: las PERSONAS de un litigio —quejosos, demandados— importan aunque
@@ -247,7 +222,7 @@ export async function GET() {
     const hubItems = new Map<string, Set<string>>(); // hub -> items que conecta
     for (const { node, links: ls } of pend.values()) {
       const esParteDeCaso =
-        node.type === 'persona' && ls.some((l) => l.source.startsWith('j:') || l.source.startsWith('lab:'));
+        node.type === 'persona' && ls.some((l) => l.source.startsWith('j:'));
       if (ls.length >= MIN_DEG || esParteDeCaso) {
         node.val = Math.min(3 + ls.length * 1.15, 42); // tamaño según cuántos conecta (jerarquía fuerte)
         nodes.set(node.id, node);
@@ -355,7 +330,7 @@ export async function GET() {
         // OIA-004: el experimento propio (lab:*) NO cuenta como caso judicial;
         // se reporta aparte para que portada (6) y grafo digan lo mismo.
         casos: casos.length,
-        laboratorios: 1, // Rompehielos INDAUTOR (Legal-IA-Lab)
+        laboratorios: 0,
         comunidades: new Set(nodeList.map((n) => n.community).filter(Boolean)).size,
         // modo Historia: cuántos registros APARECEN cada año, por poder + sin fecha.
         // Se cuenta sobre el dataset COMPLETO (mismo universo que anuncios/iniciativas/casos

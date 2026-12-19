@@ -25,8 +25,17 @@ export default function Header() {
   if (pathname === '/' || pathname === '/en' || pathname === '/mapa-vivo' || pathname === '/en/mapa-vivo') return null;
 
   const primary = [['/legislacion', t.legislacion], ['/casos-ia', t.casos], ['/hemeroteca', t.hemeroteca]];
-  const secondary = [['/', t.tracker], ['/recap', t.recap], ['/actividad', t.actividad], ['/mapa-vivo', t.mapaVivo],
-    ['/metodologia', t.metodologia], ['/informe-2026', t.informe]];
+  const secondary = [
+    ['/', t.tracker],
+    ['/proceso-legislativo', t.proceso],
+    ['/grafo', t.grafo],
+    ['/informe-2026', t.informe],
+    ['/recap', t.recap],
+    ['/ia-pi', t.iaPi],
+    ['/historial', t.actividad],
+    ['/mapa-vivo', t.mapaVivo],
+    ['/metodologia', t.metodologia],
+  ];
   const current = (href: string) => pathname === p(href) || (href !== '/' && pathname.startsWith(p(href) + '/'));
   const more = isEn ? 'More' : 'Más';
 

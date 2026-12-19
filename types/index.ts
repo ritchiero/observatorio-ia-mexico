@@ -1,6 +1,6 @@
 import { Timestamp } from 'firebase/firestore';
 
-export type StatusType = 'prometido' | 'en_desarrollo' | 'operando' | 'incumplido' | 'abandonado';
+export type StatusType = 'prometido' | 'en_desarrollo' | 'operando' | 'concluido' | 'incumplido' | 'abandonado';
 
 export type FuenteTipo = 'anuncio_original' | 'nota_prensa' | 'declaracion' | 'transparencia' | 'otro';
 
@@ -43,11 +43,25 @@ export interface Anuncio {
   status: StatusType;
   actualizaciones: Actualizacion[];
   creadoManualmente: boolean;
+  nivelRevision?: 'automatizado' | 'humano' | 'editorial';
+  ultimaVerificacionAt?: Timestamp | string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }
 
-export type ActividadTipo = 'nuevo_anuncio' | 'cambio_status' | 'actualizacion' | 'agente_ejecutado' | 'agente_parcial' | 'agente_fallo' | 'anuncio_manual' | 'nueva_iniciativa' | 'correccion';
+export type ActividadTipo =
+  | 'nuevo_anuncio'
+  | 'cambio_status'
+  | 'actualizacion'
+  | 'agente_ejecutado'
+  | 'agente_ejecuta'
+  | 'agente_parcial'
+  | 'agente_fallo'
+  | 'anuncio_manual'
+  | 'edicion_manual'
+  | 'nueva_iniciativa'
+  | 'nuevo_caso'
+  | 'correccion';
 
 export interface ActividadLog {
   id: string;
@@ -55,6 +69,10 @@ export interface ActividadLog {
   tipo: ActividadTipo;
   anuncioId?: string;
   anuncioTitulo?: string;
+  iniciativaId?: string;
+  iniciativaTitulo?: string;
+  casoId?: string;
+  casoNombre?: string;
   descripcion: string;
 }
 
@@ -439,6 +457,7 @@ export interface IniciativaLegislativa {
   entidadFederativa?: string; // Estado o 'Federal' para iniciativas federales
   descripcion: string;
   status: IniciativaStatus;
+  estatus?: string;
   
   // Categorización
   tipo: IniciativaTipo;
@@ -460,15 +479,29 @@ export interface IniciativaLegislativa {
   resumen?: string; // Resumen de qué propone la iniciativa
   categoriasImpacto?: CategoriaImpacto[]; // Categorías afectadas
   
-  // Verificación con IA
+  // Verificación con IA / revisión editorial
   estadoVerificacion?: 'verificado' | 'revision' | 'pendiente';
   fechaVerificacion?: string;
+  nivelRevision?: 'automatizado' | 'humano' | 'editorial';
+  comision?: string;
+  urlPDFBackup?: string;
+  articuloSlug?: string;
+  articuloMD?: string;
+  articuloResumen?: string;
+  deteccion?: {
+    relevancia?: string;
+    menciones?: number;
+    evidencia?: string;
+    anexo?: string;
+    cuerpoNoDisponible?: boolean;
+  };
   
   // Categoría temática
   categoriaTema?: CategoriaTema;
   
   // Metadata
   creadoManualmente: boolean;
+  ultimaVerificacionAt?: Timestamp | string;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }

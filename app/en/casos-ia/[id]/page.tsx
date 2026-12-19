@@ -5,12 +5,15 @@ import DetalleEnBreve from '@/components/DetalleEnBreve';
 import { useState, useEffect, use } from 'react';
 import { ZONA_FECHAS } from '@/lib/utils';
 import Link from 'next/link';
-import { ArrowLeft, FileText, ExternalLink, Calendar, Building, Scale, AlertCircle, ChevronRight, Users, BookOpen } from 'lucide-react';
-import { CasoIA, TemaIA, Criterio } from '@/types/casos-ia';
+import { ArrowLeft, FileText, ExternalLink, Calendar, Building, Scale, AlertCircle, AlertTriangle, ChevronRight, Users, BookOpen } from 'lucide-react';
+import { CasoIA, TemaIA, Criterio, criteriosDelCaso, getTipoCriterio, urlSjfTesis, citaJuridicaCaso } from '@/types/casos-ia';
 import { TEMAS_IA_EN, MATERIAS_EN, getTipoCriterioEn } from '@/lib/i18n/labels-en';
 import { fetchOverlayEn } from '@/lib/i18n/client';
 import NivelConfianzaBadgeEn from '@/components/NivelConfianzaBadgeEn';
+import NivelRevisionBadge from '@/components/NivelRevisionBadge';
 import FolioBadge from '@/components/FolioBadge';
+import CitaYCorreccion from '@/components/CitaYCorreccion';
+import ExpedientesRelacionados from '@/components/ExpedientesRelacionados';
 import { PrecedentArtwork } from '@/components/PrecedentCards';
 import precedentStyles from '@/components/precedent-cards.module.css';
 
@@ -191,11 +194,11 @@ export default function CasoDetallePageEn({ params }: { params: Promise<{ id: st
   const estadoBadge = getEstadoBadge(caso.estado);
   const temaInfo = getTemaInfo(caso.temaIA);
 
-  // Support multiple criterios (legal standards) or a single one
-  const criteriosArray = caso.criterios && caso.criterios.length > 0
-    ? caso.criterios
-    : (caso.criterio?.tiene ? [caso.criterio] : []);
+  const criteriosArray = criteriosDelCaso(caso);
   const tieneCriterio = criteriosArray.length > 0;
+  const fechaHero = caso.trayectoria?.[0]?.fechaIngreso || caso.fechaReferencia;
+  const tienePartes = Boolean(caso.partes?.actor?.trim() || caso.partes?.demandado?.trim());
+  const nivelRevision = caso.fechaRegistroEditorial || tieneCriterio ? 'editorial' : 'verificado_ia';
 
   return (
     <div className="min-h-screen bg-white">
@@ -234,6 +237,7 @@ export default function CasoDetallePageEn({ params }: { params: Promise<{ id: st
               </span>
             )}
             <NivelConfianzaBadgeEn item={caso} size="md" />
+            <NivelRevisionBadge nivel={nivelRevision} fechaActualizacion={caso.fechaActualizacion || caso.updatedAt || caso.fechaRegistroEditorial} locale="en" />
             <FolioBadge folio={caso.folio} locale="en" />
           </div>
 
@@ -254,10 +258,10 @@ export default function CasoDetallePageEn({ params }: { params: Promise<{ id: st
                   <FileText size={16} />
                   <span className="font-mono">{caso.expedienteActual}</span>
                 </span>
-                {caso.trayectoria && caso.trayectoria.length > 0 && caso.trayectoria[0].fechaIngreso && (
+                {fechaHero && Number.isFinite(Date.parse(fechaHero)) && (
                   <span className="flex items-center gap-2">
                     <Calendar size={16} />
-                    {formatFecha(caso.trayectoria[0].fechaIngreso)}
+                    {formatFecha(fechaHero)}
                   </span>
                 )}
               </div>
@@ -290,7 +294,11 @@ export default function CasoDetallePageEn({ params }: { params: Promise<{ id: st
           <div className="lg:col-span-2 space-y-8">
 
             {/* ===== CRITERIOS (Lo más importante) ===== */}
-            {tieneCriterio && criteriosArray.map((criterio, criterioIdx) => (
+            {tieneCriterio && criteriosArray.map((criterio, criterioIdx) => {
+              const tipoEn = getTipoCriterioEn(criterio.tipo);
+              const tipoMeta = getTipoCriterio(criterio.tipo);
+              const sjfUrl = urlSjfTesis(criterio.registro);
+              return (
               <section key={criterioIdx} className="bg-gradient-to-br from-purple-50 to-indigo-50 border border-purple-200 rounded-2xl p-6 md:p-8">
                 <div className="flex flex-wrap items-center gap-2 mb-4">
                   <h2 className="font-serif-display text-2xl font-light text-purple-900">
@@ -303,16 +311,50 @@ export default function CasoDetallePageEn({ params }: { params: Promise<{ id: st
                     </span>
                   )}
                   {criterio.registro && criterio.registro !== 'No aplica' && (
-                    <span className="text-xs font-mono px-2 py-1 bg-purple-100 text-purple-600 rounded-lg">
-                      Record No. {criterio.registro}
-                    </span>
+                    sjfUrl ? (
+                      <a
+                        href={sjfUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-mono px-2 py-1 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition-colors"
+                      >
+                        SJF Record {criterio.registro}
+                        <ExternalLink size={11} />
+                      </a>
+                    ) : (
+                      <span className="text-xs font-mono px-2 py-1 bg-purple-100 text-purple-600 rounded-lg">
+                        Record No. {criterio.registro}
+                      </span>
+                    )
                   )}
                 </div>
 
-                {/* Tipo, época y datos */}
+                {criterio.sustituidaPor && (
+                  <div className="mb-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
+                    <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />
+                    <div>
+                      <p className="font-semibold uppercase tracking-wider text-[11px] text-amber-800 mb-0.5">
+                        Validity / superseded standard
+                      </p>
+                      <p>
+                        {criterio.sustituidaPor.nota}{' '}
+                        {criterio.sustituidaPor.id && (
+                          <Link href={`/en/casos-ia/${criterio.sustituidaPor.id}`} className="underline font-semibold">
+                            View current precedent →
+                          </Link>
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Tipo, obligatoriedad, época y datos */}
                 <div className="flex flex-wrap gap-2 mb-4">
                   <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-semibold font-sans-tech bg-purple-100 text-purple-700 border border-purple-200">
-                    {getTipoCriterioEn(criterio.tipo).emoji} {getTipoCriterioEn(criterio.tipo).label}
+                    {tipoEn.emoji} {tipoEn.label}
+                  </span>
+                  <span className="inline-flex items-center px-3 py-1.5 rounded-lg text-xs font-sans-tech bg-white text-purple-800 border border-purple-200/80">
+                    {tipoMeta.obligatoriedadEn}
                   </span>
                   {criterio.epoca && (
                     <span className="inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-sans-tech bg-white/50 text-purple-700">
@@ -492,6 +534,59 @@ export default function CasoDetallePageEn({ params }: { params: Promise<{ id: st
                   </div>
                 )}
 
+                {/* Legal definitions, distinctive elements & precedent */}
+                {criterio.definicionesJuridicas && Object.keys(criterio.definicionesJuridicas).length > 0 && (
+                  <div className="mt-4 bg-white rounded-xl p-5 border border-purple-100">
+                    <h4 className="text-xs font-sans-tech font-semibold text-purple-700 uppercase tracking-wider mb-3">
+                      Legal definitions
+                    </h4>
+                    <dl className="space-y-2 text-sm">
+                      {Object.entries(criterio.definicionesJuridicas).map(([k, v]) => (
+                        <div key={k}>
+                          <dt className="font-semibold text-purple-900 capitalize">{k.replace(/_/g, ' ')}</dt>
+                          <dd className="text-purple-800">{v}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                )}
+
+                {criterio.elementosDistintivos && (Array.isArray(criterio.elementosDistintivos) ? criterio.elementosDistintivos.length > 0 : Object.keys(criterio.elementosDistintivos).length > 0) && (
+                  <div className="mt-4 bg-white/80 rounded-xl p-4 border border-purple-100">
+                    <h4 className="text-xs font-sans-tech font-semibold text-purple-700 uppercase tracking-wider mb-2">
+                      Key elements
+                    </h4>
+                    {Array.isArray(criterio.elementosDistintivos) ? (
+                      <ul className="space-y-1 text-sm text-purple-900">
+                        {criterio.elementosDistintivos.map((el, i) => (
+                          <li key={i} className="flex items-start gap-2">
+                            <span className="text-purple-400">•</span>
+                            <span>{el}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <dl className="space-y-2 text-sm">
+                        {Object.entries(criterio.elementosDistintivos).map(([k, v]) => (
+                          <div key={k}>
+                            <dt className="font-semibold text-purple-900 capitalize">{k.replace(/_/g, ' ')}</dt>
+                            <dd className="text-purple-800">{v}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                  </div>
+                )}
+
+                {criterio.precedenteEstablecido && (
+                  <div className="mt-4 bg-white/70 rounded-lg p-4 border border-purple-100">
+                    <h4 className="text-xs font-sans-tech font-semibold text-purple-700 uppercase tracking-wider mb-1">
+                      Precedent established
+                    </h4>
+                    <p className="text-sm text-purple-900 leading-relaxed">{criterio.precedenteEstablecido}</p>
+                  </div>
+                )}
+
                 {/* Confirmación posterior */}
                 {criterio.confirmacionPosterior && (
                   <div className="mt-4 bg-green-50 rounded-lg p-4 border border-green-200">
@@ -512,15 +607,25 @@ export default function CasoDetallePageEn({ params }: { params: Promise<{ id: st
                     <Building size={14} />
                     {criterio.instanciaEmisora}
                   </span>
+                  {criterio.expedienteOrigen && (
+                    <span className="text-xs font-mono text-purple-700">· Origin: {criterio.expedienteOrigen}</span>
+                  )}
                   {criterio.magistradoPonente && (
                     <span>· Reporting judge: {criterio.magistradoPonente}</span>
+                  )}
+                  {criterio.fechaResolucion && (
+                    <span className="text-xs text-purple-500">· Decided: {formatFecha(criterio.fechaResolucion)}</span>
+                  )}
+                  {criterio.fechaPublicacion && (
+                    <span className="text-xs text-purple-500">· Published: {formatFecha(criterio.fechaPublicacion)}</span>
                   )}
                   {criterio.publicacion && (
                     <span className="text-xs text-purple-500">· {criterio.publicacion}</span>
                   )}
                 </div>
               </section>
-            ))}
+              );
+            })}
 
             {/* ===== ELEMENTO IA ===== */}
             <section className="bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-100 rounded-xl p-6">
@@ -675,28 +780,34 @@ export default function CasoDetallePageEn({ params }: { params: Promise<{ id: st
           {/* ===== SIDEBAR (1/3) ===== */}
           <div className="space-y-6">
             {/* Partes */}
-            <div className="bg-gray-50 border border-gray-200/50 rounded-xl p-5">
-              <h3 className="font-sans-tech text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-2">
-                <Users size={16} />
-                Parties
-              </h3>
-              <div className="space-y-4">
-                <div>
-                  <span className="text-xs text-gray-400 uppercase">Plaintiff</span>
-                  <p className="font-sans-tech text-gray-900 font-medium">{caso.partes.actor}</p>
+            {tienePartes && (
+              <div className="bg-gray-50 border border-gray-200/50 rounded-xl p-5">
+                <h3 className="font-sans-tech text-sm font-semibold text-gray-400 uppercase tracking-wider mb-4 flex items-center gap-2">
+                  <Users size={16} />
+                  Parties
+                </h3>
+                <div className="space-y-4">
+                  {caso.partes?.actor?.trim() && (
+                    <div>
+                      <span className="text-xs text-gray-400 uppercase">Plaintiff</span>
+                      <p className="font-sans-tech text-gray-900 font-medium">{caso.partes.actor}</p>
+                    </div>
+                  )}
+                  {caso.partes?.demandado?.trim() && (
+                    <div>
+                      <span className="text-xs text-gray-400 uppercase">Defendant</span>
+                      <p className="font-sans-tech text-gray-900 font-medium">{caso.partes.demandado}</p>
+                    </div>
+                  )}
+                  {caso.partes?.terceros?.trim() && (
+                    <div>
+                      <span className="text-xs text-gray-400 uppercase">Interested third parties</span>
+                      <p className="font-sans-tech text-gray-700 text-sm">{caso.partes.terceros}</p>
+                    </div>
+                  )}
                 </div>
-                <div>
-                  <span className="text-xs text-gray-400 uppercase">Defendant</span>
-                  <p className="font-sans-tech text-gray-900 font-medium">{caso.partes.demandado}</p>
-                </div>
-                {caso.partes.terceros && (
-                  <div>
-                    <span className="text-xs text-gray-400 uppercase">Interested third parties</span>
-                    <p className="font-sans-tech text-gray-700 text-sm">{caso.partes.terceros}</p>
-                  </div>
-                )}
               </div>
-            </div>
+            )}
 
             {/* Info del caso */}
             <div className="bg-gray-50 border border-gray-200/50 rounded-xl p-5">
@@ -792,28 +903,62 @@ export default function CasoDetallePageEn({ params }: { params: Promise<{ id: st
                   <NivelConfianzaBadgeEn item={caso} size="sm" />
                 </div>
                 <div className="space-y-3">
-                  {caso.fuentes.map((fuente, idx) => (
-                    <a
-                      key={idx}
-                      href={fuente.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block p-3 bg-white border border-gray-200 rounded-lg hover:border-purple-300 transition-colors group"
-                    >
-                      <p className="text-sm text-gray-900 group-hover:text-purple-700 line-clamp-2">{fuente.titulo}</p>
-                      {fuente.medio && (
-                        <p className="text-xs text-gray-400 mt-1">{fuente.medio}</p>
-                      )}
-                      {fuente.fecha && (
-                        <p className="text-xs text-gray-400 mt-0.5">{formatFecha(fuente.fecha)}</p>
-                      )}
-                    </a>
-                  ))}
+                  {caso.fuentes.map((fuente, idx) => {
+                    const urlValida = typeof fuente.url === 'string' && /^https?:\/\//i.test(fuente.url);
+                    return urlValida ? (
+                      <a
+                        key={idx}
+                        href={fuente.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block p-3 bg-white border border-gray-200 rounded-lg hover:border-purple-300 transition-colors group"
+                      >
+                        <p className="text-sm text-gray-900 group-hover:text-purple-700 line-clamp-2">{fuente.titulo}</p>
+                        {fuente.medio && (
+                          <p className="text-xs text-gray-400 mt-1">{fuente.medio}</p>
+                        )}
+                        {fuente.fecha && (
+                          <p className="text-xs text-gray-400 mt-0.5">{formatFecha(fuente.fecha)}</p>
+                        )}
+                      </a>
+                    ) : (
+                      <div
+                        key={idx}
+                        className="block p-3 bg-white/70 border border-dashed border-gray-200 rounded-lg"
+                      >
+                        <p className="text-sm text-gray-600 line-clamp-2">{fuente.titulo}</p>
+                        {fuente.medio && <p className="text-xs text-gray-400 mt-1">{fuente.medio}</p>}
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             )}
           </div>
         </div>
+
+        <ExpedientesRelacionados
+          origen={{
+            id: caso.id,
+            pilar: 'caso',
+            titulo: caso.nombre,
+            tribunal: caso.tribunalActual,
+            materia: caso.materia,
+            temas: [caso.temaIA, caso.subtema].filter(Boolean) as string[],
+            texto: `${caso.resumen || ''} ${caso.elementoIA || ''} ${caso.hechos || ''}`,
+          }}
+          locale="en"
+        />
+
+        <CitaYCorreccion
+          titulo={caso.nombre}
+          ruta={`/en/casos-ia/${caso.id}`}
+          folio={caso.folio}
+          fechaReferencia={fechaHero}
+          tipoRegistro="caso"
+          citaJuridica={citaJuridicaCaso(caso)}
+          locale="en"
+        />
 
         {/* Footer */}
         <div className="mt-12 pt-8 border-t border-gray-200/50">

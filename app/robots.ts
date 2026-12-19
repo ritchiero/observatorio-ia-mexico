@@ -9,7 +9,7 @@ export default function robots(): MetadataRoute.Robots {
         userAgent: '*',
         allow: '/',
         // Zonas internas / no indexables
-        disallow: ['/admin', '/api', '/dashboard', '/demo-expandible', '/ia-pi'],
+        disallow: ['/admin', '/api', '/dashboard', '/demo-expandible'],
       },
     ],
     sitemap: `${BASE}/sitemap.xml`,

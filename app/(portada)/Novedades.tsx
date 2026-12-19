@@ -37,8 +37,12 @@ const stages: Record<string, [string, string]> = {
   en_comisiones: ['En comisiones', 'In committee'],
   sin_turno_confirmado: ['Sin turno confirmado', 'Referral not confirmed'],
   presentada: ['Presentada', 'Introduced'],
+  dictaminada: ['Dictaminada', 'Reported'],
   aprobada: ['Aprobada', 'Passed'],
   publicada: ['Publicada', 'Published'],
+  desechada_termino: ['Desechada', 'Discarded'],
+  archivada: ['Archivada', 'Archived'],
+  rechazada: ['Rechazada', 'Rejected'],
   prometido: ['Anunciado', 'Announced'],
   en_desarrollo: ['En desarrollo', 'In development'],
   operando: ['Operando', 'Operational'],
@@ -91,7 +95,13 @@ function Story({ item, locale }: { item: Entrada; locale: Locale }) {
   const title = note?.titulo || displayTitles[r.id]?.[index] || r.titulo || r.nombre || '';
   const statusRaw = r.estatus || r.status || r.estado;
   const status = note?.estado ?? (statusRaw ? stages[statusRaw]?.[index] : undefined);
-  const summary = note?.resumen ?? editorialSummaries[r.id]?.[index];
+  const rawFallback = (r.articuloResumen || r.resumen || r.descripcion || '').replace(/\s+/g, ' ').trim();
+  const clippedFallback = rawFallback
+    ? rawFallback.length > 150
+      ? `${rawFallback.slice(0, 147).replace(/\s+\S*$/, '')}…`
+      : rawFallback
+    : undefined;
+  const summary = note?.resumen ?? editorialSummaries[r.id]?.[index] ?? clippedFallback;
   return (
     <article className={styles.card}>
       <header className={`font-serif-display ${styles.title} ${title.length > 105 ? styles.longTitle : ''}`}>
@@ -222,7 +232,7 @@ export default function Novedades({ iniciativas, anuncios, casos, loading, local
             <div className="flex flex-wrap gap-x-1.5"><dt>{t.review}:</dt><dd className="font-semibold text-[#20231d]">{review?.fecha ? <EntryDate value={review.fecha} locale={locale} /> : t.unknown}</dd></div>
           </dl>
           <div className="flex flex-wrap gap-x-5 font-sans-tech text-sm font-semibold text-[#273d31]">
-            <Link href={`${prefix}/actividad`} className="inline-flex min-h-11 items-center gap-1.5 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">{t.activity}<ArrowRight size={14} aria-hidden="true" /></Link>
+            <Link href={`${prefix}/historial`} className="inline-flex min-h-11 items-center gap-1.5 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">{t.activity}<ArrowRight size={14} aria-hidden="true" /></Link>
             <Link id="metodologia" href={`${prefix}/metodologia`} className="inline-flex min-h-11 items-center gap-1.5 scroll-mt-24 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2">{t.method}<ArrowRight size={14} aria-hidden="true" /></Link>
           </div>
         </div>

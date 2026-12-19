@@ -103,7 +103,7 @@ export default function HeroSectionGlassEn({ stats, legStats, casosStats, loadin
     return () => mq.removeEventListener('change', onChange);
   }, []);
 
-  const navItems: [string, string][] = [[navT.tracker, '/en'], [navT.legislacion, '/en/legislacion'], [navT.casos, '/en/casos-ia'], [navT.hemeroteca, '/en/hemeroteca'], [navT.recap, '/en/recap'], [navT.actividad, '/en/actividad'], [navT.informe, '/en/informe-2026']];
+  const navItems: [string, string][] = [[navT.tracker, '/en'], [navT.legislacion, '/en/legislacion'], [navT.proceso, '/en/proceso-legislativo'], [navT.casos, '/en/casos-ia'], [navT.hemeroteca, '/en/hemeroteca'], [navT.recap, '/en/recap'], [navT.actividad, '/en/historial'], [navT.informe, '/en/informe-2026']];
 
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -291,12 +291,10 @@ export default function HeroSectionGlassEn({ stats, legStats, casosStats, loadin
           </div>
 
           <div className="mt-12 flex flex-wrap gap-3">
-            <MetricPill n={nAnuncios} l="Announcements" c={T.cyan} href="/en" />
-            {/* OIA-002: "Productos" era engañoso — son anuncios en estado operando
-                (incluye cursos, convenios, políticas), no sólo productos utilizables */}
-            <MetricPill n={nProductos} l="Operating" c={T.blue} href="/en" />
-            <MetricPill n={nIniciativas} l="Bills" c={T.green} href="/en/legislacion" />
-            <MetricPill n={nCasos} l="Cases" c={T.violet} href="/en/casos-ia" />
+            <MetricPill n={nAnuncios} l="Announcements" c={T.cyan} href="#tracker" />
+            <MetricPill n={nProductos} l="Operating" c={T.blue} href="/en?status=operando#tracker" />
+            <MetricPill n={nIniciativas} l="Bills" c={T.green} href="#legislacion" />
+            <MetricPill n={nCasos} l="Cases" c={T.violet} href="#precedentes" />
           </div>
         </div>
 

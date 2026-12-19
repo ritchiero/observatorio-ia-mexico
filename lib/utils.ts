@@ -10,6 +10,7 @@ export function getStatusColor(status: StatusType): string {
     prometido: 'bg-yellow-500',
     en_desarrollo: 'bg-blue-500',
     operando: 'bg-green-500',
+    concluido: 'bg-teal-500',
     incumplido: 'bg-red-500',
     abandonado: 'bg-gray-500',
   };
@@ -21,6 +22,7 @@ export function getStatusLabel(status: StatusType): string {
     prometido: 'Prometido',
     en_desarrollo: 'En Desarrollo',
     operando: 'Operando',
+    concluido: 'Concluido',
     incumplido: 'Incumplido',
     abandonado: 'Abandonado',
   };
@@ -32,6 +34,7 @@ export function getStatusEmoji(status: StatusType): string {
     prometido: '🟡',
     en_desarrollo: '🔵',
     operando: '🟢',
+    concluido: '✅',
     incumplido: '🔴',
     abandonado: '⚫',
   };

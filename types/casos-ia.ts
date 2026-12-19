@@ -68,7 +68,7 @@ export interface Criterio {
   // Interpretación
   reglasPrincipales: string[];
   alcance: string;
-  elementosDistintivos?: Record<string, string>;
+  elementosDistintivos?: Record<string, string> | string[];
   
   // Impacto
   relevancia: string;
@@ -79,8 +79,14 @@ export interface Criterio {
     futuras?: string[];
   };
   
-  // Contexto
+  // Contexto y vigencia
   precedenteEstablecido?: string;
+  vigencia?: 'vigente' | 'superada' | 'en_revision';
+  sustituidaPor?: {
+    id?: string;
+    clave?: string;
+    nota: string;
+  };
   confirmacionPosterior?: {
     tribunal: string;
     expediente: string;
@@ -155,6 +161,8 @@ export interface CasoIA {
   fechaReferencia?: string; // Resolución o publicación documental en fichas editoriales.
   fechaCreacion?: string;
   fechaActualizacion?: string;
+  updatedAt?: string;
+  nivelRevision?: 'automatizado' | 'humano' | 'editorial';
 }
 
 // Labels para UI
@@ -184,18 +192,99 @@ export const MATERIAS: Record<MateriaCaso, string> = {
   electoral: 'Electoral',
 };
 
-export const TIPOS_CRITERIO: Record<string, { label: string; emoji: string }> = {
-  tesis_aislada: { label: 'Tesis Aislada', emoji: '📜' },
-  jurisprudencia: { label: 'Jurisprudencia', emoji: '⚖️' },
-  sentencia_pleno_desestimada: { label: 'Sentencia Pleno (Desestimada)', emoji: '🏛️' },
-  sentencia_pleno_validez: { label: 'Sentencia Pleno (Validez)', emoji: '✅' },
+export const TIPOS_CRITERIO: Record<string, { label: string; emoji: string; obligatoriedadEs: string; obligatoriedadEn: string; vinculante: 'obligatoria' | 'orientadora' | 'resolucion' }> = {
+  jurisprudencia: {
+    label: 'Jurisprudencia',
+    emoji: '⚖️',
+    obligatoriedadEs: 'Vinculante (obligatoria en su ámbito territorial/instancia)',
+    obligatoriedadEn: 'Binding precedent (mandatory within its court/circuit)',
+    vinculante: 'obligatoria',
+  },
+  'Precedente SCJN': {
+    label: 'Precedente SCJN',
+    emoji: '🏛️',
+    obligatoriedadEs: 'Precedente obligatorio SCJN (si alcanzó mayoría calificada)',
+    obligatoriedadEn: 'SCJN Precedent (binding if supermajority reached)',
+    vinculante: 'obligatoria',
+  },
+  tesis_aislada: {
+    label: 'Tesis Aislada',
+    emoji: '📜',
+    obligatoriedadEs: 'Orientadora (no obligatoria; criterio persuasivo)',
+    obligatoriedadEn: 'Persuasive / non-binding isolated thesis',
+    vinculante: 'orientadora',
+  },
+  sentencia_pleno_validez: {
+    label: 'Sentencia Pleno (Validez)',
+    emoji: '✅',
+    obligatoriedadEs: 'Resolución constitucional del Pleno SCJN',
+    obligatoriedadEn: 'SCJN Plenary constitutional ruling (upheld)',
+    vinculante: 'obligatoria',
+  },
+  sentencia_pleno_desestimada: {
+    label: 'Sentencia Pleno (Desestimada)',
+    emoji: '🏛️',
+    obligatoriedadEs: 'Desestimada sin mayoría de 8 votos (norma subsiste sin precedente vinculante)',
+    obligatoriedadEn: 'Dismissed without 8-vote supermajority (no binding precedent)',
+    vinculante: 'resolucion',
+  },
+  sentencia_electoral: {
+    label: 'Criterio Electoral (TEPJF)',
+    emoji: '🗳️',
+    obligatoriedadEs: 'Resolución electoral (obligatoria para partes y autoridades vinculadas)',
+    obligatoriedadEn: 'Electoral ruling (binding on parties and linked authorities)',
+    vinculante: 'resolucion',
+  },
 };
 
-// Acceso seguro a TIPOS_CRITERIO: si el `tipo` no está en el catálogo (datos
-// legados como 'Precedente SCJN'), devuelve un fallback con la etiqueta cruda
-// en vez de crashear al leer `.emoji`/`.label` de undefined.
-export function getTipoCriterio(tipo: string): { label: string; emoji: string } {
-  return TIPOS_CRITERIO[tipo] || { label: tipo || 'Criterio', emoji: '📌' };
+export function getTipoCriterio(tipo: string): {
+  label: string;
+  emoji: string;
+  obligatoriedadEs: string;
+  obligatoriedadEn: string;
+  vinculante: 'obligatoria' | 'orientadora' | 'resolucion';
+} {
+  return (
+    TIPOS_CRITERIO[tipo] || {
+      label: tipo || 'Criterio',
+      emoji: '📌',
+      obligatoriedadEs: 'Criterio documentado',
+      obligatoriedadEn: 'Documented standard',
+      vinculante: 'orientadora',
+    }
+  );
+}
+
+/** Devuelve el enlace directo al Semanario Judicial de la Federación si el registro es numérico. */
+export function urlSjfTesis(registro?: string | null): string | null {
+  if (!registro) return null;
+  const digits = String(registro).replace(/\D/g, '');
+  return digits.length >= 6 && digits.length <= 8
+    ? `https://sjf2.scjn.gob.mx/detalle/tesis/${digits}`
+    : null;
+}
+
+/** Construye una cita jurídica estándar para el caso / criterio principal. */
+export function citaJuridicaCaso(caso: Pick<CasoIA, 'nombre' | 'expedienteActual' | 'tribunalActual' | 'criterio' | 'criterios' | 'fechaReferencia'>): string | undefined {
+  const crits = criteriosDelCaso(caso);
+  const c = crits[0];
+  if (c && (c.clave || c.registro)) {
+    const partes = [
+      c.instanciaEmisora || caso.tribunalActual,
+      c.epoca ? `${c.epoca} Época` : null,
+      c.clave ? `Tesis ${c.clave}` : null,
+      c.registro && c.registro !== 'No aplica' ? `Registro digital: ${c.registro}` : null,
+      c.rubro ? `«${c.rubro}»` : null,
+      c.publicacion || (c.fechaPublicacion ? `Semanario Judicial de la Federación, ${c.fechaPublicacion}` : null),
+    ].filter(Boolean);
+    return partes.join(', ');
+  }
+  if (caso.expedienteActual || caso.tribunalActual) {
+    return [caso.tribunalActual, caso.expedienteActual, caso.fechaReferencia ? `(${caso.fechaReferencia.slice(0, 10)})` : null, `«${caso.nombre}»`]
+      .filter(Boolean)
+      .join(', ');
+  }
+  return undefined;
 }
 
 /** A case may produce several criteria; criterio is the legacy first-item alias. */

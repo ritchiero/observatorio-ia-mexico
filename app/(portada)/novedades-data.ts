@@ -13,7 +13,11 @@ export interface RegistroPortada {
   estado?: string;
   camara?: string;
   dependencia?: string;
+  descripcion?: string;
+  resumen?: string;
+  articuloResumen?: string;
   urlGaceta?: string;
+  fuenteOriginal?: string | null;
   fuentes?: Array<{ url?: string; tipo?: string }>;
 }
 
@@ -39,7 +43,7 @@ export type Entrada = {
 
 export const validDate = (s?: string): s is string => typeof s === 'string' && !!s && Number.isFinite(Date.parse(s));
 export const dateOf = (s: string) => Date.parse(s);
-function publicUrl(s?: string) {
+function publicUrl(s?: string | null) {
   if (typeof s !== 'string' || !s) return undefined;
   try {
     const url = new URL(s);
@@ -49,7 +53,7 @@ function publicUrl(s?: string) {
 
 export function selectEntries(activity: Actividad[], catalogs: Record<Entrada['clase'], RegistroPortada[]>, notes: readonly NotaEditorial[] = []): Entrada[] {
   const byRecord = new Map<string, Entrada>();
-  const publish = /^(?:nueva_iniciativa|nuevo_anuncio|nuevo_caso|actualizacion|cambio_status)$/;
+  const publish = /^(?:nueva_iniciativa|nuevo_anuncio|anuncio_manual|nuevo_caso|actualizacion|cambio_status)$/;
   Object.entries(catalogs).forEach(([key, records]) => {
     const clase = key as Entrada['clase'];
     if (!Array.isArray(records)) return;
@@ -68,7 +72,8 @@ export function selectEntries(activity: Actividad[], catalogs: Record<Entrada['c
       if (!validDate(fecha)) return;
       const sources = Array.isArray(registro.fuentes) ? registro.fuentes : [];
       const fuente = publicUrl(registro.urlGaceta)
-        || sources.map(source => publicUrl(source?.url)).find(Boolean);
+        || sources.map(source => publicUrl(source?.url)).find(Boolean)
+        || publicUrl(registro.fuenteOriginal);
       if (!fuente) return;
       byRecord.set(`${clase}/${registro.id}`, { registro, clase, fecha, actualizacion: updated, fechaDeRegistro, fuente, registroNuevo: validDate(recorded) ? recorded : undefined });
     });

@@ -118,6 +118,27 @@ export const casosEditoriales: readonly CasoIA[] = [
     elementoIA: 'El tribunal advirtió que la IA puede generar citas inexistentes y que las partes deben verificarlas sin importar su fuente. No estableció que el partido hubiera usado IA.',
     resultado: 'Se confirmó la sentencia impugnada en lo controvertido; se conminó al partido a conducirse de buena fe.',
     docs: [{ titulo: 'Sentencia de Sala Xalapa — SX-JG-200/2025', tipo: 'sentencia', url: tep+'SX-JG-0200-2025-' }],
+    criterios: [{
+      tiene: true,
+      tipo: 'sentencia_electoral',
+      registro: 'No aplica',
+      epoca: 'TEPJF',
+      instanciaEmisora: 'Sala Regional Xalapa del TEPJF',
+      materia: 'Electoral',
+      rubro: 'Deber de buena fe procesal y verificación de citas jurisprudenciales ante riesgo de alucinaciones de IA',
+      texto: 'Las partes tienen el deber de verificar la existencia y contenido real de los precedentes invocados en sus escritos, con independencia de si se emplearon o no herramientas de inteligencia artificial.',
+      fechaResolucion: '2025-12-23',
+      expedienteOrigen: 'SX-JG-200/2025',
+      reglasPrincipales: [
+        'Citar criterios inexistentes o alterados contraviene la buena fe procesal.',
+        'La responsabilidad de verificar cada precedente recae siempre en la parte promovente.',
+        'La conminación judicial procede sin necesidad de probar el uso de una herramienta específica de IA.',
+      ],
+      alcance: 'Resolución de Sala Regional Xalapa; estándar relevante de ética procesal en litigio electoral.',
+      relevancia: 'Primer precedente electoral documentado que aborda citas inexistentes vinculadas al riesgo de IA generativa.',
+      casosAplicables: 'Escritos de demanda, impugnación o alegatos en materia electoral.',
+      implicaciones: 'Los litigantes deben auditar toda cita jurisprudencial antes de presentarla ante órganos jurisdiccionales.',
+    }],
   }),
   alta({
     id: 'sup-rep-893-2024', nombre: 'Verificación de imágenes sintéticas de menores en propaganda',
@@ -129,6 +150,26 @@ export const casosEditoriales: readonly CasoIA[] = [
       { titulo: 'Sentencia de Sala Superior — SUP-REP-893/2024 y acumulado', tipo: 'sentencia', url: 'https://www.te.gob.mx/portal/media/SentenciasN/pdf/superior/SUP-REP-0893-2024.pdf' },
       { titulo: 'Seguimiento: SUP-RAP-214/2026', tipo: 'otro', url: 'https://www.observatorio-ia-mexico.com/casos-ia/sup-rap-214-2026' },
     ],
+    criterios: [{
+      tiene: true,
+      tipo: 'sentencia_electoral',
+      registro: 'No aplica',
+      epoca: 'TEPJF',
+      instanciaEmisora: superior,
+      materia: 'Electoral',
+      rubro: 'Obligación del INE de establecer verificación para imágenes de menores generadas o modificadas con IA en propaganda',
+      texto: 'La Sala Superior vinculó al Instituto Nacional Electoral a adecuar sus lineamientos de protección de niñas, niños y adolescentes para distinguir y verificar imágenes sintéticas o manipuladas con IA frente a imágenes de menores reales identificables.',
+      fechaResolucion: '2024-09-04',
+      expedienteOrigen: 'SUP-REP-893/2024 y SUP-REP-900/2024 acumulados',
+      reglasPrincipales: [
+        'Debe distinguirse la imagen de personas menores reales identificables de imágenes íntegramente sintéticas.',
+        'La autoridad administrativa electoral debe contar con reglas de verificación técnica ante propaganda con IA.',
+      ],
+      alcance: 'Sentencia de Sala Superior vinculante para el INE en la emisión de lineamientos.',
+      relevancia: 'Detonó la actualización normativa del INE sobre propaganda electoral con IA y protección de menores.',
+      casosAplicables: 'Procedimientos especiales sancionadores por propaganda electoral con menores e IA.',
+      implicaciones: 'Partidos y candidaturas deben acreditar el origen de imágenes con apariencia de menores y cumplir lineamientos del INE.',
+    }],
   }),
   alta({
     id: 'sre-psl-19-2025', nombre: 'Imágenes sintéticas sin aviso en la elección judicial',
@@ -137,6 +178,26 @@ export const casosEditoriales: readonly CasoIA[] = [
     elementoIA: 'El caso distingue la afectación a una persona real de las obligaciones de transparencia de la propaganda. Un voto razonado cuestionó si la investigación corroboró suficientemente el origen artificial.',
     resultado: 'No se acreditó vulneración al interés superior de la niñez; sí incumplimiento de las reglas y se impusieron amonestaciones públicas.',
     docs: [{ titulo: 'Sentencia de Sala Especializada — SRE-PSL-19/2025', tipo: 'sentencia', url: tep+'SRE-PSL-0019-2025-' }],
+    criterios: [{
+      tiene: true,
+      tipo: 'sentencia_electoral',
+      registro: 'No aplica',
+      epoca: 'TEPJF',
+      instanciaEmisora: regional,
+      materia: 'Electoral',
+      rubro: 'Separación entre daño a menores reales y deber de transparencia en propaganda sintética',
+      texto: 'Aun cuando una imagen tratada como sintética no vulnera la identidad de una persona menor real específica, su difusión sigue sujeta a las reglas de propaganda y avisos aplicables a la elección.',
+      fechaResolucion: '2025-08-25',
+      expedienteOrigen: 'SRE-PSL-19/2025',
+      reglasPrincipales: [
+        'La ausencia de una persona real identificable descarta afectación directa a derechos de imagen individual, pero no exime del cumplimiento de reglas de propaganda.',
+        'Se requiere diligencia probatoria suficiente para confirmar el origen artificial de una imagen.',
+      ],
+      alcance: 'Sentencia de Sala Regional Especializada en el proceso de elección judicial.',
+      relevancia: 'Define límites entre protección de la niñez y obligaciones de etiquetado/propaganda con IA.',
+      casosAplicables: 'Campañas electorales que emplean imágenes sintéticas.',
+      implicaciones: 'Usar imágenes generadas por IA en propaganda sin cumplir reglas de difusión puede ameritar sanción administrativa.',
+    }],
   }),
   alta({
     id: 'sre-psd-15-2025', nombre: 'Alegar que una imagen se generó con IA no acredita su origen',
@@ -145,6 +206,26 @@ export const casosEditoriales: readonly CasoIA[] = [
     elementoIA: 'Verificar cómo se generan imágenes con una aplicación no demuestra que la imagen controvertida se haya creado con esa aplicación.',
     resultado: 'La resolución del 19 de marzo declaró existentes infracciones e impuso sanciones. Esta ficha no afirma la firmeza de esa resolución.',
     docs: [{ titulo: 'Sentencia de Sala Especializada — SRE-PSD-15/2025', tipo: 'sentencia', url: tep+'SRE-PSD-0015-2025-' }],
+    criterios: [{
+      tiene: true,
+      tipo: 'sentencia_electoral',
+      registro: 'No aplica',
+      epoca: 'TEPJF',
+      instanciaEmisora: regional,
+      materia: 'Electoral',
+      rubro: 'Carga probatoria: manifestar que una imagen es producto de IA no basta para probar su origen sintético',
+      texto: 'Quien invoca como defensa que una imagen difundida en propaganda fue generada con inteligencia artificial debe aportar elementos probatorios que vinculen concretamente la imagen controvertida con su creación sintética.',
+      fechaResolucion: '2025-03-19',
+      expedienteOrigen: 'SRE-PSD-15/2025',
+      reglasPrincipales: [
+        'La sola afirmación de origen artificial no desvirtúa la apariencia de personas reales identificables.',
+        'Mostrar capacidades genéricas de una app de IA no acredita el origen técnico de la pieza denunciada.',
+      ],
+      alcance: 'Resolución de Sala Regional Especializada; criterio probatorio en procedimientos sancionadores.',
+      relevancia: 'Establece un estándar mínimo de prueba frente a la llamada "defensa de IA" en litigio.',
+      casosAplicables: 'Procedimientos donde se dispute la autenticidad u origen sintético de evidencia visual.',
+      implicaciones: 'Quienes generen contenido sintético en contextos regulados deben conservar trazabilidad o metadatos verificables.',
+    }],
   }),
   rompehielos({
     docket: '558', tribunal: 'Décimo Tercer Tribunal Colegiado en Materia Administrativa del Primer Circuito',
@@ -175,8 +256,79 @@ export function esTesisDelCaso241(c: Pick<CasoIA, 'nombre' | 'expedienteActual' 
     (/^tesis\b/i.test(c.nombre ?? '') && /\b203310[67]\b/.test(c.nombre ?? ''));
 }
 
+// Enriquecimiento editorial para jurisprudencias conocidas almacenadas en Firestore
+// sin objeto `criterio` estructurado, y trazabilidad de tesis aislada -> jurisprudencia.
+const CRITERIO_RESPALDO_POR_ID: Record<string, Criterio> = {
+  O14s7nZyZPz0Ux0HC2XV: {
+    tiene: true,
+    tipo: 'jurisprudencia',
+    clave: 'II.2o.C. J/2 K (12a.)',
+    registro: '2031640',
+    epoca: 'Duodécima',
+    instanciaEmisora: 'Segundo Tribunal Colegiado en Materia Civil del Segundo Circuito',
+    materia: 'Común',
+    rubro: 'Inteligencia artificial en la función jurisdiccional: principios éticos y límites de uso auxiliar',
+    texto: 'Criterio jurisprudencial por reiteración del Segundo Tribunal Colegiado en Materia Civil del Segundo Circuito sobre el uso ético, transparente y estrictamente auxiliar de herramientas de inteligencia artificial en la labor jurisdiccional.',
+    reglasPrincipales: [
+      'La IA es únicamente herramienta auxiliar; jamás sustituye la decisión ni la motivación judicial.',
+      'Su uso exige transparencia, supervisión humana y respeto a derechos fundamentales.',
+    ],
+    alcance: 'Jurisprudencia obligatoria para órganos jurisdiccionales del Segundo Circuito.',
+    relevancia: 'Consolida como jurisprudencia vinculante los estándares éticos del Segundo Circuito para el uso judicial de IA.',
+    casosAplicables: 'Procesos jurisdiccionales federales y locales en el ámbito del Segundo Circuito.',
+    implicaciones: 'Obliga a jueces y tribunales del Segundo Circuito a sujetar cualquier uso auxiliar de IA a verificación humana y transparencia.',
+    vigencia: 'vigente',
+  },
+  YYM004raeDDyy4eCxuHG: {
+    tiene: true,
+    tipo: 'jurisprudencia',
+    clave: 'II.2o.C. J/1 K (12a.)',
+    registro: '2031639',
+    epoca: 'Duodécima',
+    instanciaEmisora: 'Segundo Tribunal Colegiado en Materia Civil del Segundo Circuito',
+    materia: 'Común',
+    rubro: 'Inteligencia artificial como herramienta auxiliar para calcular garantías en el juicio de amparo',
+    texto: 'Jurisprudencia del Segundo Tribunal Colegiado en Materia Civil del Segundo Circuito que avala el uso auxiliar de inteligencia artificial para apoyar cálculos técnicos en la fijación de garantías en amparo, bajo revisión y motivación del juzgador.',
+    reglasPrincipales: [
+      'El cálculo auxiliar con IA debe ser verificado y motivado por la persona juzgadora.',
+      'No sustituye el arbitrio judicial ni exime de fundamentación legal.',
+    ],
+    alcance: 'Jurisprudencia obligatoria en el Segundo Circuito.',
+    relevancia: 'Primera jurisprudencia en México sobre uso de IA como apoyo cuantitativo en incidentes de suspensión en amparo.',
+    casosAplicables: 'Fijación de garantías y contragarantías en incidentes de suspensión en amparo.',
+    implicaciones: 'Habilita apoyo técnico verificable en cálculos de garantías manteniendo plena responsabilidad judicial.',
+    vigencia: 'vigente',
+  },
+};
+
+export function enriquecerCasoEditorial(c: CasoIA): CasoIA {
+  const respaldo = CRITERIO_RESPALDO_POR_ID[c.id];
+  let out = c;
+  if (respaldo && !c.criterio?.tiene && !(c.criterios && c.criterios.some((x) => x?.tiene))) {
+    out = { ...out, criterio: respaldo, criterios: [respaldo] };
+  }
+  // Trazabilidad de vigencia: tesis aislada II.2o.C.9 K superada/consolidada por jurisprudencia II.2o.C. J/2 K
+  if (out.id === 'D0YWuWHjUKj45sISuZmW' && out.criterio && !out.criterio.sustituidaPor) {
+    out = {
+      ...out,
+      criterio: {
+        ...out.criterio,
+        vigencia: 'superada',
+        sustituidaPor: {
+          id: 'O14s7nZyZPz0Ux0HC2XV',
+          clave: 'II.2o.C. J/2 K (12a.)',
+          nota: 'Este criterio aislado evolucionó y quedó consolidado como jurisprudencia obligatoria por reiteración en el Segundo Circuito.',
+        },
+      },
+    };
+  }
+  return out;
+}
+
 export function agregarCasosEditoriales(input: readonly CasoIA[]): CasoIA[] {
-  const casos = input.filter(c => !aliasCaso241.includes(c.id) && (c.id === caso241 || !esTesisDelCaso241(c)));
+  const casos = input
+    .filter(c => !aliasCaso241.includes(c.id) && (c.id === caso241 || !esTesisDelCaso241(c)))
+    .map(enriquecerCasoEditorial);
   const ids = new Set(casos.map(c => c.id));
   const expedientes = new Set(casos.map(clave));
   return [

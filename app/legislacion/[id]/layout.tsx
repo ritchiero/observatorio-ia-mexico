@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { entidadDe } from '@/lib/camaras';
 
 // SEO server-side de la ficha de INICIATIVA. Igual que anuncios: título/descripción
 // ya existían, pero faltaba imagen OG, twitter card y JSON-LD. La página es client;
@@ -41,16 +42,20 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function Layout({ children, params }: { children: ReactNode; params: Promise<{ id: string }> }) {
   const { id } = await params;
   const i = await getIniciativa(id);
+  const rawStatus = (str(i?.estatus) || str(i?.status)).toLowerCase();
+  const esVigente = /publicad|vigente/.test(rawStatus);
+  const jurisdiccion = i ? entidadDe(i as { entidadFederativa?: string; camara?: string; titulo?: string }) : 'México';
   const jsonLd =
     i?.titulo &&
     JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'Legislation',
       name: clip(i.titulo, 160),
-      description: clip(i.descripcion, 300),
+      description: clip(i.descripcion || i.resumen, 300),
       legislationDate: str(i.fecha) || undefined,
-      legislationJurisdiction: 'México',
-      legislationType: 'Proposed',
+      legislationJurisdiction: jurisdiccion === 'Federal' ? 'México' : `${jurisdiccion}, México`,
+      legislationType: esVigente ? 'Enacted' : 'Proposed',
+      legislationLegalForce: esVigente ? 'InForce' : undefined,
       creativeWorkStatus: str(i.estatus) || str(i.status) || undefined,
       inLanguage: 'es-MX',
       sponsor: str(i.proponente) ? { '@type': 'Person', name: str(i.proponente) } : undefined,

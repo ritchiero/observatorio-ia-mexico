@@ -67,7 +67,16 @@ interface EventoTimelineResponse {
   titulo: string;
   descripcion: string;
   impacto: 'positivo' | 'neutral' | 'negativo';
-  fuentes: Array<{ url: string; titulo: string; fecha?: string }>;
+  fuentes: Array<{
+    url: string;
+    titulo: string;
+    fecha?: string;
+    medio?: string;
+    tipo?: string;
+    descripcion?: string;
+    waybackUrl?: string;
+    accesible?: boolean | null;
+  }>;
   citaTextual?: string;
   responsable?: string;
   createdAt?: string;
@@ -88,11 +97,16 @@ export async function obtenerEventosTimeline(anuncioId: string): Promise<EventoT
   return snapshot.docs.map(doc => {
     const data = doc.data();
     
-    // Convertir fechas de fuentes
+    // Convertir fechas de fuentes preservando metadatos editoriales (medio, tipo, respaldo)
     const fuentes = (data.fuentes || []).map((f: Record<string, unknown>) => ({
       url: f.url as string,
       titulo: f.titulo as string,
       fecha: (convertTimestamp(f.fecha) || f.fecha) as string,
+      ...(typeof f.medio === 'string' && f.medio.trim() ? { medio: f.medio.trim() } : {}),
+      ...(typeof f.tipo === 'string' ? { tipo: f.tipo } : {}),
+      ...(typeof f.descripcion === 'string' ? { descripcion: f.descripcion } : {}),
+      ...(typeof f.waybackUrl === 'string' ? { waybackUrl: f.waybackUrl } : {}),
+      ...(typeof f.accesible === 'boolean' ? { accesible: f.accesible } : {}),
     }));
 
     return {

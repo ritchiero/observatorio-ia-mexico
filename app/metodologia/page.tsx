@@ -163,6 +163,14 @@ export default async function MetodologiaPage() {
               </div>
             </div>
           </div>
+          <div className="mt-6 flex flex-wrap gap-3 font-sans-tech text-sm">
+            <Link
+              href="/auditoria"
+              className="inline-flex items-center gap-1.5 text-cyan-700 hover:text-cyan-900 font-medium"
+            >
+              Consultar tabla viva de auditoría de fuentes →
+            </Link>
+          </div>
         </section>
 
         {/* 03 Ejemplo de expediente (ficha real) */}
@@ -242,7 +250,8 @@ export default async function MetodologiaPage() {
             público del proyecto.
           </p>
           <div className="flex flex-wrap gap-3 font-sans-tech text-sm">
-            <Link href="/actividad" className="px-5 py-2.5 rounded-full bg-gray-900 text-white hover:bg-gray-700 transition-colors">Ver la bitácora</Link>
+            <Link href="/historial" className="px-5 py-2.5 rounded-full bg-gray-900 text-white hover:bg-gray-700 transition-colors">Ver la bitácora</Link>
+            <Link href="/auditoria" className="px-5 py-2.5 rounded-full border border-cyan-300 bg-cyan-50 text-cyan-800 hover:bg-cyan-100 transition-colors">Auditoría de fuentes</Link>
             <Link href="/grafo/tabla" className="px-5 py-2.5 rounded-full border border-gray-300 text-gray-700 hover:border-cyan-400 hover:text-cyan-700 transition-colors">Datos en tabla accesible</Link>
             <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-full border border-gray-300 text-gray-700 hover:border-cyan-400 hover:text-cyan-700 transition-colors">Reportar un error ↗</a>
           </div>

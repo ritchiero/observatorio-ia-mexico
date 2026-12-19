@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import MonitoreoLegislativo from '@/components/MonitoreoLegislativo';
+import CitaYCorreccion from '@/components/CitaYCorreccion';
 import { ArrowLeft, Calendar, ExternalLink, Play, Tv, Radio, Clock, Users, AlertCircle, Scale, Shield, Building2, Database, Lightbulb, Globe, FileText, BookOpen, ChevronRight, MessageSquareWarning, History, Landmark, ScrollText, Eye, Gavel, CheckCircle } from 'lucide-react';
 
 export const metadata = {
@@ -54,9 +55,69 @@ export default function ProcesoLegislativoPage() {
 
         <aside className="mb-8 rounded-xl border border-blue-200 bg-blue-50 p-5">
           <h2 className="font-serif-display text-xl text-slate-900">Gaceta del Senado · 10 de diciembre de 2026</h2>
-          <p className="mt-2 text-sm text-slate-700">La iniciativa de diciembre es distinta del texto de trabajo de abril que se resume abajo. El SIL indica que no se abordó en la sesión del 10 de diciembre. No se ha verificado un turno posterior ni una aprobación.</p>
-          <Link className="mt-3 inline-block text-sm font-semibold text-blue-800 underline" href="/legislacion/sil-senado-5233098">Consultar ficha y documentos oficiales</Link>
+          <p className="mt-2 text-sm text-slate-700">La iniciativa publicada en Gaceta del Senado 165643 (10 dic. 2026) es distinta del texto de trabajo de abril que se resume abajo. El SIL indica que no se abordó en la sesión del 10 de diciembre; no se ha verificado un turno posterior ni una aprobación.</p>
+          <div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold">
+            <Link className="text-blue-800 underline" href="/legislacion/sil-senado-5233098">Consultar ficha y documentos oficiales →</Link>
+            <Link className="text-emerald-800 underline" href="/legislacion">Ver catálogo legislativo completo →</Link>
+          </div>
         </aside>
+
+        {/* Comparativa estructurada de los 3 documentos federales */}
+        <section className="mb-10">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
+              <Scale size={18} className="text-blue-700" />
+            </div>
+            <div>
+              <h2 className="font-serif-display text-xl sm:text-2xl font-light text-gray-900">Comparativa de los tres textos clave en el Senado (2026)</h2>
+              <p className="text-xs text-gray-500 font-sans-tech">No son el mismo documento: distingue reforma constitucional, texto de trabajo y publicación en Gaceta</p>
+            </div>
+          </div>
+          <div className="overflow-x-auto rounded-xl border border-gray-200">
+            <table className="w-full text-xs font-sans-tech">
+              <thead>
+                <tr className="bg-slate-50 border-b border-gray-200 text-left">
+                  <th className="p-3 font-semibold text-gray-700 w-36">Dimensión</th>
+                  <th className="p-3 font-semibold text-amber-900 bg-amber-50/50">1. Reforma Art. 73 (3 feb. 2026)</th>
+                  <th className="p-3 font-semibold text-emerald-900 bg-emerald-50/50">2. Texto de trabajo LGIA v1 (abr. 2026)</th>
+                  <th className="p-3 font-semibold text-blue-900 bg-blue-50/50">3. Gaceta del Senado 165643 (10 dic. 2026)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                <tr className="bg-white">
+                  <td className="p-3 font-semibold text-gray-700">Naturaleza</td>
+                  <td className="p-3 text-gray-700">Iniciativa formal de reforma constitucional (SIL)</td>
+                  <td className="p-3 text-gray-700">Borrador / texto de trabajo de la Comisión de IA</td>
+                  <td className="p-3 text-gray-700">Iniciativa publicada en Gaceta del Senado (SIL 5233098)</td>
+                </tr>
+                <tr className="bg-gray-50/60">
+                  <td className="p-3 font-semibold text-gray-700">Promovente</td>
+                  <td className="p-3 text-gray-700">Sen. Saúl Monreal Ávila</td>
+                  <td className="p-3 text-gray-700">Comisión de IA (Sen. Rolando Zapata Bello) + 72 especialistas</td>
+                  <td className="p-3 text-gray-700">Registrada en Senado (LXVI Legislatura)</td>
+                </tr>
+                <tr className="bg-white">
+                  <td className="p-3 font-semibold text-gray-700">Alcance normativo</td>
+                  <td className="p-3 text-gray-700">Adiciona fracc. XXXII al Art. 73 CPEUM para facultar al Congreso</td>
+                  <td className="p-3 text-gray-700">223 arts. + 10 transitorios, 14 Títulos, enfoque de riesgo, SECIHTI/ATDT y neuroderechos</td>
+                  <td className="p-3 text-gray-700">Texto legislativo independiente publicado en Gaceta; distinto del borrador de abril</td>
+                </tr>
+                <tr className="bg-gray-50/60">
+                  <td className="p-3 font-semibold text-gray-700">Estado verificado</td>
+                  <td className="p-3 text-gray-700">Presentada en SIL; trámite posterior pendiente de dictamen</td>
+                  <td className="p-3 text-gray-700">Documento de consulta pública; no es dictamen aprobado ni ley vigente</td>
+                  <td className="p-3 text-gray-700">No abordada en sesión del 10 dic. 2026 según SIL; turno/aprobación no verificados</td>
+                </tr>
+                <tr className="bg-white">
+                  <td className="p-3 font-semibold text-gray-700">Expediente / fuente</td>
+                  <td className="p-3"><a href="http://sil.gobernacion.gob.mx/Archivos/Documentos/2026/02/asun_5014841_20260217_1770228073.pdf" target="_blank" rel="noopener noreferrer" className="text-amber-800 underline">PDF oficial SIL ↗</a></td>
+                  <td className="p-3"><a href="https://drive.google.com/file/d/1IVWTfK74RSVAMDs6cZ8B-WLuafOygFmO/view?usp=sharing" target="_blank" rel="noopener noreferrer" className="text-emerald-800 underline">Texto de trabajo v1 ↗</a></td>
+                  <td className="p-3"><Link href="/legislacion/sil-senado-5233098" className="text-blue-800 font-semibold underline">Ficha sil-senado-5233098 →</Link></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
 
         <section className="mb-12">
           <div className="flex items-center gap-3 mb-6">
@@ -194,7 +255,7 @@ export default function ProcesoLegislativoPage() {
           <p className="text-sm text-gray-700 font-sans-tech leading-relaxed mb-4">El marco regulatorio es la culminación de un proceso que comenzó en 2023 y se intensificó a lo largo de 2024 y 2025.</p>
           <div className="space-y-3">
             <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4"><h4 className="font-sans-tech text-sm font-semibold text-indigo-900 mb-1">Necesidad de Certeza Jurídica</h4><p className="text-xs text-gray-700 font-sans-tech leading-relaxed">El rápido avance de la IA en México generó un vacío normativo que creaba incertidumbre para la inversión y riesgos para los derechos de los ciudadanos.</p></div>
-            <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4"><h4 className="font-sans-tech text-sm font-semibold text-indigo-900 mb-1">Iniciativas Precursoras</h4><p className="text-xs text-gray-700 font-sans-tech leading-relaxed">Desde 2023, se presentaron al menos seis iniciativas en el Congreso, incluyendo propuestas del Dip. Ricardo Monreal y el Sen. Clemente Castañeda.</p></div>
+            <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4"><h4 className="font-sans-tech text-sm font-semibold text-indigo-900 mb-1">Iniciativas Precursoras y Panorama Nacional</h4><p className="text-xs text-gray-700 font-sans-tech leading-relaxed">Desde 2023 se han presentado decenas de iniciativas federales y estatales sobre inteligencia artificial (incluyendo propuestas pioneras del Dip. Ricardo Monreal y el Sen. Clemente Castañeda). Puedes consultar y comparar el inventario completo en el <Link href="/legislacion" className="text-indigo-700 underline font-medium">catálogo legislativo del Observatorio</Link>.</p></div>
             <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4"><h4 className="font-sans-tech text-sm font-semibold text-indigo-900 mb-1">Proceso de Parlamento Abierto</h4><p className="text-xs text-gray-700 font-sans-tech leading-relaxed">La Comisión de IA del Senado, presidida por el Sen. Rolando Rodrigo Zapata Bello, realizó 6 conversatorios con 72 expertos, cuyas 34 recomendaciones constituyen el núcleo de la propuesta.</p></div>
             <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4"><h4 className="font-sans-tech text-sm font-semibold text-indigo-900 mb-1">Influencia Internacional</h4><p className="text-xs text-gray-700 font-sans-tech leading-relaxed">Inspirada en la Ley de IA de la UE, adoptando enfoque de clasificación de riesgos. La definición mexicana de IA es más amplia que la europea e incluye explícitamente la IA generativa.</p></div>
             <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4"><h4 className="font-sans-tech text-sm font-semibold text-indigo-900 mb-1">Nota Inédita de Transparencia</h4><p className="text-xs text-gray-700 font-sans-tech leading-relaxed">La propia LGIA v1 incluye una "Nota de Transparencia y Buenas Prácticas Editoriales" donde la Comisión reconoce haber usado herramientas de IA generativa para tareas auxiliares de revisión formal del texto, bajo supervisión humana permanente. Esto es inédito en la legislación mexicana.</p></div>
@@ -242,8 +303,10 @@ export default function ProcesoLegislativoPage() {
               <div className="flex items-start gap-4 relative"><div className="w-8 h-8 rounded-full bg-orange-200 flex items-center justify-center flex-shrink-0 z-10"><div className="w-2 h-2 rounded-full bg-orange-500" /></div><div className="flex-1 pb-2"><p className="text-xs font-sans-tech font-semibold text-gray-500">16 oct. 2025</p><p className="text-sm font-sans-tech mt-0.5 text-gray-700">La Comisión de IA aprueba su plan de trabajo anual, priorizando la creación de la Ley General de IA.</p></div></div>
               <div className="flex items-start gap-4 relative"><div className="w-8 h-8 rounded-full bg-orange-200 flex items-center justify-center flex-shrink-0 z-10"><div className="w-2 h-2 rounded-full bg-orange-500" /></div><div className="flex-1 pb-2"><p className="text-xs font-sans-tech font-semibold text-gray-500">3 feb. 2026</p><p className="text-sm font-sans-tech mt-0.5 text-gray-700">El Sen. Saúl Monreal Ávila presenta la iniciativa formal para reformar únicamente el Artículo 73 de la Constitución (adición de fracción XXXII).</p></div></div>
               <div className="flex items-start gap-4 relative"><div className="w-8 h-8 rounded-full bg-orange-200 flex items-center justify-center flex-shrink-0 z-10"><div className="w-2 h-2 rounded-full bg-orange-500" /></div><div className="flex-1 pb-2"><p className="text-xs font-sans-tech font-semibold text-gray-500">17 feb. 2026</p><p className="text-sm font-sans-tech mt-0.5 text-gray-700">La Cámara de Diputados aprueba por unanimidad (442 votos) la reforma para sancionar deepfakes de contenido sexual. Remitida al Senado.</p></div></div>
-              <div className="flex items-start gap-4 relative"><div className="w-8 h-8 rounded-full bg-orange-500 ring-4 ring-orange-100 flex items-center justify-center flex-shrink-0 z-10"><div className="w-2 h-2 rounded-full bg-white" /></div><div className="flex-1 pb-2 bg-orange-50 border border-orange-200 rounded-xl p-3 -mt-1"><p className="text-xs font-sans-tech font-semibold text-orange-700">25 feb. 2026</p><p className="text-sm font-sans-tech mt-0.5 text-orange-900 font-medium">Fecha anunciada anteriormente; la votación no está acreditada en este corte documental.</p></div></div>
-              <div className="flex items-start gap-4 relative"><div className="w-8 h-8 rounded-full bg-orange-500 ring-4 ring-orange-100 flex items-center justify-center flex-shrink-0 z-10"><div className="w-2 h-2 rounded-full bg-white" /></div><div className="flex-1 pb-2 bg-orange-50 border border-orange-200 rounded-xl p-3 -mt-1"><p className="text-xs font-sans-tech font-semibold text-orange-700">26 feb. 2026</p><p className="text-sm font-sans-tech mt-0.5 text-orange-900 font-medium">Convocatoria al foro "Del Senado a la Industria"; no acredita por sí misma la existencia de una nueva ley.</p></div></div>
+              <div className="flex items-start gap-4 relative"><div className="w-8 h-8 rounded-full bg-orange-200 flex items-center justify-center flex-shrink-0 z-10"><div className="w-2 h-2 rounded-full bg-orange-500" /></div><div className="flex-1 pb-2"><p className="text-xs font-sans-tech font-semibold text-gray-500">25–26 feb. 2026</p><p className="text-sm font-sans-tech mt-0.5 text-gray-700">Fechas anunciadas en el calendario de febrero y foro &quot;Del Senado a la Industria&quot;; no se acreditó votación ni aprobación de una Ley General de IA en esas sesiones.</p></div></div>
+              <div className="flex items-start gap-4 relative"><div className="w-8 h-8 rounded-full bg-orange-200 flex items-center justify-center flex-shrink-0 z-10"><div className="w-2 h-2 rounded-full bg-orange-500" /></div><div className="flex-1 pb-2"><p className="text-xs font-sans-tech font-semibold text-gray-500">Abr. 2026</p><p className="text-sm font-sans-tech mt-0.5 text-gray-700">Circula el texto de trabajo LGIA v1 (223 artículos, 14 Títulos, 10 transitorios) producto de los conversatorios de la Comisión de IA del Senado.</p></div></div>
+              <div className="flex items-start gap-4 relative"><div className="w-8 h-8 rounded-full bg-orange-200 flex items-center justify-center flex-shrink-0 z-10"><div className="w-2 h-2 rounded-full bg-orange-500" /></div><div className="flex-1 pb-2"><p className="text-xs font-sans-tech font-semibold text-gray-500">6 sep. 2026</p><p className="text-sm font-sans-tech mt-0.5 text-gray-700">El Observatorio inicia corte documental para separar el contenido de los borradores de trabajo del estado legislativo oficial verificado en el SIL.</p></div></div>
+              <div className="flex items-start gap-4 relative"><div className="w-8 h-8 rounded-full bg-blue-600 ring-4 ring-blue-100 flex items-center justify-center flex-shrink-0 z-10"><div className="w-2 h-2 rounded-full bg-white" /></div><div className="flex-1 pb-2 bg-blue-50 border border-blue-200 rounded-xl p-3 -mt-1"><p className="text-xs font-sans-tech font-semibold text-blue-700">10 dic. 2026 · Hito más reciente verificado</p><p className="text-sm font-sans-tech mt-0.5 text-blue-950 font-medium">Publicación en Gaceta del Senado 165643 (distinta del borrador de abril). El SIL reporta que no se abordó en esa sesión; <Link href="/legislacion/sil-senado-5233098" className="underline">ver ficha oficial →</Link></p></div></div>
             </div>
           </div>
         </section>
@@ -282,43 +345,40 @@ export default function ProcesoLegislativoPage() {
           </div>
         </section>
 
-        <section className="mb-10">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center"><Play size={18} className="text-red-600" /></div>
-            <div><h2 className="font-serif-display text-xl sm:text-2xl font-light text-gray-900">Sesiones Plenarias del Senado</h2><p className="text-xs text-gray-500 font-sans-tech">Archivo de convocatorias de febrero de 2026</p></div>
-          </div>
-          <p className="text-gray-600 font-sans-tech text-sm mb-4">Las referencias siguientes corresponden al calendario difundido en febrero de 2026. No son próximas sesiones ni acreditan que se haya votado o aprobado una ley de IA. Consulta la agenda y los registros oficiales del Congreso para verificar cada sesión.</p>
-          <div className="space-y-3">
-            <div className="bg-gray-50 border border-gray-200 rounded-xl p-5">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-                <div className="flex items-center gap-2"><span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-100 text-red-700 rounded-lg text-xs font-sans-tech font-semibold"><span className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />CLAVE</span><span className="text-sm font-sans-tech font-medium text-gray-900">Miércoles 25 de febrero de 2026</span></div>
-                <div className="flex-1"><p className="text-sm text-gray-700 font-sans-tech">Sesión Ordinaria del Pleno — <strong>Votación prevista de la Ley General de IA</strong></p></div>
-                <a href="https://www.youtube.com/@CanalCongresoMx" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-600 text-white rounded-lg text-xs font-sans-tech font-medium hover:bg-red-700 transition-colors whitespace-nowrap"><Play size={12} />Canal del Congreso</a>
+        <details className="mb-10 rounded-2xl border border-gray-200 bg-gray-50/70 p-5">
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 bg-gray-200 rounded-xl flex items-center justify-center"><History size={16} className="text-gray-600" /></div>
+              <div>
+                <h2 className="font-serif-display text-lg sm:text-xl font-light text-gray-900">Archivo histórico de convocatorias — febrero de 2026</h2>
+                <p className="text-xs text-gray-500 font-sans-tech">Sesiones pasadas y webinar archivado (no son próximos eventos ni acreditan votación)</p>
               </div>
             </div>
-            <div className="bg-gray-50 border border-gray-200 rounded-xl p-5">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-                <div className="flex items-center gap-2"><span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-200 text-gray-700 rounded-lg text-xs font-sans-tech font-semibold"><Clock size={12} />SESIÓN</span><span className="text-sm font-sans-tech font-medium text-gray-900">Jueves 26 de febrero de 2026</span></div>
-                <div className="flex-1"><p className="text-sm text-gray-700 font-sans-tech">Sesión Ordinaria del Pleno del Senado</p></div>
+            <span className="text-xs font-mono text-gray-500 shrink-0">Desplegar</span>
+          </summary>
+
+          <div className="mt-5 pt-5 border-t border-gray-200 space-y-4">
+            <p className="text-gray-600 font-sans-tech text-xs">Las referencias siguientes corresponden al calendario difundido en febrero de 2026. Se conservan como registro histórico verificable; no acreditan que se haya votado o aprobado una ley de IA.</p>
+            <div className="space-y-2.5">
+              <div className="bg-white border border-gray-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="flex items-center gap-2"><span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-200 text-gray-700 rounded-lg text-xs font-sans-tech font-semibold"><Clock size={12} />ARCHIVO</span><span className="text-sm font-sans-tech font-medium text-gray-900">Miércoles 25 de febrero de 2026</span></div>
+                <div className="flex-1"><p className="text-xs text-gray-700 font-sans-tech">Sesión Ordinaria del Pleno — referencia de calendario (sin votación acreditada de LGIA)</p></div>
+                <a href="https://www.youtube.com/@CanalCongresoMx" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-700 text-white rounded-lg text-xs font-sans-tech font-medium hover:bg-gray-800 transition-colors whitespace-nowrap"><Play size={12} />Canal del Congreso</a>
+              </div>
+              <div className="bg-white border border-gray-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="flex items-center gap-2"><span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-200 text-gray-700 rounded-lg text-xs font-sans-tech font-semibold"><Clock size={12} />ARCHIVO</span><span className="text-sm font-sans-tech font-medium text-gray-900">Jueves 26 de febrero de 2026</span></div>
+                <div className="flex-1"><p className="text-xs text-gray-700 font-sans-tech">Sesión Ordinaria del Pleno del Senado</p></div>
                 <a href="https://www.youtube.com/@CanalCongresoMx" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-700 text-white rounded-lg text-xs font-sans-tech font-medium hover:bg-gray-800 transition-colors whitespace-nowrap"><Play size={12} />Canal del Congreso</a>
               </div>
             </div>
-          </div>
-          <p className="text-xs text-gray-400 font-sans-tech mt-3 italic">El Canal del Congreso no publica los links de transmisión con anticipación; los videos quedan disponibles en YouTube al concluir cada sesión.</p>
-        </section>
 
-        <section className="mb-10">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center"><Users size={18} className="text-blue-600" /></div>
-            <div><h2 className="font-serif-display text-xl sm:text-2xl font-light text-gray-900">Convocatoria archivada — webinar de febrero</h2><p className="text-xs text-gray-500 font-sans-tech">Exclusivo para socios CANACINTRA</p></div>
+            <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-1.5"><span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs font-sans-tech font-semibold"><Calendar size={11} />26 feb. 2026 · Evento pasado</span></div>
+              <h3 className="font-sans-tech text-sm font-semibold text-blue-900 mb-1">Foro archivado: Del Senado a la Industria (CANACINTRA Coahuila Sureste)</h3>
+              <p className="text-xs text-blue-800 font-sans-tech leading-relaxed">Impartido por Mtro. Alonso Bernardo Tamez Vélez, Secretario Técnico de la Comisión de IA del Senado. Se retiró el enlace de inscripción; la convocatoria no acredita aprobación de una ley.</p>
+            </div>
           </div>
-          <div className="bg-blue-50 border border-blue-200 rounded-xl p-5">
-            <div className="flex items-center gap-2 mb-2"><span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-100 text-blue-700 rounded-lg text-xs font-sans-tech font-semibold"><Calendar size={12} />Jueves 26 de febrero de 2026, 10:00 a.m.</span></div>
-            <h3 className="font-sans-tech text-sm font-semibold text-blue-900 mb-2">Del Senado a la Industria: Panorama Legislativo IA 2026</h3>
-            <p className="text-sm text-blue-800 font-sans-tech leading-relaxed mb-3">Implementa IA sin poner en riesgo a tu empresa. Impartido por <strong>Mtro. Alonso Bernardo Tamez Vélez</strong>, Secretario Técnico de la Comisión de IA del Senado. Organizado por el Comité de IA de CANACINTRA Coahuila Sureste.</p>
-            <p className="text-sm text-blue-800 font-sans-tech">Fecha pasada. Se retiró el enlace de inscripción; la convocatoria no acredita la aprobación de una ley.</p>
-          </div>
-        </section>
+        </details>
 
         <section className="mb-10">
           <div className="flex items-center gap-3 mb-4">
@@ -373,10 +433,26 @@ export default function ProcesoLegislativoPage() {
           </div>
         </section>
 
-        <div className="border-t border-gray-200 pt-8">
-          <Link href="/anuncio/5ZS5BxrNE7nTBBNVdaEG" className="inline-flex items-center gap-2 text-sm text-emerald-600 hover:text-emerald-700 font-sans-tech font-medium transition-colors">
+        <CitaYCorreccion
+          titulo="Seguimiento de la iniciativa de Ley General de Inteligencia Artificial en México"
+          ruta="/proceso-legislativo"
+          fechaReferencia="2026-12-10"
+          tipoRegistro="informe"
+          locale="es"
+        />
+
+        <div className="border-t border-gray-200 pt-8 mt-8 flex flex-wrap gap-6">
+          <Link href="/legislacion/sil-senado-5233098" className="inline-flex items-center gap-2 text-sm text-blue-700 hover:text-blue-900 font-sans-tech font-medium transition-colors">
+            <FileText size={14} />
+            Ficha oficial Gaceta 10 dic. 2026 (SIL 5233098)
+          </Link>
+          <Link href="/legislacion" className="inline-flex items-center gap-2 text-sm text-emerald-700 hover:text-emerald-900 font-sans-tech font-medium transition-colors">
+            <Landmark size={14} />
+            Explorar todas las iniciativas de IA
+          </Link>
+          <Link href="/anuncio/5ZS5BxrNE7nTBBNVdaEG" className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 font-sans-tech font-medium transition-colors">
             <ExternalLink size={14} />
-            Ver ficha completa: Ley General de Inteligencia Artificial en el Senado
+            Ficha del anuncio: Ley General de IA en el Senado
           </Link>
         </div>
 

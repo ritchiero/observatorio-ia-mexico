@@ -9,13 +9,13 @@ export async function GET() {
           const snapshot = await db.collection('recapsMensuales')
             .orderBy('anio', 'desc')
             .orderBy('mes', 'desc')
-            .limit(12)
+            .limit(60)
             .get();
 
       const recaps = snapshot.docs.map(doc => {
               const data = doc.data();
               return {
-                        id: data.id,
+                        id: data.id || doc.id,
                         mes: data.mes,
                         anio: data.anio,
                         mesLabel: data.mesLabel,

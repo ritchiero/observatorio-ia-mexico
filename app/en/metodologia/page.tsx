@@ -157,6 +157,14 @@ export default async function MethodologyPage() {
               </div>
             </div>
           </div>
+          <div className="mt-6 flex flex-wrap gap-3 font-sans-tech text-sm">
+            <Link
+              href="/en/auditoria"
+              className="inline-flex items-center gap-1.5 text-cyan-700 hover:text-cyan-900 font-medium"
+            >
+              Inspect the live source-audit table →
+            </Link>
+          </div>
         </section>
 
         <section>
@@ -233,7 +241,8 @@ export default async function MethodologyPage() {
             can be browsed as an accessible table; and any error can be reported in the project’s public repository.
           </p>
           <div className="flex flex-wrap gap-3 font-sans-tech text-sm">
-            <Link href="/en/actividad" className="px-5 py-2.5 rounded-full bg-gray-900 text-white hover:bg-gray-700 transition-colors">View the activity log</Link>
+            <Link href="/en/historial" className="px-5 py-2.5 rounded-full bg-gray-900 text-white hover:bg-gray-700 transition-colors">View the activity log</Link>
+            <Link href="/en/auditoria" className="px-5 py-2.5 rounded-full border border-cyan-300 bg-cyan-50 text-cyan-800 hover:bg-cyan-100 transition-colors">Source audit</Link>
             <Link href="/en/grafo/tabla" className="px-5 py-2.5 rounded-full border border-gray-300 text-gray-700 hover:border-cyan-400 hover:text-cyan-700 transition-colors">Data as an accessible table</Link>
             <a href={ISSUES_URL} target="_blank" rel="noopener noreferrer" className="px-5 py-2.5 rounded-full border border-gray-300 text-gray-700 hover:border-cyan-400 hover:text-cyan-700 transition-colors">Report an error ↗</a>
           </div>

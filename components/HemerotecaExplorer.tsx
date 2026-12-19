@@ -62,6 +62,10 @@ export default function HemerotecaExplorer({ items }: { items: ItemHemeroteca[] 
   const fEst = facetar(collectionItems, (i) => i.vigenciaLabel);
   const tonoEst: Record<string, Tono> = {
     Vigente: 'green',
+    Publicada: 'green',
+    Aprobada: 'green',
+    Resuelto: 'green',
+    Concluido: 'green',
     'En seguimiento': 'blue',
     'Sin actualización reciente': 'slate',
     Histórico: 'amber',
@@ -118,9 +122,10 @@ export default function HemerotecaExplorer({ items }: { items: ItemHemeroteca[] 
   useEffect(() => { setLimite(PAGINA); }, [filtrados]);
   const visibles = filtrados.slice(0, limite);
 
-  const preguntarIA = async () => {
-    const pregunta = q.trim();
+  const preguntarIA = async (overrideQ?: string) => {
+    const pregunta = (overrideQ ?? q).trim();
     if (pregunta.length < 3) return;
+    if (overrideQ !== undefined) setQ(overrideQ);
     setAiLoading(true);
     setAiErr('');
     setAiResp('');
@@ -181,7 +186,7 @@ export default function HemerotecaExplorer({ items }: { items: ItemHemeroteca[] 
           </div>
           <button
             type="button"
-            onClick={preguntarIA}
+            onClick={() => preguntarIA()}
             disabled={aiLoading || q.trim().length < 3}
             className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-slate-950 px-5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45"
           >
@@ -202,7 +207,7 @@ export default function HemerotecaExplorer({ items }: { items: ItemHemeroteca[] 
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-slate-500">
           <span className="font-semibold uppercase tracking-[0.14em] text-slate-400">Prueba:</span>
           {EJEMPLOS.map((e) => (
-            <button key={e} type="button" disabled={aiLoading} onClick={() => { setQ(e); setAiSlugs(null); setAiResp(''); setAiErr(''); }} className="rounded-md bg-slate-100 px-2.5 py-1 text-slate-600 transition hover:bg-cyan-50 hover:text-cyan-700">
+            <button key={e} type="button" disabled={aiLoading} onClick={() => preguntarIA(e)} className="rounded-md bg-slate-100 px-2.5 py-1 text-slate-600 transition hover:bg-cyan-50 hover:text-cyan-700">
               {e}
             </button>
           ))}

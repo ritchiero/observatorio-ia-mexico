@@ -8,5 +8,29 @@ export const metadata: Metadata = {
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return children;
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Monthly recap — AI in the Mexican State',
+    description:
+      'Monthly snapshots of artificial intelligence across the Mexican state: announcements, legislation, judicial cases, and the month’s verdict.',
+    url: 'https://www.observatorio-ia-mexico.com/en/recap',
+    inLanguage: 'en',
+    license: 'https://creativecommons.org/licenses/by/4.0/',
+    publisher: {
+      '@type': 'Organization',
+      name: 'Observatorio IA México',
+      url: 'https://www.observatorio-ia-mexico.com/en',
+    },
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      {children}
+    </>
+  );
 }

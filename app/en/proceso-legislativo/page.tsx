@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import MonitoreoLegislativo from '@/components/MonitoreoLegislativo';
+import CitaYCorreccion from '@/components/CitaYCorreccion';
 import { ArrowLeft, Calendar, ExternalLink, Play, Tv, Radio, Clock, Users, AlertCircle, Scale, Shield, Building2, Database, Lightbulb, Globe, FileText, BookOpen, ChevronRight, MessageSquareWarning, History, Landmark, ScrollText, Eye, Gavel, CheckCircle } from 'lucide-react';
 
 export const metadata = {
@@ -54,9 +55,69 @@ export default function ProcesoLegislativoPageEn() {
 
         <aside className="mb-8 rounded-xl border border-blue-200 bg-blue-50 p-5">
           <h2 className="font-serif-display text-xl text-slate-900">Senate Gazette · December 10, 2026</h2>
-          <p className="mt-2 text-sm text-slate-700">The December bill is distinct from the April working text summarized below. The legislative record says it was not taken up on December 10. A subsequent referral or approval has not been verified.</p>
-          <Link className="mt-3 inline-block text-sm font-semibold text-blue-800 underline" href="/en/legislacion/sil-senado-5233098">View the record and official documents</Link>
+          <p className="mt-2 text-sm text-slate-700">The bill published in Senate Gazette 165643 (Dec 10, 2026) is distinct from the April working text summarized below. The SIL record says it was not taken up on December 10; subsequent referral or approval has not been verified.</p>
+          <div className="mt-3 flex flex-wrap gap-4 text-sm font-semibold">
+            <Link className="text-blue-800 underline" href="/en/legislacion/sil-senado-5233098">View the record and official documents →</Link>
+            <Link className="text-emerald-800 underline" href="/en/legislacion">Browse full legislative catalogue →</Link>
+          </div>
         </aside>
+
+        {/* Side-by-side comparison of the 3 key Senate documents */}
+        <section className="mb-10">
+          <div className="flex items-center gap-3 mb-4">
+            <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center">
+              <Scale size={18} className="text-blue-700" />
+            </div>
+            <div>
+              <h2 className="font-serif-display text-xl sm:text-2xl font-light text-gray-900">Comparison of the three key Senate texts (2026)</h2>
+              <p className="text-xs text-gray-500 font-sans-tech">They are not the same document: distinguish the constitutional bill, working draft, and Gazette filing</p>
+            </div>
+          </div>
+          <div className="overflow-x-auto rounded-xl border border-gray-200">
+            <table className="w-full text-xs font-sans-tech">
+              <thead>
+                <tr className="bg-slate-50 border-b border-gray-200 text-left">
+                  <th className="p-3 font-semibold text-gray-700 w-36">Dimension</th>
+                  <th className="p-3 font-semibold text-amber-900 bg-amber-50/50">1. Art. 73 Reform (Feb 3, 2026)</th>
+                  <th className="p-3 font-semibold text-emerald-900 bg-emerald-50/50">2. LGIA v1 Working Draft (Apr 2026)</th>
+                  <th className="p-3 font-semibold text-blue-900 bg-blue-50/50">3. Senate Gazette 165643 (Dec 10, 2026)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                <tr className="bg-white">
+                  <td className="p-3 font-semibold text-gray-700">Document type</td>
+                  <td className="p-3 text-gray-700">Formal constitutional amendment bill (SIL)</td>
+                  <td className="p-3 text-gray-700">Senate AI Commission working draft</td>
+                  <td className="p-3 text-gray-700">Bill published in Senate Gazette (SIL 5233098)</td>
+                </tr>
+                <tr className="bg-gray-50/60">
+                  <td className="p-3 font-semibold text-gray-700">Sponsor</td>
+                  <td className="p-3 text-gray-700">Sen. Saúl Monreal Ávila</td>
+                  <td className="p-3 text-gray-700">Senate AI Commission (Sen. Rolando Zapata Bello) + 72 specialists</td>
+                  <td className="p-3 text-gray-700">Senate filing (LXVI Legislature)</td>
+                </tr>
+                <tr className="bg-white">
+                  <td className="p-3 font-semibold text-gray-700">Scope</td>
+                  <td className="p-3 text-gray-700">Adds subsection XXXII to Art. 73 empowering Congress to enact a General AI Law</td>
+                  <td className="p-3 text-gray-700">223 arts. + 10 transitory, 14 Titles, risk-based approach, SECIHTI/ATDT, neurorights</td>
+                  <td className="p-3 text-gray-700">Standalone Gazette text, distinct from the April working draft</td>
+                </tr>
+                <tr className="bg-gray-50/60">
+                  <td className="p-3 font-semibold text-gray-700">Verified status</td>
+                  <td className="p-3 text-gray-700">Filed in SIL; committee report / floor vote unverified</td>
+                  <td className="p-3 text-gray-700">Consultation working document; neither approved report nor law in force</td>
+                  <td className="p-3 text-gray-700">Not taken up on Dec 10, 2026 per SIL; referral/approval unverified</td>
+                </tr>
+                <tr className="bg-white">
+                  <td className="p-3 font-semibold text-gray-700">Record / source</td>
+                  <td className="p-3"><a href="http://sil.gobernacion.gob.mx/Archivos/Documentos/2026/02/asun_5014841_20260217_1770228073.pdf" target="_blank" rel="noopener noreferrer" className="text-amber-800 underline">Official SIL PDF ↗</a></td>
+                  <td className="p-3"><a href="https://drive.google.com/file/d/1IVWTfK74RSVAMDs6cZ8B-WLuafOygFmO/view?usp=sharing" target="_blank" rel="noopener noreferrer" className="text-emerald-800 underline">LGIA v1 draft ↗</a></td>
+                  <td className="p-3"><Link href="/en/legislacion/sil-senado-5233098" className="text-blue-800 font-semibold underline">Record sil-senado-5233098 →</Link></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
 
         <section className="mb-12">
           <div className="flex items-center gap-3 mb-6">
@@ -194,7 +255,7 @@ export default function ProcesoLegislativoPageEn() {
           <p className="text-sm text-gray-700 font-sans-tech leading-relaxed mb-4">The regulatory framework is the culmination of a process that began in 2023 and gathered pace throughout 2024 and 2025.</p>
           <div className="space-y-3">
             <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4"><h4 className="font-sans-tech text-sm font-semibold text-indigo-900 mb-1">The Need for Legal Certainty</h4><p className="text-xs text-gray-700 font-sans-tech leading-relaxed">The rapid advance of AI in Mexico created a regulatory vacuum that generated uncertainty for investment and risks to citizens&apos; rights.</p></div>
-            <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4"><h4 className="font-sans-tech text-sm font-semibold text-indigo-900 mb-1">Precursor Bills</h4><p className="text-xs text-gray-700 font-sans-tech leading-relaxed">Since 2023, at least six bills have been introduced in Congress, including proposals from Dip. Ricardo Monreal and Sen. Clemente Castañeda.</p></div>
+            <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4"><h4 className="font-sans-tech text-sm font-semibold text-indigo-900 mb-1">Precursor Bills &amp; National Landscape</h4><p className="text-xs text-gray-700 font-sans-tech leading-relaxed">Since 2023, dozens of federal and state AI bills have been introduced across Mexico, including early proposals by Dip. Ricardo Monreal and Sen. Clemente Castañeda. Browse and compare the full live inventory in the <Link href="/en/legislacion" className="text-indigo-700 underline font-medium">Observatory&apos;s legislative catalogue</Link>.</p></div>
             <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4"><h4 className="font-sans-tech text-sm font-semibold text-indigo-900 mb-1">Open Parliament Process</h4><p className="text-xs text-gray-700 font-sans-tech leading-relaxed">The Comisión de IA del Senado, chaired by Sen. Rolando Rodrigo Zapata Bello, held 6 discussion forums with 72 experts, whose 34 recommendations form the core of the proposal.</p></div>
             <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4"><h4 className="font-sans-tech text-sm font-semibold text-indigo-900 mb-1">International Influence</h4><p className="text-xs text-gray-700 font-sans-tech leading-relaxed">Inspired by the EU&apos;s AI Act, adopting a risk-classification approach. Mexico&apos;s definition of AI is broader than Europe&apos;s and explicitly includes generative AI.</p></div>
             <div className="bg-indigo-50/50 border border-indigo-100 rounded-xl p-4"><h4 className="font-sans-tech text-sm font-semibold text-indigo-900 mb-1">An Unprecedented Transparency Note</h4><p className="text-xs text-gray-700 font-sans-tech leading-relaxed">LGIA v1 itself includes a &quot;Nota de Transparencia y Buenas Prácticas Editoriales&quot; (Transparency and Good Editorial Practice Note), in which the Commission acknowledges having used generative-AI tools for auxiliary tasks in the formal editing of the text, under permanent human supervision. This is unprecedented in Mexican legislation.</p></div>
@@ -242,8 +303,10 @@ export default function ProcesoLegislativoPageEn() {
               <div className="flex items-start gap-4 relative"><div className="w-8 h-8 rounded-full bg-orange-200 flex items-center justify-center flex-shrink-0 z-10"><div className="w-2 h-2 rounded-full bg-orange-500" /></div><div className="flex-1 pb-2"><p className="text-xs font-sans-tech font-semibold text-gray-500">Oct. 16, 2025</p><p className="text-sm font-sans-tech mt-0.5 text-gray-700">The Comisión de IA approves its annual work plan, prioritizing the drafting of the Ley General de IA.</p></div></div>
               <div className="flex items-start gap-4 relative"><div className="w-8 h-8 rounded-full bg-orange-200 flex items-center justify-center flex-shrink-0 z-10"><div className="w-2 h-2 rounded-full bg-orange-500" /></div><div className="flex-1 pb-2"><p className="text-xs font-sans-tech font-semibold text-gray-500">Feb. 3, 2026</p><p className="text-sm font-sans-tech mt-0.5 text-gray-700">Sen. Saúl Monreal Ávila files the formal bill to amend only Article 73 of the Constitution (adding a fracción XXXII).</p></div></div>
               <div className="flex items-start gap-4 relative"><div className="w-8 h-8 rounded-full bg-orange-200 flex items-center justify-center flex-shrink-0 z-10"><div className="w-2 h-2 rounded-full bg-orange-500" /></div><div className="flex-1 pb-2"><p className="text-xs font-sans-tech font-semibold text-gray-500">Feb. 17, 2026</p><p className="text-sm font-sans-tech mt-0.5 text-gray-700">The Cámara de Diputados (Chamber of Deputies) unanimously approves (442 votes) the reform to penalize sexual deepfakes. Sent to the Senado (Senate).</p></div></div>
-              <div className="flex items-start gap-4 relative"><div className="w-8 h-8 rounded-full bg-orange-500 ring-4 ring-orange-100 flex items-center justify-center flex-shrink-0 z-10"><div className="w-2 h-2 rounded-full bg-white" /></div><div className="flex-1 pb-2 bg-orange-50 border border-orange-200 rounded-xl p-3 -mt-1"><p className="text-xs font-sans-tech font-semibold text-orange-700">Feb. 25, 2026</p><p className="text-sm font-sans-tech mt-0.5 text-orange-900 font-medium">Historical calendar entry. Approval of a bill on this date has not been established in this review.</p></div></div>
-              <div className="flex items-start gap-4 relative"><div className="w-8 h-8 rounded-full bg-orange-500 ring-4 ring-orange-100 flex items-center justify-center flex-shrink-0 z-10"><div className="w-2 h-2 rounded-full bg-white" /></div><div className="flex-1 pb-2 bg-orange-50 border border-orange-200 rounded-xl p-3 -mt-1"><p className="text-xs font-sans-tech font-semibold text-orange-700">Feb. 26, 2026</p><p className="text-sm font-sans-tech mt-0.5 text-orange-900 font-medium">Archived notice for the &quot;Del Senado a la Industria&quot; forum; it does not establish that a new law was enacted.</p></div></div>
+              <div className="flex items-start gap-4 relative"><div className="w-8 h-8 rounded-full bg-orange-200 flex items-center justify-center flex-shrink-0 z-10"><div className="w-2 h-2 rounded-full bg-orange-500" /></div><div className="flex-1 pb-2"><p className="text-xs font-sans-tech font-semibold text-gray-500">Feb. 25–26, 2026</p><p className="text-sm font-sans-tech mt-0.5 text-gray-700">Historical February calendar dates and the &quot;Del Senado a la Industria&quot; forum; no floor vote or enactment of a General AI Law was verified on those dates.</p></div></div>
+              <div className="flex items-start gap-4 relative"><div className="w-8 h-8 rounded-full bg-orange-200 flex items-center justify-center flex-shrink-0 z-10"><div className="w-2 h-2 rounded-full bg-orange-500" /></div><div className="flex-1 pb-2"><p className="text-xs font-sans-tech font-semibold text-gray-500">Apr. 2026</p><p className="text-sm font-sans-tech mt-0.5 text-gray-700">The LGIA v1 working draft (223 articles, 14 Titles, 10 transitory articles) circulates following the Senate AI Commission&apos;s workshops.</p></div></div>
+              <div className="flex items-start gap-4 relative"><div className="w-8 h-8 rounded-full bg-orange-200 flex items-center justify-center flex-shrink-0 z-10"><div className="w-2 h-2 rounded-full bg-orange-500" /></div><div className="flex-1 pb-2"><p className="text-xs font-sans-tech font-semibold text-gray-500">Sep. 6, 2026</p><p className="text-sm font-sans-tech mt-0.5 text-gray-700">The Observatory initiates a documentary audit separating working drafts from verified legislative status in the SIL.</p></div></div>
+              <div className="flex items-start gap-4 relative"><div className="w-8 h-8 rounded-full bg-blue-600 ring-4 ring-blue-100 flex items-center justify-center flex-shrink-0 z-10"><div className="w-2 h-2 rounded-full bg-white" /></div><div className="flex-1 pb-2 bg-blue-50 border border-blue-200 rounded-xl p-3 -mt-1"><p className="text-xs font-sans-tech font-semibold text-blue-700">Dec. 10, 2026 · Latest verified milestone</p><p className="text-sm font-sans-tech mt-0.5 text-blue-950 font-medium">Publication in Senate Gazette 165643 (distinct from the April working draft). SIL records it was not taken up in that session; <Link href="/en/legislacion/sil-senado-5233098" className="underline">view official record →</Link></p></div></div>
             </div>
           </div>
         </section>
@@ -282,43 +345,40 @@ export default function ProcesoLegislativoPageEn() {
           </div>
         </section>
 
-        <section className="mb-10">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center"><Play size={18} className="text-red-600" /></div>
-            <div><h2 className="font-serif-display text-xl sm:text-2xl font-light text-gray-900">Senado Floor Sessions</h2><p className="text-xs text-gray-500 font-sans-tech">Livestreamed</p></div>
-          </div>
-          <p className="text-gray-600 font-sans-tech text-sm mb-4">These references belong to the schedule circulated in February 2026. They are not upcoming sessions and do not establish that an AI bill was voted on or approved. Consult the official congressional agenda and records to verify each session.</p>
-          <div className="space-y-3">
-            <div className="bg-gray-50 border border-gray-200 rounded-xl p-5">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-                <div className="flex items-center gap-2"><span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-100 text-red-700 rounded-lg text-xs font-sans-tech font-semibold"><span className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />KEY</span><span className="text-sm font-sans-tech font-medium text-gray-900">Wednesday, February 25, 2026</span></div>
-                <div className="flex-1"><p className="text-sm text-gray-700 font-sans-tech">Ordinary Floor Session — <strong>historical calendar reference; voting outcome pending verification</strong></p></div>
-                <a href="https://www.youtube.com/@CanalCongresoMx" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-600 text-white rounded-lg text-xs font-sans-tech font-medium hover:bg-red-700 transition-colors whitespace-nowrap"><Play size={12} />Canal del Congreso</a>
+        <details className="mb-10 rounded-2xl border border-gray-200 bg-gray-50/70 p-5">
+          <summary className="cursor-pointer list-none flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-9 h-9 bg-gray-200 rounded-xl flex items-center justify-center"><History size={16} className="text-gray-600" /></div>
+              <div>
+                <h2 className="font-serif-display text-lg sm:text-xl font-light text-gray-900">Historical archive of notices — February 2026</h2>
+                <p className="text-xs text-gray-500 font-sans-tech">Past floor sessions and archived webinar (not upcoming events; no verified floor vote)</p>
               </div>
             </div>
-            <div className="bg-gray-50 border border-gray-200 rounded-xl p-5">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-                <div className="flex items-center gap-2"><span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-200 text-gray-700 rounded-lg text-xs font-sans-tech font-semibold"><Clock size={12} />SESSION</span><span className="text-sm font-sans-tech font-medium text-gray-900">Thursday, February 26, 2026</span></div>
-                <div className="flex-1"><p className="text-sm text-gray-700 font-sans-tech">Ordinary Floor Session of the Senado</p></div>
+            <span className="text-xs font-mono text-gray-500 shrink-0">Expand</span>
+          </summary>
+
+          <div className="mt-5 pt-5 border-t border-gray-200 space-y-4">
+            <p className="text-gray-600 font-sans-tech text-xs">These references belong to the schedule circulated in February 2026. They are kept for historical traceability and do not establish that an AI bill was voted on or enacted.</p>
+            <div className="space-y-2.5">
+              <div className="bg-white border border-gray-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="flex items-center gap-2"><span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-200 text-gray-700 rounded-lg text-xs font-sans-tech font-semibold"><Clock size={12} />ARCHIVE</span><span className="text-sm font-sans-tech font-medium text-gray-900">Wednesday, February 25, 2026</span></div>
+                <div className="flex-1"><p className="text-xs text-gray-700 font-sans-tech">Ordinary Floor Session — historical calendar entry (no verified LGIA floor vote)</p></div>
+                <a href="https://www.youtube.com/@CanalCongresoMx" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-700 text-white rounded-lg text-xs font-sans-tech font-medium hover:bg-gray-800 transition-colors whitespace-nowrap"><Play size={12} />Canal del Congreso</a>
+              </div>
+              <div className="bg-white border border-gray-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="flex items-center gap-2"><span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-gray-200 text-gray-700 rounded-lg text-xs font-sans-tech font-semibold"><Clock size={12} />ARCHIVE</span><span className="text-sm font-sans-tech font-medium text-gray-900">Thursday, February 26, 2026</span></div>
+                <div className="flex-1"><p className="text-xs text-gray-700 font-sans-tech">Ordinary Floor Session of the Senado</p></div>
                 <a href="https://www.youtube.com/@CanalCongresoMx" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-700 text-white rounded-lg text-xs font-sans-tech font-medium hover:bg-gray-800 transition-colors whitespace-nowrap"><Play size={12} />Canal del Congreso</a>
               </div>
             </div>
-          </div>
-          <p className="text-xs text-gray-400 font-sans-tech mt-3 italic">Canal del Congreso does not publish livestream links in advance; videos become available on YouTube once each session ends.</p>
-        </section>
 
-        <section className="mb-10">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-10 h-10 bg-blue-100 rounded-xl flex items-center justify-center"><Users size={18} className="text-blue-600" /></div>
-            <div><h2 className="font-serif-display text-xl sm:text-2xl font-light text-gray-900">Archived notice — February webinar</h2><p className="text-xs text-gray-500 font-sans-tech">Exclusive for CANACINTRA (National Chamber of the Manufacturing Industry) members</p></div>
+            <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-1.5"><span className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-blue-100 text-blue-700 rounded text-xs font-sans-tech font-semibold"><Calendar size={11} />Feb. 26, 2026 · Past event</span></div>
+              <h3 className="font-sans-tech text-sm font-semibold text-blue-900 mb-1">Archived forum: From the Senado to Industry (CANACINTRA Southeast Coahuila)</h3>
+              <p className="text-xs text-blue-800 font-sans-tech leading-relaxed">Presented by Mtro. Alonso Bernardo Tamez Vélez, Technical Secretary of the Senate AI Commission. Registration link removed; does not establish enactment of a law.</p>
+            </div>
           </div>
-          <div className="bg-blue-50 border border-blue-200 rounded-xl p-5">
-            <div className="flex items-center gap-2 mb-2"><span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-blue-100 text-blue-700 rounded-lg text-xs font-sans-tech font-semibold"><Calendar size={12} />Thursday, February 26, 2026, 10:00 a.m.</span></div>
-            <h3 className="font-sans-tech text-sm font-semibold text-blue-900 mb-2">From the Senado to Industry: AI Legislative Outlook 2026</h3>
-            <p className="text-sm text-blue-800 font-sans-tech leading-relaxed mb-3">Implement AI without putting your company at risk. Presented by <strong>Mtro. Alonso Bernardo Tamez Vélez</strong>, Secretario Técnico (Technical Secretary) of the Comisión de IA del Senado. Organized by the CANACINTRA Southeast Coahuila AI Committee.</p>
-            <p className="text-sm text-blue-800 font-sans-tech">Past date. The registration link has been removed; this notice does not establish that a law was approved.</p>
-          </div>
-        </section>
+        </details>
 
         <section className="mb-10">
           <div className="flex items-center gap-3 mb-4">
@@ -373,10 +433,26 @@ export default function ProcesoLegislativoPageEn() {
           </div>
         </section>
 
-        <div className="border-t border-gray-200 pt-8">
-          <Link href="/en/anuncio/5ZS5BxrNE7nTBBNVdaEG" className="inline-flex items-center gap-2 text-sm text-emerald-600 hover:text-emerald-700 font-sans-tech font-medium transition-colors">
+        <CitaYCorreccion
+          titulo="Mexico General AI Law (Ley General de IA) Legislative Tracker"
+          ruta="/en/proceso-legislativo"
+          fechaReferencia="2026-12-10"
+          tipoRegistro="informe"
+          locale="en"
+        />
+
+        <div className="border-t border-gray-200 pt-8 mt-8 flex flex-wrap gap-6">
+          <Link href="/en/legislacion/sil-senado-5233098" className="inline-flex items-center gap-2 text-sm text-blue-700 hover:text-blue-900 font-sans-tech font-medium transition-colors">
+            <FileText size={14} />
+            Official Dec 10, 2026 Gazette record (SIL 5233098)
+          </Link>
+          <Link href="/en/legislacion" className="inline-flex items-center gap-2 text-sm text-emerald-700 hover:text-emerald-900 font-sans-tech font-medium transition-colors">
+            <Landmark size={14} />
+            Explore all AI bills
+          </Link>
+          <Link href="/en/anuncio/5ZS5BxrNE7nTBBNVdaEG" className="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 font-sans-tech font-medium transition-colors">
             <ExternalLink size={14} />
-            View full record: Ley General de Inteligencia Artificial in the Senado
+            Announcement record: General AI Law in the Senado
           </Link>
         </div>
 

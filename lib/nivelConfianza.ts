@@ -14,11 +14,63 @@
 
 export type NivelConfianza = 'oficial' | 'documentada' | 'sin_verificar';
 
-// Dominios de fuentes oficiales / autoritativas. `.gob.mx` cubre la gran mayoría
-// (DOF, SCJN, SJF, INDAUTOR, congresos, etc.); el resto añade organismos y
-// fuentes primarias internacionales.
-const RE_OFICIAL =
-  /(\.gob\.mx|dof\.gob\.mx|scjn|sjf2?\.scjn|diputados|senado\.gob|congreso|poderjudicial|tribunal|consejodelajudicatura|segob|inai\.org\.mx|ine\.mx|cndh|indautor|impi\.gob\.mx|profeco|banxico|inegi|sat\.gob\.mx|unesco|europa\.eu|un\.org|oecd\.org)/i;
+// Dominios de fuentes oficiales / autoritativas. Se valida ESTRICTAMENTE sobre
+// el hostname (nunca sobre la ruta/slug de la URL) para evitar falsos positivos
+// cuando una nota de prensa menciona /diputados, /scjn o /unesco en el path.
+const DOMINIOS_OFICIALES_EXACTOS = new Set([
+  'gob.mx',
+  'inai.org.mx',
+  'ine.mx',
+  'cndh.org.mx',
+  'banxico.org.mx',
+  'inegi.org.mx',
+  'unam.mx',
+  'ipn.mx',
+  'uam.mx',
+  'cicese.mx',
+  'conahcyt.mx',
+  'unesco.org',
+  'europa.eu',
+  'un.org',
+  'oecd.org',
+]);
+
+const SUFIJOS_OFICIALES = [
+  '.gob.mx',
+  '.inai.org.mx',
+  '.ine.mx',
+  '.cndh.org.mx',
+  '.banxico.org.mx',
+  '.inegi.org.mx',
+  '.unam.mx',
+  '.ipn.mx',
+  '.uam.mx',
+  '.cicese.mx',
+  '.conahcyt.mx',
+  '.unesco.org',
+  '.europa.eu',
+  '.un.org',
+  '.oecd.org',
+];
+
+const RE_HOST_OFICIAL_EXTRA =
+  /(^|\.)(congreso[a-z0-9-]*\.(gob|org)\.mx|poderjudicial[a-z0-9-]*\.(gob|org)\.mx|pj[a-z0-9-]*\.gob\.mx|tsj[a-z0-9-]*\.(gob|org)\.mx|tribunal[a-z0-9-]*\.(gob|org)\.mx|tepjf\.gob\.mx|trife\.gob\.mx|scjn\.gob\.mx|cjf\.gob\.mx|tfja\.gob\.mx|diputados\.gob\.mx|senado\.gob\.mx)$/i;
+
+/** Verifica estrictamente el hostname de una URL para determinar si es fuente oficial. */
+export function esUrlOficial(url: string | undefined | null): boolean {
+  if (typeof url !== 'string' || !url.trim()) return false;
+  try {
+    const parsed = new URL(url.trim());
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    if (!host) return false;
+    if (DOMINIOS_OFICIALES_EXACTOS.has(host)) return true;
+    if (SUFIJOS_OFICIALES.some((s) => host.endsWith(s))) return true;
+    return RE_HOST_OFICIAL_EXTRA.test(host);
+  } catch {
+    return false;
+  }
+}
 
 const RE_URL = /https?:\/\/[^\s"'<>)\]}]+/gi;
 
@@ -44,7 +96,7 @@ export function urlsDeRegistro(item: unknown): string[] {
 export function nivelConfianza(item: unknown): NivelConfianza {
   const urls = urlsDeRegistro(item);
   if (urls.length === 0) return 'sin_verificar';
-  if (urls.some((u) => RE_OFICIAL.test(u))) return 'oficial';
+  if (urls.some((u) => esUrlOficial(u))) return 'oficial';
   return 'documentada';
 }
 

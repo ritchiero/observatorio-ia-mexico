@@ -10,14 +10,36 @@ export interface PrecedentCardRecord {
   resumen: string;
   temaIA: string;
   estado?: string;
-  criterio?: { tiene?: boolean; rubro?: string };
-  criterios?: Array<{ tiene?: boolean }>;
+  criterio?: { tiene?: boolean; tipo?: string; rubro?: string };
+  criterios?: Array<{ tiene?: boolean; tipo?: string }>;
 }
 
 const text = {
-  es: { criterion: 'Con criterio', resolved: 'Resuelto', pending: 'En proceso', open: 'Ver caso completo' },
-  en: { criterion: 'Legal standard', resolved: 'Resolved', pending: 'In progress', open: 'View full case' },
+  es: {
+    binding: 'Jurisprudencia',
+    criterion: 'Criterio / Tesis',
+    resolved: 'Resuelto',
+    pending: 'En proceso',
+    open: 'Ver caso completo',
+  },
+  en: {
+    binding: 'Binding precedent',
+    criterion: 'Legal standard',
+    resolved: 'Resolved',
+    pending: 'In progress',
+    open: 'View full case',
+  },
 } as const;
+
+function estadoTarjeta(record: PrecedentCardRecord): 'binding' | 'criterion' | 'resolved' | 'pending' {
+  const crits = record.criterios?.length ? record.criterios : record.criterio ? [record.criterio] : [];
+  const activos = crits.filter((c) => c?.tiene);
+  if (activos.some((c) => c.tipo === 'jurisprudencia' || c.tipo === 'Precedente SCJN' || c.tipo === 'sentencia_pleno_validez')) {
+    return 'binding';
+  }
+  if (activos.length > 0) return 'criterion';
+  return record.estado === 'resuelto' ? 'resolved' : 'pending';
+}
 
 export function PrecedentArtwork({ id }: { id: string }) {
   const artwork = precedentArt(id);
@@ -46,12 +68,12 @@ export default function PrecedentCards({ cases, loading, locale }: {
   return (
     <div className={styles.grid} data-precedent-cards>
       {cases.map((record) => {
-        const state = record.criterio?.tiene || record.criterios?.length
-          ? 'criterion' : record.estado === 'resuelto' ? 'resolved' : 'pending';
+        const kind = estadoTarjeta(record);
+        const dataState = kind === 'binding' ? 'criterion' : kind;
         return (
           <Link className={styles.card} href={`${locale === 'en' ? '/en' : ''}/casos-ia/${record.id}`} key={record.id}>
             <div className={styles.copy}>
-              <span className={styles.status} data-state={state}>{labels[state]}</span>
+              <span className={styles.status} data-state={dataState}>{labels[kind]}</span>
               <h3 title={record.nombre}>{precedentTitle(record.id, locale, record.nombre)}</h3>
               <p>{record.resumen}</p>
               <span className={styles.action}>{labels.open}<ArrowUpRight size={15} aria-hidden="true" /></span>

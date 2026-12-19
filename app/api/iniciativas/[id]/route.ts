@@ -35,6 +35,12 @@ export async function GET(
     }
 
     const data = doc.data() || {};
+    if (data.oculto === true) {
+      return NextResponse.json(
+        { error: 'Iniciativa no encontrada' },
+        { status: 404 }
+      );
+    }
     const publicData = sanitizePublicRecord(data);
     // Convertir Timestamps a strings
     const iniciativa = {

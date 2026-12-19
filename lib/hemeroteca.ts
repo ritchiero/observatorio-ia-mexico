@@ -22,13 +22,16 @@ export interface FichaHemeroteca {
   titulo: string;
   resumen: string;
   md: string;
+  analisisSustantivo?: boolean;
   fecha?: string;
+  ultimaActividad?: string;
   camara?: string;
   proponente?: string;
   partido?: string;
   estatus?: string;
   tipo?: string;
   urlGaceta?: string;
+  urlPDF?: string;
   copiaRespaldo?: string;
   tematicas?: string[];
   numero?: number;
@@ -38,7 +41,11 @@ interface IniciativaRecord {
   id: string;
   numero?: number;
   titulo?: string;
+  resumen?: string;
+  descripcion?: string;
   fecha?: string;
+  updatedAt?: string;
+  eventos?: Array<{ fecha?: string }>;
   camara?: string;
   proponente?: string;
   partido?: string;
@@ -47,6 +54,7 @@ interface IniciativaRecord {
   tipo?: string;
   tematicas?: string[];
   urlGaceta?: string;
+  urlPDF?: string;
   urlPDFBackup?: string;
   articuloMD?: string;
   articuloSlug?: string;
@@ -66,22 +74,51 @@ function idPublico(v: string) {
   return typeof v === 'string' && /^[a-zA-Z0-9_-]{1,160}$/.test(v);
 }
 
+export function esAnalisisSustantivo(md?: string): boolean {
+  if (!md || typeof md !== 'string') return false;
+  const body = stripFrontmatter(md)
+    .replace(/^#{1,6}\s+.*$/gm, '')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/[*_`>-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return body.length >= 400;
+}
+
+function fechaMasRecienteIniciativa(i: IniciativaRecord): string | undefined {
+  const fechas: string[] = [];
+  if (Array.isArray(i.eventos)) {
+    for (const ev of i.eventos) {
+      if (ev?.fecha && Number.isFinite(Date.parse(ev.fecha))) fechas.push(ev.fecha);
+    }
+  }
+  if (i.updatedAt && Number.isFinite(Date.parse(i.updatedAt))) fechas.push(i.updatedAt);
+  if (i.fecha && Number.isFinite(Date.parse(i.fecha))) fechas.push(i.fecha);
+  if (!fechas.length) return i.fecha;
+  fechas.sort((a, b) => Date.parse(b) - Date.parse(a));
+  return fechas[0];
+}
+
 function toFicha(i: IniciativaRecord): FichaHemeroteca {
   const analizada = Boolean(i.articuloMD?.trim() && i.articuloSlug?.trim());
+  const resumenBase = (i.articuloResumen || i.resumen || i.descripcion || '').trim();
   return {
     id: i.id,
     coleccion: 'legislacion',
     slug: analizada ? i.articuloSlug! : `documento-${i.id}`,
     titulo: i.titulo ?? '',
-    resumen: analizada ? i.articuloResumen ?? '' : '',
+    resumen: analizada ? resumenBase : (i.resumen || i.descripcion || '').trim(),
     md: analizada ? i.articuloMD! : '',
+    analisisSustantivo: analizada ? esAnalisisSustantivo(i.articuloMD) : false,
     fecha: i.fecha,
+    ultimaActividad: fechaMasRecienteIniciativa(i),
     camara: i.camara,
     proponente: i.proponente,
     partido: i.partido,
     estatus: i.estatus ?? i.status,
     tipo: i.tipo,
     urlGaceta: linkPublico(i.urlGaceta) ?? (Array.isArray(i.fuentes) ? i.fuentes.map(x => linkPublico(x?.url)).find(Boolean) : undefined),
+    urlPDF: linkPublico(i.urlPDF),
     copiaRespaldo: linkPublico(i.urlPDFBackup),
     tematicas: Array.isArray(i.tematicas) ? i.tematicas : undefined,
     numero: typeof i.numero === 'number' ? i.numero : undefined,
@@ -116,7 +153,7 @@ export async function getFichas(): Promise<FichaHemeroteca[]> {
 
 function iniciativasArchivo(items: IniciativaRecord[]) {
   return items.filter(i => i?.titulo && idPublico(i.id)).map(toFicha)
-    .filter(i => i.md || i.urlGaceta || i.copiaRespaldo)
+    .filter(i => i.md || i.urlGaceta || i.urlPDF || i.copiaRespaldo)
     .sort((a,b) => (b.fecha ?? '').localeCompare(a.fecha ?? ''));
 }
 
@@ -593,7 +630,7 @@ export function tipoEtiqueta(tipo?: string, estatus?: string): string {
 }
 
 export interface ItemHemeroteca {
-  coleccion: ColeccionArchivo; analizada: boolean; destino?: string;
+  coleccion: ColeccionArchivo; analizada: boolean; analisisSustantivo: boolean; destino?: string;
   id: string; slug: string; titulo: string; resumen: string; arte: string;
   fecha?: string; anio: string; fechaLegible: string;
   materia: string; camaraGrupo: string;
@@ -603,20 +640,37 @@ export interface ItemHemeroteca {
   estatusFuente?: string; estatusFuenteLabel?: string;
   proponente?: string; camara?: string; numero?: number;
   tags: string[]; tagsExtra: number;
-  urlGaceta?: string; copiaRespaldo?: string; texto: string;
+  urlGaceta?: string; urlPDF?: string; copiaRespaldo?: string; texto: string;
 }
 
 const _norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
+function vigenciaDeColeccion(f: FichaHemeroteca): { label: string; tono: Tono } {
+  if (f.coleccion === 'legislacion') {
+    return vigenciaDe(f.estatus, f.ultimaActividad || f.fecha);
+  }
+  const s = (f.estatus ?? '').toLowerCase();
+  if (f.coleccion === 'casos') {
+    return s === 'resuelto'
+      ? { label: 'Resuelto', tono: 'green' }
+      : { label: 'En seguimiento', tono: 'blue' };
+  }
+  if (s === 'operando') return { label: 'Vigente', tono: 'green' };
+  if (s === 'concluido') return { label: 'Concluido', tono: 'green' };
+  if (s === 'incumplido' || s === 'abandonado') return { label: 'Histórico', tono: 'amber' };
+  return { label: 'En seguimiento', tono: 'blue' };
+}
+
 export function toItem(f: FichaHemeroteca): ItemHemeroteca {
   const contexto = [f.titulo, f.resumen, f.proponente].filter(Boolean).join(' ');
   const org = organoDe(f.camara, contexto);
-  const vig = f.coleccion === 'legislacion' ? vigenciaDe(f.estatus, f.fecha) : { label: '', tono: 'slate' as const };
+  const vig = vigenciaDeColeccion(f);
   const temas = (f.tematicas ?? []).map((t) => t.replace(/_/g, ' '));
   let fechaLegible = '';
   try { if (f.fecha) fechaLegible = new Date(f.fecha).toLocaleDateString('es-MX', { timeZone: zonaParaFecha(f.fecha), day: 'numeric', month: 'short', year: 'numeric' }); } catch { /* */ }
+  const sustantivo = typeof f.analisisSustantivo === 'boolean' ? f.analisisSustantivo : esAnalisisSustantivo(f.md);
   return {
-    coleccion: f.coleccion, analizada: Boolean(f.md),
+    coleccion: f.coleccion, analizada: Boolean(f.md), analisisSustantivo: sustantivo,
     destino: f.coleccion === 'casos' ? `/casos-ia/${f.id}` : f.coleccion === 'anuncios' ? `/anuncio/${f.id}` : undefined,
     id: f.id, slug: f.slug, titulo: f.titulo, resumen: clean(f.resumen).slice(0, 520),
     arte: f.coleccion === 'casos' ? (precedentArt(f.id) === 'archive' ? '' : `/precedentes/${precedentArt(f.id)}.webp`) : archivoArt(f),
@@ -630,7 +684,7 @@ export function toItem(f: FichaHemeroteca): ItemHemeroteca {
     estatusFuenteLabel: estatusLegible(f.estatus),
     proponente: f.proponente, camara: f.camara, numero: f.numero,
     tags: temas.slice(0, 3), tagsExtra: Math.max(0, temas.length - 3),
-    urlGaceta: f.urlGaceta, copiaRespaldo: f.copiaRespaldo,
+    urlGaceta: f.urlGaceta, urlPDF: f.urlPDF, copiaRespaldo: f.copiaRespaldo,
     texto: _norm([f.titulo, f.resumen, f.proponente, f.camara, temas.join(' ')].filter(Boolean).join(' ')),
   };
 }
@@ -651,6 +705,8 @@ const VIGENCIA_EN: Record<string, string> = {
   Vigente: 'In force',
   Aprobada: 'Approved',
   Publicada: 'Published',
+  Resuelto: 'Resolved',
+  Concluido: 'Completed',
   Derogado: 'Repealed',
   Histórico: 'Historical',
   'Sin actualización reciente': 'No recent update',
@@ -673,6 +729,7 @@ const MATERIA_EN: Record<string, string> = {
   Salud: 'Health',
   Trabajo: 'Labor',
   Neuroderechos: 'Neurorights',
+  'Reforma constitucional': 'Constitutional reform',
   'Regulación general': 'General regulation',
   Otros: 'Other',
 };
@@ -689,6 +746,7 @@ const ESTATUS_EN: Record<string, string> = {
   Archivada: 'Archived',
   'Desechada por término': 'Discarded (term expired)',
   'En comisiones': 'In committee',
+  'Sin turno confirmado': 'Referral not confirmed',
   'En discusión': 'Under debate',
   'En elaboración': 'Drafting',
   'En proceso': 'In progress',

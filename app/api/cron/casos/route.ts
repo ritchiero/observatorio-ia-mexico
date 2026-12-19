@@ -19,9 +19,11 @@ function getCasosPrompt(nombresExistentes: string[]): string {
   USA WEB SEARCH para revisar:
   - Semanario Judicial de la Federación (sjf2.scjn.gob.mx)
   - Suprema Corte de Justicia de la Nación (scjn.gob.mx)
-  - Tribunales Colegiados de Circuito
-  - INAI (resoluciones sobre datos personales e IA)
-  - IMPI (propiedad intelectual e IA)
+  - Tribunales Colegiados de Circuito y Plenos Regionales
+  - Tribunal Electoral del Poder Judicial de la Federación (te.gob.mx)
+  - Tribunal Federal de Justicia Administrativa (TFJA)
+  - IMPI / INDAUTOR (propiedad intelectual e IA)
+  - Autoridad garante en materia de protección de datos personales (Transparencia para el Pueblo / SABG)
   - Noticias recientes sobre "caso judicial inteligencia artificial México"
   - Noticias recientes sobre "sentencia IA México tribunal"
   - Noticias recientes sobre "amparo inteligencia artificial México"
@@ -39,11 +41,13 @@ function getCasosPrompt(nombresExistentes: string[]): string {
   - Casos donde se usó IA como herramienta jurisdiccional (jurimetría)
   - Casos de privacidad y datos personales con IA
   - Casos de evidencia generada o analizada por IA
-  - Resoluciones del INAI sobre uso de IA y datos
-  - Resoluciones del IMPI sobre IA y propiedad intelectual
+  - Resoluciones sobre protección de datos personales e IA
+  - Resoluciones del IMPI, INDAUTOR o TFJA sobre IA y propiedad intelectual
+  - Sentencias del TEPJF sobre IA en propaganda o procesos electorales
   - Tesis aisladas o jurisprudencia sobre IA
 
   NO INCLUIR:
+  - Iniciativas legislativas o reformas de ley (pertenecen a Legislación, no a Casos Judiciales)
   - Casos que no tengan relación directa con IA
   - Casos de otros países (solo México)
   - Casos hipotéticos o propuestos
@@ -56,7 +60,7 @@ function getCasosPrompt(nombresExistentes: string[]): string {
                     "expedienteActual": "Número de expediente (ej: 123/2025)",
                           "tribunalActual": "Tribunal que conoce el caso",
                                 "estado": "en_proceso o resuelto",
-                                      "materia": "amparo o penal o civil o administrativo o laboral o familiar o mercantil",
+                                      "materia": "amparo o penal o civil o administrativo o laboral o familiar o mercantil o electoral",
                                             "temaIA": "jurimetria o deepfakes o algoritmos o propiedad_intelectual o discriminacion o privacidad o evidencia_ia o herramientas_jurisdiccionales o delitos_informaticos o etica_judicial o violencia_digital o otro",
                                                   "partes": {
                                                           "actor": "Nombre del actor/demandante",

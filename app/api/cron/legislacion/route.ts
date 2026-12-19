@@ -105,6 +105,7 @@ function docDe(h: HallazgoGaceta, numero: number) {
     // formas de nombrar un congreso estatal; no hay por qué añadir más variantes.
     camara: normalizarCamara(h.camara) ?? h.camara,
     entidadFederativa: 'Federal',
+    ...(h.turno ? { comision: h.turno } : {}),
     // La descripción deja ver POR QUÉ entró: si la IA no está en el título, primero el fragmento donde aparece.
     descripcion: (h.relevancia === 'cuerpo' && h.evidencia ? `${h.evidencia}\n\n` : '') + h.textoCompleto.slice(0, 1200) + (notaCuerpo ? `\n\n${notaCuerpo}` : ''),
     status: h.silSoloAgenda ? 'presentada' : h.turno ? 'turnada' : 'en_comisiones',

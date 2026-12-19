@@ -803,77 +803,102 @@ export async function ejecutarAgenteRecapMensual(
                   };
           }
 
-          // Recopilar datos de anuncios
-          const anunciosSnap = await db.collection('anuncios').get();
-          const anuncios = anunciosSnap.docs.map(doc => {
-                  const d = doc.data();
-                  const actualizaciones = (d.actualizaciones || []);
-                  const inicioMes = new Date(anioRecap, mesRecap - 1, 1);
-                  const finMes = new Date(anioRecap, mesRecap, 0, 23, 59, 59);
-                  const actualizacionesDelMes = actualizaciones
-                    .filter((a: any) => {
-                                const fecha = a.fecha?.toDate ? a.fecha.toDate() : new Date(a.fecha);
-                                return fecha >= inicioMes && fecha <= finMes;
-                    })
-                    .map((a: any) => a.descripcion || '');
-
-                  return {
-                            titulo: d.titulo,
-                            status: d.status,
-                            statusAnterior: actualizaciones.find((a: any) => a.statusAnterior)?.statusAnterior,
-                            responsable: d.responsable,
-                            dependencia: d.dependencia,
-                            actualizacionesDelMes,
-                  };
-          });
-
-          const statsTracker = {
-                  totalAnuncios: anuncios.length,
-                  operando: anuncios.filter(a => a.status === 'operando').length,
-                  enDesarrollo: anuncios.filter(a => a.status === 'en_desarrollo').length,
-                  prometido: anuncios.filter(a => a.status === 'prometido').length,
-                  incumplido: anuncios.filter(a => a.status === 'incumplido').length,
-                  abandonado: anuncios.filter(a => a.status === 'abandonado').length,
+          const inicioMes = new Date(Date.UTC(anioRecap, mesRecap - 1, 1));
+          const finMes = new Date(Date.UTC(anioRecap, mesRecap, 0, 23, 59, 59, 999));
+          const enMes = (val: unknown): boolean => {
+            if (!val) return false;
+            const obj = val as { toDate?: () => Date };
+            const d = typeof obj?.toDate === 'function' ? obj.toDate() : new Date(String(val));
+            return Number.isFinite(d.getTime()) && d >= inicioMes && d <= finMes;
           };
 
-          // Recopilar datos de iniciativas
-          const iniciativasSnap = await db.collection('iniciativas').get();
-          const totalIniciativas = iniciativasSnap.size;
-          const iniciativasDocs = iniciativasSnap.docs.map(d => d.data());
-          const activas = iniciativasDocs.filter((i: any) =>
-                  i.status === 'en_comisiones' || i.status === 'turnada'
-                                                     ).length;
-          const aprobadas = iniciativasDocs.filter((i: any) => i.status === 'aprobada').length;
-          const desechadas = iniciativasDocs.filter((i: any) =>
-                  i.status === 'desechada_termino' || i.status === 'archivada' || i.status === 'rechazada'
-                                                        ).length;
+          // Recopilar datos de anuncios públicos (excluyendo ocultos)
+          const anunciosSnap = await db.collection('anuncios').get();
+          const anuncios = anunciosSnap.docs
+            .map((doc) => doc.data())
+            .filter((d) => d.oculto !== true)
+            .map((d) => {
+              const actualizaciones = d.actualizaciones || [];
+              const actualizacionesDelMes = actualizaciones
+                .filter((a: any) => enMes(a.fecha))
+                .map((a: any) => a.descripcion || '');
 
-          // Recopilar datos de casos judiciales
+              return {
+                titulo: d.titulo,
+                status: d.status,
+                statusAnterior: actualizaciones.find((a: any) => a.statusAnterior)?.statusAnterior,
+                responsable: d.responsable,
+                dependencia: d.dependencia,
+                actualizacionesDelMes,
+              };
+            });
+
+          const statsTracker = {
+            totalAnuncios: anuncios.length,
+            operando: anuncios.filter((a) => a.status === 'operando').length,
+            enDesarrollo: anuncios.filter((a) => a.status === 'en_desarrollo').length,
+            prometido: anuncios.filter((a) => a.status === 'prometido').length,
+            incumplido: anuncios.filter((a) => a.status === 'incumplido').length,
+            concluido: anuncios.filter((a) => a.status === 'concluido').length,
+            abandonado: anuncios.filter((a) => a.status === 'abandonado').length,
+          };
+
+          // Recopilar datos de iniciativas públicas (excluyendo ocultas)
+          const iniciativasSnap = await db.collection('iniciativas').get();
+          const iniciativasDocs = iniciativasSnap.docs.map((d) => d.data()).filter((i) => i.oculto !== true);
+          const totalIniciativas = iniciativasDocs.length;
+          const stIni = (i: any) => String(i.status || i.estatus || '').toLowerCase();
+          const activas = iniciativasDocs.filter((i: any) =>
+            /en_comision|turnad|presentad|sin_turno|dictam|pendiente|proceso|discusion/.test(stIni(i))
+          ).length;
+          const aprobadas = iniciativasDocs.filter((i: any) => /aprobad|publicad|vigente/.test(stIni(i))).length;
+          const desechadas = iniciativasDocs.filter((i: any) => /desechad|archivad|rechazad|retirad/.test(stIni(i))).length;
+          const nuevasIniciativasMes = iniciativasDocs.filter((i: any) => enMes(i.fecha) || enMes(i.createdAt));
+          const cambiosStatusDelMes: { titulo: string; statusAnterior: string; statusNuevo: string }[] = [];
+          for (const i of iniciativasDocs) {
+            const evs = Array.isArray(i.eventos) ? i.eventos : [];
+            for (const ev of evs) {
+              if (enMes(ev?.fecha) && ev?.descripcion) {
+                cambiosStatusDelMes.push({
+                  titulo: String(i.titulo || '').slice(0, 120),
+                  statusAnterior: String(ev.tipo || 'en_comisiones'),
+                  statusNuevo: String(i.status || i.estatus || ev.resultado || ev.descripcion).slice(0, 120),
+                });
+              }
+            }
+          }
+
+          // Recopilar datos de casos judiciales públicos (excluyendo ocultos)
           const casosSnap = await db.collection('casos_ia').get();
-          const totalCasos = casosSnap.size;
-          const casosDocs = casosSnap.docs.map(d => d.data());
-          const conCriterio = casosDocs.filter((c: any) => c.criterio || c.tipoCriterio).length;
+          const casosDocs = casosSnap.docs.map((d) => d.data()).filter((c) => c.oculto !== true);
+          const totalCasos = casosDocs.length;
+          const conCriterio = casosDocs.filter(
+            (c: any) => c.criterio?.tiene || (Array.isArray(c.criterios) && c.criterios.some((x: any) => x?.tiene))
+          ).length;
+          const nuevosCasosMes = casosDocs.filter(
+            (c: any) => enMes(c.fechaReferencia) || enMes(c.fechaRegistroEditorial) || enMes(c.createdAt)
+          );
 
           // Construir prompt y llamar a Claude
           const prompt = getRecapMensualPrompt({
-                  mes: mesLabel,
-                  anio: String(anioRecap),
-                  anuncios,
-                  iniciativas: {
-                            total: totalIniciativas,
-                            activas,
-                            aprobadas,
-                            desechadas,
-                            nuevasDelMes: 0,
-                            cambiosStatusDelMes: [],
-                  },
-                  casosJudiciales: {
-                            total: totalCasos,
-                            conCriterio,
-                            nuevosDelMes: 0,
-                            resumenNuevos: [],
-                  },
-                  statsTracker,
+            mes: mesLabel,
+            anio: String(anioRecap),
+            anuncios,
+            iniciativas: {
+              total: totalIniciativas,
+              activas,
+              aprobadas,
+              desechadas,
+              nuevasDelMes: nuevasIniciativasMes.length,
+              cambiosStatusDelMes: cambiosStatusDelMes.slice(0, 12),
+            },
+            casosJudiciales: {
+              total: totalCasos,
+              conCriterio,
+              nuevosDelMes: nuevosCasosMes.length,
+              resumenNuevos: nuevosCasosMes.slice(0, 8).map((c: any) => `${c.nombre || c.expedienteActual}: ${String(c.resumen || '').slice(0, 140)}`),
+            },
+            statsTracker,
           });
 
           // Calcular timeout dinámico

@@ -14,5 +14,34 @@ export const metadata: Metadata = {
 };
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return children;
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Report',
+    name: 'Índice de IA en el Estado Mexicano 2026',
+    description:
+      'Informe anual del Observatorio IA México sobre promesas del Ejecutivo, legislación, jurisprudencia y federalismo de la inteligencia artificial en México.',
+    url: 'https://www.observatorio-ia-mexico.com/informe-2026',
+    inLanguage: 'es-MX',
+    license: 'https://creativecommons.org/licenses/by/4.0/',
+    author: {
+      '@type': 'Organization',
+      name: 'Observatorio IA México',
+      url: 'https://www.observatorio-ia-mexico.com',
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'Observatorio IA México',
+      url: 'https://www.observatorio-ia-mexico.com',
+    },
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      {children}
+    </>
+  );
 }

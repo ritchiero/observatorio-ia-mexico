@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { ZONA_FECHAS } from '@/lib/utils';
 import { ActividadLog } from '@/types';
 import ActividadFeed from '@/components/ActividadFeed';
 
 // Agrupa los tipos crudos del feed en categorías legibles para el filtro.
 const GRUPOS: { key: string; label: string; tipos: string[] }[] = [
-  { key: 'deteccion', label: 'Detecciones y actualizaciones', tipos: ['actualizacion', 'nuevo_anuncio', 'nueva_iniciativa'] },
+  { key: 'deteccion', label: 'Detecciones y actualizaciones', tipos: ['actualizacion', 'nuevo_anuncio', 'nueva_iniciativa', 'nuevo_caso'] },
   { key: 'status', label: 'Cambios de estatus', tipos: ['cambio_status'] },
   { key: 'agente', label: 'Corridas del agente', tipos: ['agente_ejecuta', 'agente_ejecutado', 'agente_parcial', 'agente_fallo'] },
   { key: 'correccion', label: 'Correcciones', tipos: ['correccion'] },
@@ -88,11 +89,26 @@ export default function HistorialPage() {
             el silencio también se registra.
           </p>
           {rango && (
-            <p className="text-xs text-gray-500 mt-3">
-              <span className="font-semibold text-gray-700">{actividad.length}</span> eventos registrados
-              <span className="text-gray-300 mx-1.5">·</span>
-              {rango}
-            </p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 mt-3">
+              <span>
+                <span className="font-semibold text-gray-700">{actividad.length}</span> eventos registrados
+              </span>
+              <span className="text-gray-300">·</span>
+              <span>{rango}</span>
+              <span className="text-gray-300">·</span>
+              <a
+                href="/rss.xml"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-cyan-700 hover:underline font-medium"
+              >
+                Feed RSS ↗
+              </a>
+              <span className="text-gray-300">·</span>
+              <Link href="/auditoria" className="text-cyan-700 hover:underline font-medium">
+                Auditoría de fuentes →
+              </Link>
+            </div>
           )}
         </div>
 

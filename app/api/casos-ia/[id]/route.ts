@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { requireAdmin } from '@/lib/auth';
 import { Timestamp } from 'firebase-admin/firestore';
-import { aliasCaso241, caso241, casosEditoriales } from '@/data/casos-ia-editoriales';
+import { aliasCaso241, caso241, casosEditoriales, enriquecerCasoEditorial } from '@/data/casos-ia-editoriales';
 import { CasoIA } from '@/types/casos-ia';
+import { loadPublicReadFallback, PublicReadFallbackError } from '@/lib/public-read-fallback';
 
 // Helper para convertir Timestamps a strings
 function convertTimestamps(obj: Record<string, unknown>): Record<string, unknown> {
@@ -34,6 +35,16 @@ export async function GET(
     const { id } = await params;
     const editorial = casosEditoriales.find(c => c.id === (aliasCaso241.includes(id) ? caso241 : id));
     if (editorial) return NextResponse.json({ caso: editorial });
+
+    const fallback = await loadPublicReadFallback(
+      `/api/casos-ia/${encodeURIComponent(id)}`,
+      (payload): payload is { caso: CasoIA } =>
+        Boolean(payload && typeof payload === 'object' && 'caso' in payload && payload.caso && typeof payload.caso === 'object'),
+    );
+    if (fallback.used) {
+      return NextResponse.json({ caso: enriquecerCasoEditorial(fallback.data.caso) });
+    }
+
     const db = getAdminDb();
     
     const doc = await db.collection('casos_ia').doc(id).get();
@@ -45,19 +56,25 @@ export async function GET(
       );
     }
     
-    const data = doc.data();
-    const converted = convertTimestamps(data as Record<string, unknown>);
-    const caso = {
+    const data = doc.data() as Record<string, unknown>;
+    if (data?.oculto) {
+      return NextResponse.json(
+        { error: 'Caso no encontrado' },
+        { status: 404 }
+      );
+    }
+    const converted = convertTimestamps(data);
+    const caso = enriquecerCasoEditorial({
       id: doc.id,
       ...converted,
-    } as CasoIA;
+    } as CasoIA);
     
     return NextResponse.json({ caso });
   } catch (error) {
     console.error('Error fetching caso:', error);
     return NextResponse.json(
       { error: 'Error al obtener el caso' },
-      { status: 500 }
+      { status: error instanceof PublicReadFallbackError ? error.status : 500 }
     );
   }
 }
@@ -94,8 +111,8 @@ export async function PUT(
       'nombre', 'expedienteActual', 'tribunalActual', 'estado',
       'materia', 'temaIA', 'subtema',
       'partes', 'resumen', 'hechos', 'elementoIA',
-      'trayectoria', 'criterio',
-      'documentos', 'fuentes'
+      'trayectoria', 'criterio', 'criterios',
+      'documentos', 'fuentes', 'folio', 'fechaReferencia', 'fechaRegistroEditorial'
     ];
     
     for (const campo of camposPermitidos) {

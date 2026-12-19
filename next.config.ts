@@ -49,6 +49,13 @@ const nextConfig: NextConfig = {
         source: `${prefix}/casos-ia/${id}`, destination: `${prefix}/casos-ia/${caso241}`, permanent: true,
       })),
       { source: `${prefix}/anuncio/${anuncioReclasificado}`, destination: `${prefix}/legislacion/${iniciativaDiciembre.id}`, permanent: true },
+      { source: `${prefix}/actividad`, destination: `${prefix}/historial`, permanent: true },
+      { source: `${prefix}/dashboard`, destination: `${prefix || "/"}#tracker`, permanent: true },
+      { source: `${prefix}/demo-expandible`, destination: `${prefix}/legislacion`, permanent: true },
+      { source: `${prefix}/ia-pi/casos`, destination: `${prefix}/casos-ia?tema=propiedad_intelectual`, permanent: true },
+      { source: `${prefix}/ia-pi/criterios`, destination: `${prefix}/casos-ia?tema=propiedad_intelectual&criterio=con_criterio`, permanent: true },
+      { source: `${prefix}/ia-pi/propuestas`, destination: `${prefix}/legislacion?tema=propiedad_intelectual`, permanent: true },
+      { source: `${prefix}/ia-pi/problematicas`, destination: `${prefix}/ia-pi`, permanent: true },
     ]);
   },
   async headers() {

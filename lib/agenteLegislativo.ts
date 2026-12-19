@@ -63,31 +63,90 @@ async function buscarNuevasIniciativas(): Promise<Partial<IniciativaLegislativa>
 }
 
 /**
- * Monitorear cambios en iniciativas existentes
+ * Detectar cambio de estatus estrictamente respaldado por texto oficial (SIL / Gaceta).
+ * Devuelve null si la página no aporta evidencia concluyente (nunca fabrica cambios).
+ */
+export function detectarCambioDesdeHtmlOficial(
+  html: string,
+  statusActual: string
+): { nuevoStatus: string; evidencia: string } | null {
+  const plano = (html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!plano || plano.length < 80) return null;
+
+  const reglas: Array<{ status: string; re: RegExp; label: string }> = [
+    { status: 'publicada', re: /publicad[ao]\s+en\s+el\s+(?:diario oficial|dof)/i, label: 'Publicada en el DOF' },
+    { status: 'aprobada', re: /aprobad[ao]\s+(?:por\s+el\s+pleno|en\s+lo\s+general|por\s+mayoria|por\s+unanimidad)/i, label: 'Aprobada en Pleno' },
+    { status: 'dictaminada', re: /dictamen\s+(?:aprobado|emitido|en\s+sentido\s+positivo|de\s+primera\s+lectura)/i, label: 'Dictaminada en comisión' },
+    { status: 'desechada_termino', re: /desechad[ao]\s+por\s+(?:t[eé]rmino|conclusi[oó]n\s+de\s+la\s+legislatura)/i, label: 'Desechada por término de legislatura' },
+    { status: 'rechazada', re: /desechad[ao]\s+en\s+votaci[oó]n|rechazad[ao]\s+por\s+el\s+pleno/i, label: 'Rechazada' },
+  ];
+
+  const actual = (statusActual || '').toLowerCase().trim();
+  for (const r of reglas) {
+    if (actual === r.status) continue;
+    const m = plano.match(r.re);
+    if (m) {
+      return { nuevoStatus: r.status, evidencia: `${r.label}: "${m[0]}"` };
+    }
+  }
+  return null;
+}
+
+/**
+ * Monitorear cambios en iniciativas existentes con URL oficial verificable (SIL / Gacetas).
  */
 async function monitorearCambios(): Promise<InitiativeChange[]> {
   console.log('📡 Monitoreando cambios en iniciativas existentes...');
-  
+
   try {
     const db = getAdminDb();
-    // Obtener todas las iniciativas activas
     const snapshot = await db
       .collection('iniciativas')
-      .where('status', '==', 'en_comisiones')
+      .where('status', 'in', ['en_comisiones', 'turnada', 'presentada'])
+      .limit(25)
       .get();
-    const iniciativasActivas = snapshot.docs.map(doc => ({
+    const iniciativasActivas = snapshot.docs.map((doc) => ({
       id: doc.id,
-      ...doc.data()
+      ...doc.data(),
     })) as IniciativaLegislativa[];
-    
-    console.log(`   Encontradas ${iniciativasActivas.length} iniciativas activas`);
-    
-    const cambios: InitiativeChange[] = [];
 
-    // TODO: Verificar cada URL oficial y poblar cambios sólo con evidencia.
-    // Mientras el scraper no exista, la consulta es estrictamente de lectura y
-    // no fabrica actualizaciones.
-    
+    console.log(`   Revisando ${iniciativasActivas.length} iniciativas activas con URL oficial`);
+
+    const cambios: InitiativeChange[] = [];
+    for (const ini of iniciativasActivas) {
+      const url = typeof ini.urlGaceta === 'string' ? ini.urlGaceta.trim() : '';
+      if (!/^https?:\/\/(?:www\.)?(?:sil\.gobernacion\.gob\.mx|gaceta\.diputados\.gob\.mx|senado\.gob\.mx)\//i.test(url)) {
+        continue;
+      }
+      try {
+        const res = await fetch(url, {
+          headers: { 'User-Agent': 'ObservatorioIAMexico/1.0 (+https://www.observatorio-ia-mexico.com)' },
+          signal: AbortSignal.timeout(10_000),
+          cache: 'no-store',
+        });
+        if (!res.ok) continue;
+        const html = await res.text();
+        const hallazgo = detectarCambioDesdeHtmlOficial(html, ini.status || '');
+        if (hallazgo) {
+          cambios.push({
+            iniciativaId: ini.id,
+            cambios: {
+              status: hallazgo.nuevoStatus,
+              estatus: hallazgo.nuevoStatus,
+              eventos: FieldValue.arrayUnion({
+                fecha: new Date().toISOString(),
+                tipo: 'actualizacion_estatus',
+                descripcion: `Cambio detectado en fuente oficial: ${hallazgo.evidencia}`,
+                fuente: url,
+              }),
+            },
+          });
+        }
+      } catch {
+        // Error de red/timeout en fuente oficial: no fabrica cambios.
+      }
+    }
+
     return cambios;
   } catch (error) {
     console.error('Error monitoreando cambios:', error);

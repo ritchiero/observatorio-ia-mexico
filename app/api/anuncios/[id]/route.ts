@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAdminDb } from '@/lib/firebase-admin';
 import { requireAdmin } from '@/lib/auth';
 import { Timestamp } from 'firebase-admin/firestore';
-import { indexarAnuncio } from '@/data/indice-editorial-16-dic';
+import { indexarAnuncio, anuncioReclasificado } from '@/data/indice-editorial-16-dic';
+import { sanitizePublicRecord } from '@/lib/public-record-sanitizer';
+import { loadPublicReadFallback, PublicReadFallbackError } from '@/lib/public-read-fallback';
 
 // Helper para convertir Timestamp a ISO string
 function convertTimestamp(value: unknown): string | null {
@@ -21,6 +23,19 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    if (id === anuncioReclasificado) {
+      return NextResponse.json({ error: 'Anuncio no encontrado' }, { status: 404 });
+    }
+
+    const fallback = await loadPublicReadFallback(
+      `/api/anuncios/${encodeURIComponent(id)}`,
+      (payload): payload is { anuncio: Record<string, unknown> } =>
+        Boolean(payload && typeof payload === 'object' && 'anuncio' in payload && payload.anuncio && typeof payload.anuncio === 'object')
+    );
+    if (fallback.used) {
+      return NextResponse.json({ anuncio: sanitizePublicRecord(indexarAnuncio(fallback.data.anuncio)) });
+    }
+
     const db = getAdminDb();
     const doc = await db.collection('anuncios').doc(id).get();
 
@@ -61,12 +76,12 @@ export async function GET(
       })) || [],
     };
 
-    return NextResponse.json({ anuncio: indexarAnuncio(anuncio) });
+    return NextResponse.json({ anuncio: sanitizePublicRecord(indexarAnuncio(anuncio)) });
   } catch (error) {
     console.error('Error al obtener anuncio:', error);
     return NextResponse.json(
       { error: 'Error al obtener anuncio' },
-      { status: 500 }
+      { status: error instanceof PublicReadFallbackError ? error.status : 500 }
     );
   }
 }
@@ -125,6 +140,19 @@ export async function DELETE(
 
   try {
     const { id } = await params;
+    if (id === anuncioReclasificado) {
+      return NextResponse.json({ error: 'Anuncio no encontrado' }, { status: 404 });
+    }
+
+    const fallback = await loadPublicReadFallback(
+      `/api/anuncios/${encodeURIComponent(id)}`,
+      (payload): payload is { anuncio: Record<string, unknown> } =>
+        Boolean(payload && typeof payload === 'object' && 'anuncio' in payload && payload.anuncio && typeof payload.anuncio === 'object')
+    );
+    if (fallback.used) {
+      return NextResponse.json({ anuncio: sanitizePublicRecord(indexarAnuncio(fallback.data.anuncio)) });
+    }
+
     const db = getAdminDb();
 
     await db.collection('anuncios').doc(id).delete();

@@ -6,7 +6,7 @@
 // Todo el I/O entra por `fetchTexto`, así el orquestador se prueba sin red.
 
 import { parseAnexoVII, urlAnexoVII, urlIndiceDia, urlAnexoIIDesdeIndice, partesAnexoII, parseParteAnexoII, iso, type HallazgoGaceta } from './diputados.ts';
-import { esMuroAntiBots, rastrearSesionSenado, urlSesionSenado } from './senado.ts';
+import { esMuroAntiBots, rastrearSesionSenado, urlSesionSenado, urlSesionPermanente } from './senado.ts';
 import { parseTextoPdfAnexoII } from './pdf.ts';
 import { claveTitulo } from './keywords.ts';
 import { parseSesionSilSenado, URL_SIL_SESION } from './sil-senado.ts';
@@ -231,6 +231,27 @@ export async function rastrearGacetas(fetchTexto: FetchTexto, hoy = new Date(), 
         senado.cuerposBloqueados = (senado.cuerposBloqueados ?? 0) + res.bloqueados;
         senado.sinEvaluar = (senado.sinEvaluar ?? 0) + res.sinEvaluar;
         sumarUnicos(senado, res.hallazgos);
+        // En periodos de receso, los asuntos federales se registran en la Comisión Permanente.
+        if (res.asuntos === 0 && !sinTiempo()) {
+          const urlPerm = urlSesionPermanente(fecha);
+          const rp = await fetchTexto(urlPerm);
+          if (rp && rp.status === 200 && !esMuroAntiBots(rp.texto)) {
+            const resPerm = await rastrearSesionSenado(rp.texto, f, 'senado', {
+              maxDescargas: maxCuerposPorSesion,
+              fetchTexto: async (u) => { if (sinTiempo()) return null; const x = await fetchTexto(u); return x && x.status === 200 ? x.texto : null; },
+            });
+            if (resPerm.asuntos > 0) {
+              senado.sesionesConDatos++;
+              fechasSenadoLeidas.add(f);
+            }
+            senado.asuntosLeidos += resPerm.asuntos;
+            senado.candidatos = (senado.candidatos ?? 0) + resPerm.candidatos;
+            senado.cuerposDescargados = (senado.cuerposDescargados ?? 0) + resPerm.descargados;
+            senado.cuerposBloqueados = (senado.cuerposBloqueados ?? 0) + resPerm.bloqueados;
+            senado.sinEvaluar = (senado.sinEvaluar ?? 0) + resPerm.sinEvaluar;
+            sumarUnicos(senado, resPerm.hallazgos);
+          }
+        }
       }
     } catch (e) {
       senado.errores.push(`${f}: ${e instanceof Error ? e.message : String(e)}`);

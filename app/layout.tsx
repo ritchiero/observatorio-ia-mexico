@@ -19,6 +19,13 @@ export const metadata: Metadata = {
   description: 'Seguimiento integral de la IA en el estado mexicano. Anuncios oficiales, legislación activa y precedentes judiciales en un solo lugar.',
   keywords: ['inteligencia artificial', 'México', 'gobierno', 'legislación IA', 'casos judiciales', 'promesas', 'IA', 'tecnología', 'SCJN'],
   authors: [{ name: 'Observatorio IA México' }],
+  alternates: {
+    types: {
+      'application/rss+xml': [
+        { url: '/rss.xml', title: 'Observatorio IA México — RSS' },
+      ],
+    },
+  },
   openGraph: {
     title: 'Observatorio IA México',
     description: 'Seguimiento integral de la IA en el estado mexicano. Anuncios oficiales, legislación activa y precedentes judiciales.',

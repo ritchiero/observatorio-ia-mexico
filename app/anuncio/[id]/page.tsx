@@ -1,8 +1,13 @@
 'use client';
 
+import Link from 'next/link';
 import DetalleEnBreve, { hrefDeFuente } from '@/components/DetalleEnBreve';
 import AnuncioImagen from '@/components/AnuncioImagen';
 import { anuncioFotoEvento } from '@/lib/anuncio-foto-evento';
+import NivelRevisionBadge from '@/components/NivelRevisionBadge';
+import CitaYCorreccion from '@/components/CitaYCorreccion';
+import ExpedientesRelacionados from '@/components/ExpedientesRelacionados';
+import { esUrlOficial } from '@/lib/nivelConfianza';
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
@@ -95,7 +100,11 @@ export default function AnuncioDetailPage() {
   const eventoInline = Boolean(anuncioFotoEvento(anuncio.id)?.xPost);
   const fechaAnuncio = timestampToDate(anuncio.fechaAnuncio);
   const fechaPrometida = timestampToDate(anuncio.fechaPrometida);
-  const plazo = evaluarPlazo(anuncio as unknown as Parameters<typeof evaluarPlazo>[0]);
+  const plazo = evaluarPlazo(
+    anuncio as unknown as Parameters<typeof evaluarPlazo>[0],
+    new Date(),
+    eventos as unknown as Parameters<typeof evaluarPlazo>[2],
+  );
 
   const fuentes = Array.isArray(anuncio.fuentes) ? anuncio.fuentes : [];
   const tipoPrioritario = (tipo: string) =>
@@ -105,8 +114,8 @@ export default function AnuncioDetailPage() {
     ...fuentes.filter(f => !tipoPrioritario(f.tipo) && hrefDeFuente(f.url)),
   ];
   const fuenteOriginal = hrefDeFuente(anuncio.fuenteOriginal);
-  const fuenteOficial = hrefDeFuente(todasLasFuentes.find(f => esDominioOficial(f.url))?.url) ||
-    (esDominioOficial(fuenteOriginal || '') ? fuenteOriginal : undefined);
+  const fuenteOficial = hrefDeFuente(todasLasFuentes.find(f => esUrlOficial(f.url))?.url) ||
+    (esUrlOficial(fuenteOriginal || '') ? fuenteOriginal : undefined);
   const fuenteAnuncio = fuenteOficial || hrefDeFuente(todasLasFuentes[0]?.url) || fuenteOriginal;
   const seguimiento = eventos
     .filter(e => e.tipo !== 'anuncio_inicial' && !!timestampToDate(e.fecha) && Array.isArray(e.fuentes))
@@ -114,7 +123,7 @@ export default function AnuncioDetailPage() {
     .filter(e => !!e.fuente)
     .sort((a, b) => b.fecha.getTime() - a.fecha.getTime())[0];
   const citaDocumental = todasLasFuentes.find(f =>
-    tipoPrioritario(f.tipo) && f.extracto?.trim() && esDominioOficial(f.url)
+    tipoPrioritario(f.tipo) && f.extracto?.trim() && esUrlOficial(f.url)
   );
 
   // Agrupar eventos por mes
@@ -138,30 +147,30 @@ export default function AnuncioDetailPage() {
         
         <div className="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
           {/* Navegación */}
-          <button
-            onClick={() => router.push('/')}
-            className="mb-6 sm:mb-8 text-white/70 hover:text-white flex items-center gap-2 text-sm transition-colors font-sans-tech group"
+          <Link
+            href="/#tracker"
+            className="mb-6 sm:mb-8 text-white/70 hover:text-white inline-flex items-center gap-2 text-sm transition-colors font-sans-tech group"
           >
             <ArrowLeft size={16} className="group-hover:-translate-x-1 transition-transform" />
-            Volver al observatorio
-          </button>
+            Volver al tracker de anuncios
+          </Link>
 
-          {/* Status + nivel de confianza */}
+          {/* Status + nivel de confianza (Eje A) + nivel de revisión (Eje B) */}
           <div className="mb-4 flex flex-wrap items-center gap-2">
             <StatusBadge status={anuncio.status} />
             <NivelConfianzaBadge item={anuncio} size="md" />
+            <NivelRevisionBadge
+              nivel={anuncio.nivelRevision || (anuncio.creadoManualmente ? 'editorial' : 'automatizado')}
+              fechaActualizacion={anuncio.ultimaVerificacionAt || anuncio.updatedAt}
+              locale="es"
+            />
             <FolioBadge folio={anuncio.folio} />
           </div>
 
           {/* Título */}
-          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-light font-serif-display leading-tight mb-6">
+          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-light font-serif-display leading-tight mb-8">
             {anuncio.titulo}
           </h1>
-
-          {/* Descripción breve */}
-          <p className="text-base sm:text-lg text-white/80 font-sans-tech leading-relaxed max-w-3xl mb-8">
-            {anuncio.descripcion}
-          </p>
 
           {/* Info Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -204,6 +213,9 @@ export default function AnuncioDetailPage() {
           context={
             <>
               <p>Último estado registrado. El anuncio por sí solo no acredita que el proyecto esté en operación.</p>
+              <p className="mt-2 text-xs text-slate-600">
+                <strong>Criterio de cambio de estatus:</strong> pasa a <em>En desarrollo</em> con evidencia verificable de avance y a <em>Operando</em> o <em>Concluido</em> solo con servicio o entregable comprobable en fuente pública.
+              </p>
               <p className="mt-3"><strong>Plazo publicado:</strong> {fechaPrometida ? formatDate(fechaPrometida) : 'No consta un plazo publicado'}</p>
               {seguimiento?.fuente ? (
                 <div className="mt-3 border-t border-slate-200 pt-3">
@@ -352,6 +364,29 @@ export default function AnuncioDetailPage() {
           )}
         </section>
 
+        {/* Expedientes relacionados en los tres poderes */}
+        <ExpedientesRelacionados
+          origen={{
+            id: anuncio.id,
+            pilar: 'anuncio',
+            titulo: anuncio.titulo,
+            dependencia: anuncio.dependencia,
+            responsable: anuncio.responsable,
+            texto: anuncio.descripcion,
+          }}
+          locale="es"
+        />
+
+        {/* Cita estándar y canal de corrección */}
+        <CitaYCorreccion
+          titulo={anuncio.titulo}
+          ruta={`/anuncio/${anuncio.id}`}
+          folio={anuncio.folio}
+          fechaReferencia={fechaAnuncio ? fechaAnuncio.toISOString().slice(0, 10) : undefined}
+          tipoRegistro="anuncio"
+          locale="es"
+        />
+
         {/* Nota sobre el monitoreo */}
         <section className="bg-slate-50 rounded-xl p-6 border border-slate-200">
           <div className="flex items-start gap-4">
@@ -413,6 +448,9 @@ const LOGOS_MEDIOS: Record<string, string> = {
 // Colores de fondo por tipo de medio
 const COLORES_TIPO: Record<string, { bg: string; accent: string }> = {
   'anuncio_original': { bg: 'from-blue-600 to-blue-800', accent: 'bg-blue-500' },
+  'oficial': { bg: 'from-blue-600 to-blue-800', accent: 'bg-blue-500' },
+  'comunicado_oficial': { bg: 'from-blue-600 to-blue-800', accent: 'bg-blue-500' },
+  'gaceta_oficial': { bg: 'from-blue-700 to-slate-800', accent: 'bg-blue-600' },
   'declaracion': { bg: 'from-indigo-600 to-indigo-800', accent: 'bg-indigo-500' },
   'transparencia': { bg: 'from-cyan-600 to-cyan-800', accent: 'bg-cyan-500' },
   'nota_prensa': { bg: 'from-purple-600 to-purple-800', accent: 'bg-purple-500' },
@@ -447,122 +485,106 @@ function extraerMedio(url: string): string {
   }
 }
 
-// La etiqueta "Oficial" NO la decide quien captura la fuente: se deriva del dominio
-// (OIA-005 — un medio privado quedó marcado "Oficial"). gob.mx cubre dof/scjn/senado/
-// diputados; unam.mx cubre los boletines DGCS/Gaceta UNAM.
-function esDominioOficial(url?: string): boolean {
-  try {
-    const h = new URL(url ?? '').hostname.toLowerCase();
-    return h === 'gob.mx' || h.endsWith('.gob.mx') || h === 'unam.mx' || h.endsWith('.unam.mx');
-  } catch {
-    return false;
-  }
-}
-
-// Componente NoticiaCard - Tarjeta visual tipo noticia
+// Componente NoticiaCard - Tarjeta visual tipo noticia (con respaldo Wayback clicable)
 function NoticiaCard({ fuente }: { fuente: Fuente }) {
   const medio = fuente.medio || extraerMedio(fuente.url);
   const logoEmoji = LOGOS_MEDIOS[medio] || '📄';
   const colores = COLORES_TIPO[fuente.tipo] || COLORES_TIPO['otro'];
-  
-  // Convertir timestamp a fecha
+  const urlPrincipal = hrefDeFuente(fuente.url);
+  const urlWayback = hrefDeFuente(fuente.waybackUrl);
+  const esOficial = esUrlOficial(fuente.url);
+
   let fechaStr = '';
   const fechaDate = timestampToDate(fuente.fecha);
   if (fechaDate) {
-    fechaStr = fechaDate.toLocaleDateString('es-MX', { timeZone: ZONA_FECHAS, 
+    fechaStr = fechaDate.toLocaleDateString('es-MX', {
+      timeZone: ZONA_FECHAS,
       day: 'numeric',
-      month: 'short', 
-      year: 'numeric' 
+      month: 'short',
+      year: 'numeric',
     });
   }
 
-  // Etiqueta del tipo
   const etiquetaTipo: Record<string, string> = {
     'anuncio_original': 'Oficial',
+    'oficial': 'Oficial',
+    'comunicado_oficial': 'Comunicado oficial',
+    'gaceta_oficial': 'Gaceta oficial',
     'declaracion': 'Declaración',
     'transparencia': 'Transparencia',
     'nota_prensa': 'Prensa',
     'otro': 'Enlace',
   };
+  const tipoOficialReclamado = ['anuncio_original', 'oficial', 'comunicado_oficial', 'gaceta_oficial'].includes(fuente.tipo);
 
   return (
-    <a
-      href={hrefDeFuente(fuente.url)}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group block bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg hover:border-gray-300 transition-all duration-200"
-    >
-      {/* Miniatura / Header visual */}
-      <div className={`relative h-24 bg-gradient-to-br ${colores.bg} flex items-center justify-center overflow-hidden`}>
-        {/* Patrón de fondo */}
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute inset-0" style={{
-            backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.4'%3E%3Cpath d='M20 20h20v20H20V20zM0 0h20v20H0V0z'/%3E%3C/g%3E%3C/svg%3E")`,
-          }} />
-        </div>
-        
-        {/* Logo/Emoji del medio */}
-        <span className="text-4xl opacity-90 group-hover:scale-110 transition-transform">
-          {logoEmoji}
-        </span>
-        
-        {/* Badge de tipo — "Oficial" sólo si el dominio realmente es de gobierno */}
-        <span className={`absolute top-2 right-2 text-xs font-medium text-white px-2 py-0.5 rounded-full ${colores.accent} bg-opacity-80`}>
-          {fuente.tipo === 'anuncio_original' && !esDominioOficial(fuente.url)
-            ? 'Documentada'
-            : etiquetaTipo[fuente.tipo] || 'Enlace'}
-        </span>
-        
-        {/* Indicador de no disponible */}
-        {fuente.accesible === false && (
-          <span className="absolute top-2 left-2 text-xs bg-red-500 text-white px-2 py-0.5 rounded-full">
-            ⚠️ No disponible
+    <div className="group flex flex-col justify-between bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg hover:border-gray-300 transition-all duration-200">
+      <a
+        href={fuente.accesible === false && urlWayback ? urlWayback : urlPrincipal}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="block flex-1"
+      >
+        <div className={`relative h-24 bg-gradient-to-br ${colores.bg} flex items-center justify-center overflow-hidden`}>
+          <div className="absolute inset-0 opacity-10">
+            <div className="absolute inset-0" style={{
+              backgroundImage: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23ffffff' fill-opacity='0.4'%3E%3Cpath d='M20 20h20v20H20V20zM0 0h20v20H0V0z'/%3E%3C/g%3E%3C/svg%3E")`,
+            }} />
+          </div>
+          <span className="text-4xl opacity-90 group-hover:scale-110 transition-transform">{logoEmoji}</span>
+          <span className={`absolute top-2 right-2 text-xs font-medium text-white px-2 py-0.5 rounded-full ${colores.accent} bg-opacity-80`}>
+            {tipoOficialReclamado && !esOficial ? 'Documentada' : etiquetaTipo[fuente.tipo] || 'Enlace'}
           </span>
-        )}
-      </div>
-      
-      {/* Contenido */}
-      <div className="p-4">
-        {/* Medio y fecha */}
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <span className="text-xs font-semibold text-gray-600 uppercase tracking-wider font-sans-tech truncate">
-            {medio}
-          </span>
-          {fechaStr && (
-            <span className="text-xs text-gray-400 font-mono whitespace-nowrap">
-              {fechaStr}
+          {fuente.accesible === false && (
+            <span className="absolute top-2 left-2 text-xs bg-red-500 text-white px-2 py-0.5 rounded-full">
+              ⚠️ Enlace caído
             </span>
           )}
         </div>
-        
-        {/* Título */}
-        <h3 className="font-medium text-gray-900 font-sans-tech leading-snug line-clamp-2 group-hover:text-blue-600 transition-colors min-h-[2.5rem]">
-          {fuente.titulo}
-        </h3>
-        
-        {/* Extracto */}
-        {fuente.extracto && (
-          <p className="text-xs text-gray-500 mt-2 line-clamp-2 font-sans-tech">
-            {fuente.extracto}
-          </p>
-        )}
-        
-        {/* Link indicator */}
-        <div className="flex items-center gap-1 mt-3 text-xs text-blue-500 font-sans-tech">
-          <span>Leer más</span>
-          <ExternalLink size={10} className="group-hover:translate-x-0.5 transition-transform" />
+        <div className="p-4">
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="text-xs font-semibold text-gray-600 uppercase tracking-wider font-sans-tech truncate">
+              {medio}
+            </span>
+            {fechaStr && (
+              <span className="text-xs text-gray-400 font-mono whitespace-nowrap">{fechaStr}</span>
+            )}
+          </div>
+          <h3 className="font-medium text-gray-900 font-sans-tech leading-snug line-clamp-2 group-hover:text-blue-600 transition-colors min-h-[2.5rem]">
+            {fuente.titulo}
+          </h3>
+          {fuente.extracto && (
+            <p className="text-xs text-gray-500 mt-2 line-clamp-2 font-sans-tech">{fuente.extracto}</p>
+          )}
+          <div className="flex items-center gap-1 mt-3 text-xs text-blue-500 font-sans-tech">
+            <span>{fuente.accesible === false && urlWayback ? 'Abrir copia en Archive.org' : 'Leer fuente'}</span>
+            <ExternalLink size={10} className="group-hover:translate-x-0.5 transition-transform" />
+          </div>
         </div>
-      </div>
-      
-      {/* Wayback indicator */}
-      {fuente.waybackUrl && fuente.accesible === false && (
-        <div className="px-4 pb-3">
-          <span className="text-xs text-amber-600 font-sans-tech flex items-center gap-1">
-            📦 Disponible en Archive.org
-          </span>
+      </a>
+      {urlWayback && (
+        <div className="px-4 pb-3 pt-1 border-t border-gray-100 flex items-center justify-between gap-2">
+          <a
+            href={urlWayback}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs text-amber-700 hover:text-amber-800 hover:underline font-sans-tech inline-flex items-center gap-1"
+          >
+            📦 Ver respaldo en Archive.org ↗
+          </a>
+          {fuente.accesible === false && urlPrincipal && (
+            <a
+              href={urlPrincipal}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[11px] text-gray-400 hover:text-gray-600 underline"
+            >
+              URL original
+            </a>
+          )}
         </div>
       )}
-    </a>
+    </div>
   );
 }
 
@@ -824,7 +846,7 @@ function EventoCompacto({ evento }: { evento: EventoTimeline }) {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-500 bg-blue-50 px-2 py-1 rounded font-sans-tech"
                 >
-                  {fuente.medio || 'Fuente'}
+                  {fuente.medio || fuente.titulo || extraerMedio(fuente.url) || 'Fuente'}
                   <ExternalLink size={10} />
                 </a>
               ))}

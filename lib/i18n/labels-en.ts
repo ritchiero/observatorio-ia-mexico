@@ -72,6 +72,7 @@ export const TIPOS_CRITERIO_EN: Record<string, { label: string; emoji: string }>
   jurisprudencia: { label: 'Jurisprudencia (binding precedent)', emoji: '⚖️' },
   sentencia_pleno_desestimada: { label: 'Full-Court Ruling (dismissed)', emoji: '🏛️' },
   sentencia_pleno_validez: { label: 'Full-Court Ruling (upheld)', emoji: '✅' },
+  sentencia_electoral: { label: 'Electoral Ruling (TEPJF)', emoji: '🗳️' },
 };
 
 export function getTipoCriterioEn(tipo: string): { label: string; emoji: string } {
@@ -239,5 +240,5 @@ export const GRAFO_LABELS_EN = {
   nodoCentral: 'central node',
   nuevo: 'new',
   relevante: 'relevant',
-  meses: ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dic'] as const,
+  meses: ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'] as const,
 };

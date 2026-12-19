@@ -26,17 +26,26 @@ const tipoIconos: Record<string, React.ComponentType<{ className?: string }>> = 
   agente_parcial: ExclamationTriangleIcon,
   agente_fallo: ExclamationTriangleIcon,
   nueva_iniciativa: PlusCircleIcon,
+  nuevo_caso: PlusCircleIcon,
   correccion: ArrowPathIcon,
 };
 
 // OIA-012: monitoring-agent runs with NO changes don't deserve a card each —
 // they collapse into one summary ("N checks, nothing new") and the feed is
-// left for what actually changed. The heartbeat signal survives; the noise doesn't.
-// NOTE: this still tests the raw Spanish descripcion coming from Firestore
-// (the field is translated only for display, further down), so the pattern
-// below must stay in Spanish.
-const esCorridaVacia = (item: ActividadLog) =>
-  item.tipo === 'agente_ejecutado' && /\b0 actualizaci/i.test(String(item.descripcion ?? ''));
+// left for what actually changed. Covers monitoring, detection, legislation,
+// judicial cases, and consolidated runs. NOTE: tests raw Spanish descripcion.
+const esCorridaVacia = (item: ActividadLog) => {
+  if (item.tipo !== 'agente_ejecutado') return false;
+  const d = String(item.descripcion ?? '');
+  if (/recap mensual/i.test(d)) return false;
+  if (/retirada\(s\)/i.test(d)) return false;
+  return (
+    /\b0 actualizaci/i.test(d) ||
+    /\b0 nuevo\(s\)\s+(anuncio|caso)/i.test(d) ||
+    /\b0 nueva\(s\)\s+iniciativa/i.test(d) ||
+    /^Corrida consolidada ejecutada exitosamente/i.test(d)
+  );
+};
 
 // Un fallo NUNCA se colapsa: "sin novedad" y "no pude revisar" son cosas distintas
 // y confundirlas fue lo que ocultó la caída del agente durante 20 corridas.
@@ -238,6 +247,16 @@ const REGLAS_DESCRIPCION: ReglaDescripcion[] = [
     test: /^Nueva iniciativa legislativa detectada:\s*([\s\S]*)$/i,
     build: (m) => `New legislative initiative detected: ${m[1]}`,
   },
+  // "Corrida consolidada ejecutada exitosamente. Agentes: ..."
+  {
+    test: /^Corrida consolidada ejecutada exitosamente\.\s*Agentes:\s*([\s\S]*)$/i,
+    build: (m) => `Consolidated agent run completed successfully. Agents: ${m[1]}`,
+  },
+  {
+    test: /^Corrida consolidada (con cobertura incompleta|con fallos)\.\s*Resultados:\s*([\s\S]*)$/i,
+    build: (m) =>
+      `Consolidated agent run ${/incompleta/i.test(m[1]) ? 'with partial coverage' : 'with failures'}. Results: ${m[2]}`,
+  },
   // "Actualización detectada" (fallback corto y literal)
   {
     test: /^Actualizaci[oó]n detectada\.?\s*$/i,
@@ -257,6 +276,7 @@ function traducirDescripcion(descripcion: string): string {
 function formatDateEn(date: Date | null): string {
   if (!date || isNaN(date.getTime())) return 'Not specified';
   return new Intl.DateTimeFormat('en-US', {
+    timeZone: ZONA_FECHAS,
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -351,14 +371,32 @@ export default function ActividadFeedEn({ actividad }: ActividadFeedEnProps) {
                 {atenuada && notaEditorial && (
                   <p className="text-xs text-gray-500 mt-1 italic">{notaEditorial}</p>
                 )}
-                {item.anuncioId && item.anuncioTitulo && (
-                  <Link
-                    href={`/en/anuncio/${item.anuncioId}`}
-                    className="text-cyan-600 hover:text-cyan-700 text-xs sm:text-sm mt-2 inline-block font-medium transition-colors"
-                  >
-                    View announcement: {item.anuncioTitulo} →
-                  </Link>
-                )}
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  {item.anuncioId && (
+                    <Link
+                      href={`/en/anuncio/${item.anuncioId}`}
+                      className="text-cyan-600 hover:text-cyan-700 text-xs sm:text-sm mt-2 inline-block font-medium transition-colors"
+                    >
+                      View announcement{item.anuncioTitulo ? `: ${item.anuncioTitulo}` : ''} →
+                    </Link>
+                  )}
+                  {item.iniciativaId && (
+                    <Link
+                      href={`/en/legislacion/${item.iniciativaId}`}
+                      className="text-cyan-600 hover:text-cyan-700 text-xs sm:text-sm mt-2 inline-block font-medium transition-colors"
+                    >
+                      View bill{item.iniciativaTitulo ? `: ${item.iniciativaTitulo}` : ''} →
+                    </Link>
+                  )}
+                  {item.casoId && (
+                    <Link
+                      href={`/en/casos-ia/${item.casoId}`}
+                      className="text-cyan-600 hover:text-cyan-700 text-xs sm:text-sm mt-2 inline-block font-medium transition-colors"
+                    >
+                      View case{item.casoNombre ? `: ${item.casoNombre}` : ''} →
+                    </Link>
+                  )}
+                </div>
               </div>
             </div>
           </div>
