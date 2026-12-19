@@ -1,5 +1,7 @@
 import { agregarCasosEditoriales } from '@/data/casos-ia-editoriales';
-import type { CasoIA } from '@/types/casos-ia';
+import { indexarIniciativas } from '@/data/indice-editorial-16-dic';
+import { fechasJudicialesCaso, type CasoIA } from '@/types/casos-ia';
+import { camaraGrupo, jurisdiccionDe, logoDeOrgano, organoDe } from './hemeroteca-organo';
 import { precedentArt } from './precedent-art';
 import { archivoArt } from './hemeroteca-art';
 // Hemeroteca: capa de datos + render de los artículos MD (server-side, indexable).
@@ -24,6 +26,8 @@ export interface FichaHemeroteca {
   md: string;
   analisisSustantivo?: boolean;
   fecha?: string;
+  fechaEtiqueta?: string;
+  fechaEtiquetaEn?: string;
   ultimaActividad?: string;
   camara?: string;
   proponente?: string;
@@ -125,10 +129,7 @@ function toFicha(i: IniciativaRecord): FichaHemeroteca {
   };
 }
 
-interface CasoRecord {
-  id: string; nombre?: string; resumen?: string; tribunalActual?: string;
-  estado?: string; fechaReferencia?: string; fechaCreacion?: string; materia?: string; temaIA?: string; oculto?: boolean;
-}
+type CasoRecord = CasoIA & { oculto?: boolean };
 interface AnuncioRecord {
   id: string; titulo?: string; descripcion?: string; dependencia?: string; status?: string;
   fechaAnuncio?: string; fuenteOriginal?: string; oculto?: boolean; estadoRevision?: string;
@@ -152,7 +153,8 @@ export async function getFichas(): Promise<FichaHemeroteca[]> {
 }
 
 function iniciativasArchivo(items: IniciativaRecord[]) {
-  return items.filter(i => i?.titulo && idPublico(i.id)).map(toFicha)
+  const normalizadas = indexarIniciativas(items as unknown as Record<string, unknown>[]) as unknown as IniciativaRecord[];
+  return normalizadas.filter(i => i?.titulo && idPublico(i.id)).map(toFicha)
     .filter(i => i.md || i.urlGaceta || i.urlPDF || i.copiaRespaldo)
     .sort((a,b) => (b.fecha ?? '').localeCompare(a.fecha ?? ''));
 }
@@ -164,13 +166,28 @@ export async function getArchivo(locale: 'es' | 'en' = 'es') {
     fetchPublic<AnuncioRecord>('anuncios', ['anuncios']),
   ]);
   const legislacion = iniciativasArchivo(iniciativas ?? []);
-  const casosArchivo = (agregarCasosEditoriales((casos ?? []) as CasoIA[]) as CasoRecord[]).filter(c => c?.nombre && idPublico(c.id) && !c.oculto).map((c): FichaHemeroteca => ({
-    id: c.id, coleccion: 'casos', slug: `caso-${c.id}`, titulo: c.nombre!,
-    resumen: c.resumen ?? '', md: '', camara: c.tribunalActual,
-    estatus: c.estado, tematicas: [c.materia, c.temaIA].filter((t): t is string => Boolean(t)),
-    // El alta de la ficha no equivale a la fecha de resolución.
-    fecha: c.fechaReferencia ?? c.fechaCreacion,
-  }));
+  const casosArchivo = (agregarCasosEditoriales((casos ?? []) as CasoIA[]) as CasoRecord[])
+    .filter((c) => c?.nombre && idPublico(c.id) && !c.oculto)
+    .map((c): FichaHemeroteca => {
+      const fechas = fechasJudicialesCaso(c);
+      const fecha = fechas.principal?.fecha ?? c.fechaCreacion;
+      const fechaEtiqueta = fechas.principal?.etiquetaEs ?? (c.fechaCreacion ? 'Registro' : undefined);
+      const fechaEtiquetaEn = fechas.principal?.etiquetaEn ?? (c.fechaCreacion ? 'Indexed' : undefined);
+      return {
+        id: c.id,
+        coleccion: 'casos',
+        slug: `caso-${c.id}`,
+        titulo: c.nombre!,
+        resumen: c.resumen ?? '',
+        md: '',
+        camara: c.tribunalActual,
+        estatus: c.estado,
+        tematicas: [c.materia, c.temaIA].filter(Boolean).map(String),
+        fecha,
+        fechaEtiqueta,
+        fechaEtiquetaEn,
+      };
+    });
   const anunciosArchivo = (anuncios ?? []).filter(a => a?.titulo && idPublico(a.id) && !a.oculto &&
     (!a.estadoRevision || a.estadoRevision === 'publicado')).map((a): FichaHemeroteca => ({
     id: a.id, coleccion: 'anuncios', slug: `anuncio-${a.id}`, titulo: a.titulo!,
@@ -459,13 +476,7 @@ export function materiaDe(f: { tematicas?: string[]; titulo?: string }): string 
   return 'Otros';
 }
 
-export function camaraGrupo(c?: string): string {
-  const s = (c ?? '').toLowerCase();
-  if (s.includes('diputad')) return 'Diputados';
-  if (s.includes('senad')) return 'Senado';
-  if (!s) return 'Otro';
-  return 'Congresos locales';
-}
+export { camaraGrupo, jurisdiccionDe, logoDeOrgano, organoDe };
 
 export function estatusGrupo(e?: string): string {
   const s = (e ?? '').toLowerCase();
@@ -549,75 +560,7 @@ export function vigenciaDe(estatus?: string, fecha?: string): { label: string; t
   return { label: 'En seguimiento', tono: 'blue' };
 }
 
-export function organoDe(camara?: string, contexto?: string): { label: string; icono: string; tono: Tono } {
-  const local = congresoLocalDetectado(camara, contexto);
-  if (local) return { label: local.label, icono: 'map-pin', tono: 'slate' };
-  const s = (camara ?? '').toLowerCase();
-  if (s.includes('diputad')) return { label: 'Cámara de Diputados', icono: 'landmark', tono: 'green' };
-  if (s.includes('senad')) return { label: 'Cámara de Senadores', icono: 'landmark', tono: 'amber' };
-  if (s.includes('corte') || s.includes('scjn') || s.includes('judicial') || s.includes('tribunal')) return { label: 'Poder Judicial', icono: 'scale', tono: 'blue' };
-  if (s.includes('ejecutiv') || s.includes('presidencia') || s.includes('secretar')) return { label: 'Poder Ejecutivo', icono: 'building', tono: 'violet' };
-  if (!s) return { label: 'Legislativo', icono: 'landmark', tono: 'slate' };
-  return { label: camara as string, icono: 'map-pin', tono: 'slate' };
-}
-
-function textoNormalizado(...partes: Array<string | undefined>): string {
-  return partes
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
-}
-
-function congresoLocalDetectado(camara?: string, contexto?: string): { label: string; logo: string } | undefined {
-  const s = textoNormalizado(camara, contexto);
-  if (!s) return undefined;
-  if (s.includes('estado de mexico') || s.includes('edomex') || s.includes('mexiquense')) {
-    return { label: 'Congreso del Estado de México', logo: '/logos/congreso-edomex.svg' };
-  }
-  if (s.includes('oaxaca')) return { label: 'Congreso del Estado de Oaxaca', logo: '/logos/congreso-oaxaca.svg' };
-  if (s.includes('cdmx') || s.includes('ciudad de mexico')) {
-    return { label: 'Congreso de la Ciudad de México', logo: '/logos/congreso-cdmx.svg' };
-  }
-  return undefined;
-}
-
-export function logoDeOrgano(camara?: string, contexto?: string): string | undefined {
-  const local = congresoLocalDetectado(camara, contexto);
-  if (local) return local.logo;
-  const s = textoNormalizado(camara);
-  if (!s) return undefined;
-  if (s.includes('diputad')) return '/logos/camara-diputados.svg';
-  if (s.includes('senad')) return '/logos/senado.jpg';
-  if (s.includes('cdmx') || s.includes('ciudad de mexico')) return '/logos/congreso-cdmx.svg';
-  if (s.includes('estado de mexico') || s.includes('edomex') || s.includes('mexiquense')) return '/logos/congreso-edomex.svg';
-  if (s.includes('michoacan')) return '/logos/congreso-michoacan.png';
-  if (s.includes('oaxaca')) return '/logos/congreso-oaxaca.svg';
-  if (s.includes('chihuahua')) return '/logos/congreso-chihuahua.png';
-  if (s.includes('queretaro')) return '/logos/congreso-queretaro.png';
-  if (s.includes('yucatan')) return '/logos/congreso-yucatan.png';
-  if (s.includes('guanajuato')) return '/logos/congreso-guanajuato.png';
-  if (s.includes('campeche')) return '/logos/congreso-campeche.png';
-  if (s.includes('quintana roo')) return '/logos/congreso-quintana-roo.svg';
-  if (s.includes('corte') || s.includes('scjn')) return '/logos/scjn.png';
-  if (s.includes('judicial') || s.includes('tribunal') || s.includes('juzgado')) return '/logos/pjf.svg';
-  if (s.includes('presidencia')) return '/logos/presidencia.jpg';
-  if (s.includes('economia')) return '/logos/economia.png';
-  if (s.includes('educacion') || s.includes('sep')) return '/logos/sep.png';
-  if (s.includes('cultura')) return '/logos/secretaria-cultura.svg';
-  if (s.includes('salud')) return '/logos/secretaria-salud.png';
-  if (s.includes('atdt') || s.includes('transformacion digital')) return '/logos/atdt.svg';
-  if (s.includes('secihti') || s.includes('ciencia')) return '/logos/secihti.svg';
-  return undefined;
-}
-
-export function jurisdiccionDe(camara?: string): string {
-  const g = camaraGrupo(camara);
-  if (g === 'Diputados' || g === 'Senado') return 'Federal';
-  if (g === 'Congresos locales') return 'Local';
-  return 'Institucional';
-}
+// organoDe, logoDeOrgano y jurisdiccionDe viven en lib/hemeroteca-organo.ts (reexportados arriba).
 
 export function tipoEtiqueta(tipo?: string, estatus?: string): string {
   const t = (tipo ?? '').toLowerCase();
@@ -632,7 +575,7 @@ export function tipoEtiqueta(tipo?: string, estatus?: string): string {
 export interface ItemHemeroteca {
   coleccion: ColeccionArchivo; analizada: boolean; analisisSustantivo: boolean; destino?: string;
   id: string; slug: string; titulo: string; resumen: string; arte: string;
-  fecha?: string; anio: string; fechaLegible: string;
+  fecha?: string; anio: string; fechaLegible: string; fechaEtiqueta?: string;
   materia: string; camaraGrupo: string;
   jurisdiccion: string;
   organoLabel: string; organoIcono: string; organoTono: Tono; organoLogo?: string;
@@ -662,8 +605,8 @@ function vigenciaDeColeccion(f: FichaHemeroteca): { label: string; tono: Tono } 
 }
 
 export function toItem(f: FichaHemeroteca): ItemHemeroteca {
-  const contexto = [f.titulo, f.resumen, f.proponente].filter(Boolean).join(' ');
-  const org = organoDe(f.camara, contexto);
+  const contexto = f.coleccion === 'legislacion' ? [f.titulo, f.resumen, f.proponente].filter(Boolean).join(' ') : '';
+  const org = organoDe(f.camara, contexto, f.coleccion);
   const vig = vigenciaDeColeccion(f);
   const temas = (f.tematicas ?? []).map((t) => t.replace(/_/g, ' '));
   let fechaLegible = '';
@@ -674,10 +617,10 @@ export function toItem(f: FichaHemeroteca): ItemHemeroteca {
     destino: f.coleccion === 'casos' ? `/casos-ia/${f.id}` : f.coleccion === 'anuncios' ? `/anuncio/${f.id}` : undefined,
     id: f.id, slug: f.slug, titulo: f.titulo, resumen: clean(f.resumen).slice(0, 520),
     arte: f.coleccion === 'casos' ? (precedentArt(f.id) === 'archive' ? '' : `/precedentes/${precedentArt(f.id)}.webp`) : archivoArt(f),
-    fecha: f.fecha, anio: anioDe(f.fecha), fechaLegible,
+    fecha: f.fecha, anio: anioDe(f.fecha), fechaLegible, fechaEtiqueta: f.fechaEtiqueta,
     materia: materiaDe(f), camaraGrupo: f.coleccion === 'casos' ? 'Poder Judicial' : f.coleccion === 'anuncios' ? 'Instituciones' : camaraGrupo(f.camara),
-    jurisdiccion: jurisdiccionDe(f.camara),
-    organoLabel: org.label, organoIcono: org.icono, organoTono: org.tono, organoLogo: logoDeOrgano(f.camara, contexto),
+    jurisdiccion: jurisdiccionDe(f.camara, f.coleccion),
+    organoLabel: org.label, organoIcono: org.icono, organoTono: org.tono, organoLogo: logoDeOrgano(f.camara, contexto, f.coleccion),
     tipoLabel: tipoEtiqueta(f.tipo, f.estatus),
     vigenciaLabel: vig.label, vigenciaTono: vig.tono,
     estatusFuente: f.estatus,
@@ -786,6 +729,7 @@ export function toItemEn(f: FichaHemeroteca): ItemHemeroteca {
     vigenciaLabel: VIGENCIA_EN[base.vigenciaLabel] ?? base.vigenciaLabel,
     estatusFuenteLabel: base.estatusFuenteLabel ? (ESTATUS_EN[base.estatusFuenteLabel] ?? base.estatusFuenteLabel) : base.estatusFuenteLabel,
     fechaLegible: fechaLegibleEn(f.fecha),
+    fechaEtiqueta: f.fechaEtiquetaEn ?? f.fechaEtiqueta,
     tags: temasEn.slice(0, 3), tagsExtra: Math.max(0, temasEn.length - 3),
   };
 }

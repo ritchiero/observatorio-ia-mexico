@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ActividadLog } from '@/types';
 import { ZONA_FECHAS, formatDate } from '@/lib/utils';
+import { resolverEnlacesActividad, type CatalogoIdsPublicos } from '@/lib/historial-enlaces';
 import { 
   PlusCircleIcon, 
   ArrowPathIcon, 
@@ -13,6 +14,7 @@ import {
 
 interface ActividadFeedProps {
   actividad: ActividadLog[];
+  idsPublicos?: CatalogoIdsPublicos | null;
 }
 
 const tipoIconos: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -80,7 +82,7 @@ function agrupar(actividad: ActividadLog[]): FeedEntry[] {
   return out;
 }
 
-export default function ActividadFeed({ actividad }: ActividadFeedProps) {
+export default function ActividadFeed({ actividad, idsPublicos }: ActividadFeedProps) {
   if (actividad.length === 0) {
     return (
       <div className="text-gray-500 text-center py-8 text-sm sm:text-base">
@@ -168,32 +170,42 @@ export default function ActividadFeed({ actividad }: ActividadFeedProps) {
                 {atenuada && notaEditorial && (
                   <p className="text-xs text-gray-500 mt-1 italic">{notaEditorial}</p>
                 )}
-                <div className="flex flex-wrap gap-x-4 gap-y-1">
-                  {item.anuncioId && (
-                    <Link
-                      href={`/anuncio/${item.anuncioId}`}
-                      className="text-cyan-600 hover:text-cyan-700 text-xs sm:text-sm mt-2 inline-block font-medium transition-colors"
-                    >
-                      Ver anuncio{item.anuncioTitulo ? `: ${item.anuncioTitulo}` : ''} →
-                    </Link>
-                  )}
-                  {item.iniciativaId && (
-                    <Link
-                      href={`/legislacion/${item.iniciativaId}`}
-                      className="text-cyan-600 hover:text-cyan-700 text-xs sm:text-sm mt-2 inline-block font-medium transition-colors"
-                    >
-                      Ver iniciativa{item.iniciativaTitulo ? `: ${item.iniciativaTitulo}` : ''} →
-                    </Link>
-                  )}
-                  {item.casoId && (
-                    <Link
-                      href={`/casos-ia/${item.casoId}`}
-                      className="text-cyan-600 hover:text-cyan-700 text-xs sm:text-sm mt-2 inline-block font-medium transition-colors"
-                    >
-                      Ver caso{item.casoNombre ? `: ${item.casoNombre}` : ''} →
-                    </Link>
-                  )}
-                </div>
+                {(() => {
+                  const enlaces = resolverEnlacesActividad(
+                    {
+                      ...item,
+                      estadoEditorial: marca,
+                    },
+                    idsPublicos,
+                    'es',
+                  );
+                  if (!enlaces.length) return null;
+                  return (
+                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+                      {enlaces.map((e, idx) =>
+                        e.kind === 'link' ? (
+                          <Link
+                            key={`${e.href}-${idx}`}
+                            href={e.href}
+                            className="text-cyan-600 hover:text-cyan-700 text-xs sm:text-sm inline-block font-medium transition-colors"
+                          >
+                            {e.label}
+                          </Link>
+                        ) : (
+                          <div key={`withdrawn-${idx}`} className="text-xs text-gray-500 flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="inline-flex items-center rounded-full bg-gray-100 border border-gray-200 px-2 py-0.5 text-[11px] font-medium text-gray-600">
+                              Retirada del catálogo
+                            </span>
+                            <span>{e.motivo}</span>
+                            <Link href={e.hrefAlterno} className="text-cyan-700 hover:underline font-medium">
+                              {e.labelAlterno}
+                            </Link>
+                          </div>
+                        ),
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           </div>

@@ -199,14 +199,21 @@ export default function Informe2026En() {
 
       <div style={{ maxWidth: 920, margin: '0 auto', padding: '18px 20px' }} className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { n: `${t.ejecutivo.indiceCumplimiento}/100`, l: 'Executive compliance index', col: C.cyan, href: '/en#tracker' },
-          { n: `${l.leyVigente}`, l: `of ${l.total} bills are law in force`, col: C.green, href: '/en/legislacion?status=aprobada' },
-          { n: `${pctFederal}%`, l: 'of legislation is federal', col: C.blue, href: '/en/legislacion?entidad=Federal' },
-          { n: `${ca.conCriterio}/${ca.total}`, l: `cases with legal standards (${pctCriterio}%)`, col: C.purple, href: '/en/casos-ia?criterio=con_criterio' },
+          { n: `${t.ejecutivo.indiceCumplimiento}/100`, l: 'Executive compliance index', sub: `${t.ejecutivo.n} federal commitments`, col: C.cyan, href: '/en#tracker' },
+          {
+            n: `${l.leyVigente}`,
+            l: `of ${l.total} bills published / in force`,
+            sub: (l.porStatus?.aprobada || 0) > 0 ? `+ ${l.porStatus.aprobada} recorded as "approved"` : undefined,
+            col: C.green,
+            href: '/en/legislacion?status=publicada',
+          },
+          { n: `${pctFederal}%`, l: 'of legislation is federal', sub: `${e.federal} federal · ${e.totalEstatal} state`, col: C.blue, href: '/en/legislacion?entidad=Federal' },
+          { n: `${ca.conCriterio}/${ca.total}`, l: `cases with legal standards (${pctCriterio}%)`, sub: 'View criteria & SJF theses', col: C.purple, href: '/en/casos-ia?criterio=con_criterio' },
         ].map((s, i) => (
           <Link key={i} href={s.href} className="block hover:border-blue-300 transition-colors" style={{ border: `1px solid ${C.line}`, background: '#fff', borderRadius: 14, padding: 16 }}>
             <div className="font-serif-display" style={{ fontSize: 30, fontWeight: 600, color: s.col, lineHeight: 1 }}>{s.n}</div>
             <div className="font-sans-tech" style={{ fontSize: 12, color: C.mute, marginTop: 6 }}>{s.l}</div>
+            {s.sub && <div className="font-sans-tech" style={{ fontSize: 11, color: '#94A3B8', marginTop: 3 }}>{s.sub}</div>}
           </Link>
         ))}
       </div>
@@ -221,7 +228,7 @@ export default function Informe2026En() {
               <strong>Promise-to-delivery gap:</strong> the Executive Branch has {t.ejecutivo.n} tracked commitments (out of {t.totalAnuncios} total public announcements), scoring <strong>{t.ejecutivo.indiceCumplimiento}/100</strong> with {t.ejecutivo.vencidas} past-due commitment(s) still not operating.
             </li>
             <li>
-              <strong>Federalized, patchwork legislation:</strong> {pctFederal}% of all {l.total} bills are federal; narrow amendments ({l.enfoque.ajuste}) outnumber comprehensive AI frameworks ({l.enfoque.integral}), and only <strong>{l.leyVigente}</strong> have been published or entered into force.
+              <strong>Federalized, patchwork legislation:</strong> {pctFederal}% of all {l.total} bills are federal; narrow amendments ({l.enfoque.ajuste}) outnumber comprehensive AI frameworks ({l.enfoque.integral}), and only <strong>{l.leyVigente}</strong> have status &ldquo;published / in force&rdquo;{(l.porStatus?.aprobada || 0) > 0 ? ` (in addition to ${l.porStatus.aprobada} recorded as "approved" in federal or state chambers)` : ''}.
             </li>
             <li>
               <strong>Courts are setting practical rules first:</strong> {ca.conCriterio} of {ca.total} documented court cases ({pctCriterio}%) have already established judicial criteria across amparo, copyright, and electoral law.
@@ -279,7 +286,20 @@ export default function Informe2026En() {
             <Bar label="Comprehensive AI law" value={l.enfoque.integral} max={l.total} color={C.blue} href="/en/legislacion?ordenamiento=ley_ia" />
             {l.enfoque.otro > 0 && <Bar label="Other instruments" value={l.enfoque.otro} max={l.total} color={C.slate} href="/en/legislacion" />}
             <div className="font-sans-tech" style={{ fontSize: 12, color: C.mute, marginTop: 8 }}>
-              Of {l.total} bills, <b style={{ color: C.green }}>{l.leyVigente}</b> are published or in force.{' '}
+              Of {l.total} bills,{' '}
+              <Link href="/en/legislacion?status=publicada" className="underline font-semibold" style={{ color: C.green }}>
+                {l.leyVigente} are published / in force
+              </Link>
+              {(l.porStatus?.aprobada || 0) > 0 && (
+                <>
+                  {' '}and {l.porStatus.aprobada} more are recorded as &ldquo;approved&rdquo; (
+                  <Link href="/en/legislacion?status=aprobada" className="text-blue-700 underline">
+                    view all {l.leyVigente + l.porStatus.aprobada} approved &amp; published
+                  </Link>
+                  )
+                </>
+              )}
+              .{' '}
               <Link href="/en/proceso-legislativo" className="text-blue-700 underline">View LGIA tracker →</Link>
             </div>
           </Card>

@@ -271,7 +271,7 @@ export function citaJuridicaCaso(caso: Pick<CasoIA, 'nombre' | 'expedienteActual
   if (c && (c.clave || c.registro)) {
     const partes = [
       c.instanciaEmisora || caso.tribunalActual,
-      c.epoca ? `${c.epoca} Época` : null,
+      c.epoca ? (/época/i.test(c.epoca) ? c.epoca : `${c.epoca} Época`) : null,
       c.clave ? `Tesis ${c.clave}` : null,
       c.registro && c.registro !== 'No aplica' ? `Registro digital: ${c.registro}` : null,
       c.rubro ? `«${c.rubro}»` : null,
@@ -291,4 +291,65 @@ export function citaJuridicaCaso(caso: Pick<CasoIA, 'nombre' | 'expedienteActual
 export function criteriosDelCaso(caso: Pick<CasoIA, 'criterio' | 'criterios'>): Criterio[] {
   const items = caso.criterios?.length ? caso.criterios : caso.criterio ? [caso.criterio] : [];
   return items.filter(criterio => criterio?.tiene);
+}
+
+export interface FechaJudicialEtiquetada {
+  fecha: string;
+  etiquetaEs: string;
+  etiquetaEn: string;
+  tipo: 'publicacion_sjf' | 'resolucion' | 'referencia' | 'ingreso';
+}
+
+export interface FechasJudicialesCaso {
+  publicacionSJF?: string;
+  resolucion?: string;
+  referencia?: string;
+  ingreso?: string;
+  principal: FechaJudicialEtiquetada | null;
+}
+
+function fechaIsoValida(v?: string | null): string | undefined {
+  if (!v || typeof v !== 'string') return undefined;
+  const s = v.trim();
+  if (!s) return undefined;
+  return Number.isFinite(Date.parse(s)) ? s : undefined;
+}
+
+/**
+ * Extrae fechas judiciales con etiqueta explícita para no confundir `fechaIngreso`
+ * (ingreso inicial del expediente o aproximación) con la publicación en el SJF o la resolución.
+ */
+export function fechasJudicialesCaso(
+  caso: Pick<CasoIA, 'criterio' | 'criterios' | 'fechaReferencia' | 'trayectoria'>,
+): FechasJudicialesCaso {
+  const criterios = criteriosDelCaso(caso);
+  const publicacionSJF = criterios.map((c) => fechaIsoValida(c.fechaPublicacion)).find(Boolean);
+
+  const resolucionCriterio = criterios.map((c) => fechaIsoValida(c.fechaResolucion)).find(Boolean);
+  const trayectoria = Array.isArray(caso.trayectoria) ? caso.trayectoria : [];
+  const resolucionesInstancia = trayectoria
+    .filter((t) => !/semanario judicial/i.test(t.tribunal || ''))
+    .map((t) => fechaIsoValida(t.fechaResolucion))
+    .filter((d): d is string => Boolean(d))
+    .sort((a, b) => Date.parse(b) - Date.parse(a));
+  const resolucion = resolucionCriterio || resolucionesInstancia[0];
+
+  const referencia = fechaIsoValida(caso.fechaReferencia);
+  const ingreso = trayectoria
+    .filter((t) => !/semanario judicial/i.test(t.tribunal || ''))
+    .map((t) => fechaIsoValida(t.fechaIngreso))
+    .find(Boolean);
+
+  let principal: FechaJudicialEtiquetada | null = null;
+  if (publicacionSJF) {
+    principal = { fecha: publicacionSJF, etiquetaEs: 'Publicación SJF', etiquetaEn: 'SJF publication', tipo: 'publicacion_sjf' };
+  } else if (resolucion) {
+    principal = { fecha: resolucion, etiquetaEs: 'Resolución', etiquetaEn: 'Ruling date', tipo: 'resolucion' };
+  } else if (referencia) {
+    principal = { fecha: referencia, etiquetaEs: 'Fecha judicial', etiquetaEn: 'Judicial date', tipo: 'referencia' };
+  } else if (ingreso) {
+    principal = { fecha: ingreso, etiquetaEs: 'Ingreso del expediente', etiquetaEn: 'Case filed', tipo: 'ingreso' };
+  }
+
+  return { publicacionSJF, resolucion, referencia, ingreso, principal };
 }

@@ -178,11 +178,46 @@ export function ordenamientoAfectado(iniciativa: IniciativaMetaInput): Ordenamie
   return { clave: 'otro', labelEs: 'Otro ordenamiento', labelEn: 'Other statute' };
 }
 
+const NEGACION_TURNO_RE =
+  /\b(no\s+se\s+ha(?:\s+\w+){0,3}\s+turno|no\s+se\s+verific[oó].*turno|sin\s+turno|sin\s+confirmaci[oó]n\s+de\s+turno|no\s+fue\s+turnad|no\s+se\s+turn[oó]|pendiente\s+de\s+turno|a[uú]n\s+sin\s+turno|ni\s+una\s+aprobaci[oó]n)\b/i;
+
+const NO_PARLAMENTARIA_RE =
+  /^(?:comisi[oó]n(?:es)?\s+(?:unidas\s+)?de\s+)?(delitos?|il[ií]citos?|hechos?|conductas?|actos?|faltas?|infracciones?|violencia|fraudes?|abusos?|da[nñ]os?|errores?|posibles?\s+delitos?|l\s+senado)\b/i;
+
+const INVALIDA_COMISION_RE =
+  /^(posterior|previo|alguno?|ningun[oa]?|confirmad[oa]|pendiente|verificad[oa]|ni\s+|del\s+\d|a\s+comisiones\s+unidas\s+publicado)/i;
+
+function limpiarComisionExtraida(raw: string): string | null {
+  let c = raw
+    .replace(/\s+/g, ' ')
+    .replace(/^(?:directo\s+)?a\s+(?:las?|la)\s+/i, '')
+    .replace(/\s*,?\s*(?:para\s+(?:dictamen|su\s+estudio|opini[oó]n|conocimiento)|con\s+la\s+finalidad\s+de|publicad[oa]\s+para|en\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)(?:\s+\d{4})?|liderad[oa]\s+por)[\s\S]*$/i, '')
+    .replace(/\s*\(\s*dictamina\w*\s*\)\s*$/i, '')
+    .replace(/^[\s:;,\-–—(]+|[\s:;,\-–—]+$/g, '')
+    .trim();
+
+  // Quita paréntesis de cierre huérfano si no hubo apertura
+  if (c.endsWith(')') && !c.includes('(')) {
+    c = c.slice(0, -1).trim();
+  }
+
+  if (c.length < 6) return null;
+  if (NEGACION_TURNO_RE.test(c)) return null;
+  if (INVALIDA_COMISION_RE.test(c)) return null;
+  if (NO_PARLAMENTARIA_RE.test(c)) return null;
+  // Rechaza frases genéricas que no nombran una comisión concreta (p. ej. "comisiones unidas" a secas)
+  if (/^comisi[oó]n(?:es)?(?:\s+unidas)?$/i.test(c)) return null;
+
+  return c;
+}
+
 /** Extrae la comisión parlamentaria de turno desde `comision`, `eventos[]` o `descripcion`. */
 export function comisionDe(iniciativa: IniciativaMetaInput): string | null {
   if (typeof iniciativa.comision === 'string' && iniciativa.comision.trim()) {
-    return iniciativa.comision.trim();
+    const clean = limpiarComisionExtraida(iniciativa.comision);
+    if (clean) return clean;
   }
+
   const textos: string[] = [];
   if (Array.isArray(iniciativa.eventos)) {
     for (const ev of iniciativa.eventos) {
@@ -192,13 +227,37 @@ export function comisionDe(iniciativa: IniciativaMetaInput): string | null {
   if (typeof iniciativa.descripcion === 'string' && iniciativa.descripcion.trim()) {
     textos.push(iniciativa.descripcion);
   }
-  for (const desc of textos) {
-    const m = desc
-      .trim()
-      .match(/(?:turno|turnad[ao]\s+a(?:\s+las?)?|comisi[oó]n(?:es)?\s+(?:unidas\s+)?de)\s*:?\s*([^.;\n]{4,140})/i);
-    if (m?.[1]) {
-      const cleaned = m[1].replace(/^a\s+la\s+/i, '').trim();
-      if (cleaned.length >= 4) return cleaned;
+
+  for (const texto of textos) {
+    const clausulas = texto.split(/[.;\n]+/).map((s) => s.trim()).filter(Boolean);
+    for (const clausula of clausulas) {
+      // Nunca extraer una comisión de una oración que niega o declara incierto el turno
+      if (NEGACION_TURNO_RE.test(clausula)) continue;
+
+      // 1) Etiqueta explícita "Turno: ..." (requiere dos puntos)
+      const mEtiqueta = clausula.match(/\bturno\s*:\s*([^.;\n]{6,180})/i);
+      if (mEtiqueta?.[1]) {
+        const clean = limpiarComisionExtraida(mEtiqueta[1]);
+        if (clean) return clean;
+      }
+
+      // 2) Expresión de turno explícita hacia comisiones parlamentarias
+      const mTurno = clausula.match(
+        /\bturnad[ao]\s+(?:directo\s+)?a\s+(?:las?\s+)?((?:comisi[oó]n(?:es)?\s+(?:unidas\s+)?(?:especial\s+|permanente\s+)?de\s+)[^.;\n]{4,180})/i,
+      );
+      if (mTurno?.[1]) {
+        const clean = limpiarComisionExtraida(mTurno[1]);
+        if (clean) return clean;
+      }
+
+      // 3) Referencia explícita a Comisiones Unidas / Comisión parlamentaria (nombre propio con mayúscula inicial; excluye "comisión de delitos")
+      const mComision = clausula.match(
+        /\b([Cc]omisi[oó]n(?:es)?\s+(?:[Uu]nidas\s+|[Ee]special\s+|[Pp]ermanente\s+)?de\s+[A-ZÁÉÍÓÚÑ][a-zA-ZáéíóúñÁÉÍÓÚÑ,\s\-()]{4,240})/,
+      );
+      if (mComision?.[1]) {
+        const clean = limpiarComisionExtraida(mComision[1]);
+        if (clean) return clean;
+      }
     }
   }
   return null;

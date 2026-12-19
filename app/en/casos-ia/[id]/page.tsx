@@ -6,7 +6,7 @@ import { useState, useEffect, use } from 'react';
 import { ZONA_FECHAS } from '@/lib/utils';
 import Link from 'next/link';
 import { ArrowLeft, FileText, ExternalLink, Calendar, Building, Scale, AlertCircle, AlertTriangle, ChevronRight, Users, BookOpen } from 'lucide-react';
-import { CasoIA, TemaIA, Criterio, criteriosDelCaso, getTipoCriterio, urlSjfTesis, citaJuridicaCaso } from '@/types/casos-ia';
+import { CasoIA, TemaIA, Criterio, criteriosDelCaso, fechasJudicialesCaso, getTipoCriterio, urlSjfTesis, citaJuridicaCaso } from '@/types/casos-ia';
 import { TEMAS_IA_EN, MATERIAS_EN, getTipoCriterioEn } from '@/lib/i18n/labels-en';
 import { fetchOverlayEn } from '@/lib/i18n/client';
 import NivelConfianzaBadgeEn from '@/components/NivelConfianzaBadgeEn';
@@ -196,7 +196,7 @@ export default function CasoDetallePageEn({ params }: { params: Promise<{ id: st
 
   const criteriosArray = criteriosDelCaso(caso);
   const tieneCriterio = criteriosArray.length > 0;
-  const fechaHero = caso.trayectoria?.[0]?.fechaIngreso || caso.fechaReferencia;
+  const fechasJud = fechasJudicialesCaso(caso);
   const tienePartes = Boolean(caso.partes?.actor?.trim() || caso.partes?.demandado?.trim());
   const nivelRevision = caso.fechaRegistroEditorial || tieneCriterio ? 'editorial' : 'verificado_ia';
 
@@ -258,12 +258,26 @@ export default function CasoDetallePageEn({ params }: { params: Promise<{ id: st
                   <FileText size={16} />
                   <span className="font-mono">{caso.expedienteActual}</span>
                 </span>
-                {fechaHero && Number.isFinite(Date.parse(fechaHero)) && (
+                {fechasJud.principal && (
                   <span className="flex items-center gap-2">
                     <Calendar size={16} />
-                    {formatFecha(fechaHero)}
+                    <span>
+                      <span className="text-gray-400">{fechasJud.principal.etiquetaEn}:</span>{' '}
+                      {formatFecha(fechasJud.principal.fecha)}
+                    </span>
                   </span>
                 )}
+                {fechasJud.publicacionSJF &&
+                  fechasJud.resolucion &&
+                  fechasJud.resolucion !== fechasJud.publicacionSJF && (
+                    <span className="flex items-center gap-2">
+                      <Calendar size={16} />
+                      <span>
+                        <span className="text-gray-400">Ruling:</span>{' '}
+                        {formatFecha(fechasJud.resolucion)}
+                      </span>
+                    </span>
+                  )}
               </div>
             </div>
             <PrecedentArtwork id={caso.id} />
@@ -698,17 +712,25 @@ export default function CasoDetallePageEn({ params }: { params: Promise<{ id: st
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-4 text-sm text-gray-500 mb-3">
-                            <span className="flex items-center gap-1">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-gray-500 mb-3">
+                            <span className="flex items-center gap-1.5">
                               <Calendar size={14} />
-                              {inst.fechaIngreso && Number.isFinite(Date.parse(inst.fechaIngreso)) ? formatFecha(inst.fechaIngreso) : 'Filing date not recorded'}
+                              {(() => {
+                                const esSjf = /semanario judicial/i.test(inst.tribunal || '');
+                                const fIng = inst.fechaIngreso && Number.isFinite(Date.parse(inst.fechaIngreso)) ? formatFecha(inst.fechaIngreso) : null;
+                                const fRes = inst.fechaResolucion && Number.isFinite(Date.parse(inst.fechaResolucion)) ? formatFecha(inst.fechaResolucion) : null;
+                                if (esSjf) {
+                                  return [
+                                    fIng ? `SJF publication: ${fIng}` : null,
+                                    fRes ? `Binding: ${fRes}` : null,
+                                  ].filter(Boolean).join(' · ') || 'Date not recorded';
+                                }
+                                return [
+                                  fIng ? `Filed: ${fIng}` : null,
+                                  fRes ? `Ruled: ${fRes}` : null,
+                                ].filter(Boolean).join(' → ') || 'Date not recorded';
+                              })()}
                             </span>
-                            {inst.fechaResolucion && Number.isFinite(Date.parse(inst.fechaResolucion)) && (
-                              <>
-                                <span>→</span>
-                                <span>{formatFecha(inst.fechaResolucion)}</span>
-                              </>
-                            )}
                           </div>
 
                           {inst.ministroPonente && (
@@ -954,7 +976,7 @@ export default function CasoDetallePageEn({ params }: { params: Promise<{ id: st
           titulo={caso.nombre}
           ruta={`/en/casos-ia/${caso.id}`}
           folio={caso.folio}
-          fechaReferencia={fechaHero}
+          fechaReferencia={fechasJud.principal?.fecha}
           tipoRegistro="caso"
           citaJuridica={citaJuridicaCaso(caso)}
           locale="en"

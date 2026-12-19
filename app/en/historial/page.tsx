@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ZONA_FECHAS } from '@/lib/utils';
 import { ActividadLog } from '@/types';
 import ActividadFeedEn from '@/components/ActividadFeedEn';
+import type { CatalogoIdsPublicos } from '@/lib/historial-enlaces';
 
 // Groups the feed's raw types into filter-friendly categories.
 const GRUPOS: { key: string; label: string; tipos: string[] }[] = [
@@ -17,15 +18,33 @@ const GRUPOS: { key: string; label: string; tipos: string[] }[] = [
 
 export default function HistorialPageEn() {
   const [actividad, setActividad] = useState<ActividadLog[]>([]);
+  const [idsPublicos, setIdsPublicos] = useState<CatalogoIdsPublicos | null>(null);
   const [loading, setLoading] = useState(true);
   const [filtro, setFiltro] = useState<string>('todos');
 
   useEffect(() => {
-    // request the full history (the endpoint caps at 500)
-    fetch('/api/actividad?limit=500')
-      .then((res) => res.json())
-      .then((data) => {
-        setActividad(data.actividad || []);
+    // Request full history (endpoint caps at 500) plus active public catalog IDs
+    // so withdrawn/hidden records never render dead links.
+    Promise.all([
+      fetch('/api/actividad?limit=500')
+        .then((r) => (r.ok ? (r.json() as Promise<{ actividad?: ActividadLog[] }>) : { actividad: [] }))
+        .catch(() => ({ actividad: [] as ActividadLog[] })),
+      fetch('/api/anuncios?limit=500').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch('/api/iniciativas').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch('/api/casos-ia').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ])
+      .then(([actData, anuData, iniData, casData]) => {
+        setActividad(actData?.actividad || []);
+        if (anuData && iniData && casData) {
+          const anunciosArr: Array<{ id?: string }> = anuData.anuncios || anuData.data || [];
+          const iniciativasArr: Array<{ id?: string }> = iniData.data || iniData.iniciativas || [];
+          const casosArr: Array<{ id?: string }> = casData.casos || casData.data || [];
+          setIdsPublicos({
+            anuncios: new Set(anunciosArr.map((x) => String(x.id || '')).filter(Boolean)),
+            iniciativas: new Set(iniciativasArr.map((x) => String(x.id || '')).filter(Boolean)),
+            casos: new Set(casosArr.map((x) => String(x.id || '')).filter(Boolean)),
+          });
+        }
         setLoading(false);
       })
       .catch((err) => {
@@ -126,7 +145,7 @@ export default function HistorialPageEn() {
           ))}
         </div>
 
-        <ActividadFeedEn actividad={filtrada} />
+        <ActividadFeedEn actividad={filtrada} idsPublicos={idsPublicos} />
 
         <p className="text-xs text-gray-400 mt-8 leading-relaxed">
           Source: automated monitoring by the Observatory (AI agents under human coordination). Every finding is

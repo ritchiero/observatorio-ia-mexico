@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ZONA_FECHAS } from '@/lib/utils';
 import { ActividadLog } from '@/types';
 import ActividadFeed from '@/components/ActividadFeed';
+import type { CatalogoIdsPublicos } from '@/lib/historial-enlaces';
 
 // Agrupa los tipos crudos del feed en categorías legibles para el filtro.
 const GRUPOS: { key: string; label: string; tipos: string[] }[] = [
@@ -17,15 +18,33 @@ const GRUPOS: { key: string; label: string; tipos: string[] }[] = [
 
 export default function HistorialPage() {
   const [actividad, setActividad] = useState<ActividadLog[]>([]);
+  const [idsPublicos, setIdsPublicos] = useState<CatalogoIdsPublicos | null>(null);
   const [loading, setLoading] = useState(true);
   const [filtro, setFiltro] = useState<string>('todos');
 
   useEffect(() => {
-    // pedimos el historial completo (el endpoint tope a 500)
-    fetch('/api/actividad?limit=500')
-      .then((res) => res.json())
-      .then((data) => {
-        setActividad(data.actividad || []);
+    // Pedimos el historial completo (tope 500) y los IDs vigentes del catálogo público
+    // para no enlazar fichas retiradas o eliminadas desde la bitácora.
+    Promise.all([
+      fetch('/api/actividad?limit=500')
+        .then((r) => (r.ok ? (r.json() as Promise<{ actividad?: ActividadLog[] }>) : { actividad: [] }))
+        .catch(() => ({ actividad: [] as ActividadLog[] })),
+      fetch('/api/anuncios?limit=500').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch('/api/iniciativas').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch('/api/casos-ia').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ])
+      .then(([actData, anuData, iniData, casData]) => {
+        setActividad(actData?.actividad || []);
+        if (anuData && iniData && casData) {
+          const anunciosArr: Array<{ id?: string }> = anuData.anuncios || anuData.data || [];
+          const iniciativasArr: Array<{ id?: string }> = iniData.data || iniData.iniciativas || [];
+          const casosArr: Array<{ id?: string }> = casData.casos || casData.data || [];
+          setIdsPublicos({
+            anuncios: new Set(anunciosArr.map((x) => String(x.id || '')).filter(Boolean)),
+            iniciativas: new Set(iniciativasArr.map((x) => String(x.id || '')).filter(Boolean)),
+            casos: new Set(casosArr.map((x) => String(x.id || '')).filter(Boolean)),
+          });
+        }
         setLoading(false);
       })
       .catch((err) => {
@@ -126,7 +145,7 @@ export default function HistorialPage() {
           ))}
         </div>
 
-        <ActividadFeed actividad={filtrada} />
+        <ActividadFeed actividad={filtrada} idsPublicos={idsPublicos} />
 
         <p className="text-xs text-gray-400 mt-8 leading-relaxed">
           Fuente: monitoreo automatizado del Observatorio (agentes de IA bajo coordinación humana). Cada hallazgo se

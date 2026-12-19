@@ -3,6 +3,7 @@ import { ZONA_FECHAS } from '@/lib/utils';
 import { ActividadLog } from '@/types';
 import { traducirResumenGacetas } from '@/lib/gacetas/resumen-en';
 import { STATUS_ANUNCIO_EN } from '@/lib/i18n/labels-en';
+import { resolverEnlacesActividad, type CatalogoIdsPublicos } from '@/lib/historial-enlaces';
 import {
   PlusCircleIcon,
   ArrowPathIcon,
@@ -15,6 +16,7 @@ import {
 
 interface ActividadFeedEnProps {
   actividad: ActividadLog[];
+  idsPublicos?: CatalogoIdsPublicos | null;
 }
 
 const tipoIconos: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -283,7 +285,7 @@ function formatDateEn(date: Date | null): string {
   }).format(date);
 }
 
-export default function ActividadFeedEn({ actividad }: ActividadFeedEnProps) {
+export default function ActividadFeedEn({ actividad, idsPublicos }: ActividadFeedEnProps) {
   if (actividad.length === 0) {
     return (
       <div className="text-gray-500 text-center py-8 text-sm sm:text-base">
@@ -371,32 +373,42 @@ export default function ActividadFeedEn({ actividad }: ActividadFeedEnProps) {
                 {atenuada && notaEditorial && (
                   <p className="text-xs text-gray-500 mt-1 italic">{notaEditorial}</p>
                 )}
-                <div className="flex flex-wrap gap-x-4 gap-y-1">
-                  {item.anuncioId && (
-                    <Link
-                      href={`/en/anuncio/${item.anuncioId}`}
-                      className="text-cyan-600 hover:text-cyan-700 text-xs sm:text-sm mt-2 inline-block font-medium transition-colors"
-                    >
-                      View announcement{item.anuncioTitulo ? `: ${item.anuncioTitulo}` : ''} →
-                    </Link>
-                  )}
-                  {item.iniciativaId && (
-                    <Link
-                      href={`/en/legislacion/${item.iniciativaId}`}
-                      className="text-cyan-600 hover:text-cyan-700 text-xs sm:text-sm mt-2 inline-block font-medium transition-colors"
-                    >
-                      View bill{item.iniciativaTitulo ? `: ${item.iniciativaTitulo}` : ''} →
-                    </Link>
-                  )}
-                  {item.casoId && (
-                    <Link
-                      href={`/en/casos-ia/${item.casoId}`}
-                      className="text-cyan-600 hover:text-cyan-700 text-xs sm:text-sm mt-2 inline-block font-medium transition-colors"
-                    >
-                      View case{item.casoNombre ? `: ${item.casoNombre}` : ''} →
-                    </Link>
-                  )}
-                </div>
+                {(() => {
+                  const enlaces = resolverEnlacesActividad(
+                    {
+                      ...item,
+                      estadoEditorial: marca,
+                    },
+                    idsPublicos,
+                    'en',
+                  );
+                  if (!enlaces.length) return null;
+                  return (
+                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+                      {enlaces.map((e, idx) =>
+                        e.kind === 'link' ? (
+                          <Link
+                            key={`${e.href}-${idx}`}
+                            href={e.href}
+                            className="text-cyan-600 hover:text-cyan-700 text-xs sm:text-sm inline-block font-medium transition-colors"
+                          >
+                            {e.label}
+                          </Link>
+                        ) : (
+                          <div key={`withdrawn-${idx}`} className="text-xs text-gray-500 flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="inline-flex items-center rounded-full bg-gray-100 border border-gray-200 px-2 py-0.5 text-[11px] font-medium text-gray-600">
+                              Withdrawn from catalog
+                            </span>
+                            <span>{e.motivo}</span>
+                            <Link href={e.hrefAlterno} className="text-cyan-700 hover:underline font-medium">
+                              {e.labelAlterno}
+                            </Link>
+                          </div>
+                        ),
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           </div>

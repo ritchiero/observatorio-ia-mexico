@@ -38,7 +38,7 @@ export default function HemerotecaSourceRecord({ ficha, locale }: { ficha: Ficha
         </h1>
         <dl className="mt-6 flex flex-wrap gap-x-6 gap-y-4 text-sm text-slate-800">
           {[
-            [en ? 'Date' : 'Fecha', item.fechaLegible],
+            [item.fechaEtiqueta || (en ? 'Date' : 'Fecha'), item.fechaLegible],
             [en ? 'Body' : 'Órgano', item.organoLabel],
             [en ? 'Sponsor' : 'Proponente', item.proponente],
             [en ? 'Recorded status' : 'Estado registrado', item.estatusFuenteLabel],

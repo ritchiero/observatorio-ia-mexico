@@ -30,7 +30,10 @@ export default function HemerotecaResultCard({ item, locale }: { item: ItemHemer
       <div className={styles.copy}>
         <div className={styles.meta}>
           <span>{item.organoLabel}</span>
-          <span>{item.coleccion === 'casos' ? (en ? 'Indexed: ' : 'Registro: ') : ''}{item.fechaLegible || item.anio || (en ? 'No date' : 'Sin fecha')}</span>
+          <span>
+            {item.fechaEtiqueta ? `${item.fechaEtiqueta}: ` : item.coleccion === 'casos' ? (en ? 'Indexed: ' : 'Registro: ') : ''}
+            {item.fechaLegible || item.anio || (en ? 'No date' : 'Sin fecha')}
+          </span>
           {item.numero != null && <span>#{item.numero}</span>}
           {item.vigenciaLabel && <span style={{ color: tonal[item.vigenciaTono] }}>{item.vigenciaLabel}</span>}
         </div>

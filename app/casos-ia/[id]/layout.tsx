@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { criteriosDelCaso, type CasoIA } from '@/types/casos-ia';
+import { criteriosDelCaso, fechasJudicialesCaso, type CasoIA } from '@/types/casos-ia';
 
 const BASE = 'https://www.observatorio-ia-mexico.com';
 
@@ -53,7 +53,7 @@ export default async function Layout({
         identifier: caso.expedienteActual || caso.folio || id,
         author: { '@type': 'Organization', name: caso.tribunalActual || 'Poder Judicial en México' },
         publisher: { '@type': 'Organization', name: 'Observatorio IA México', url: BASE },
-        datePublished: caso.fechaReferencia || caso.trayectoria?.[0]?.fechaIngreso || undefined,
+        datePublished: fechasJudicialesCaso(caso).principal?.fecha || undefined,
         keywords: [
           'inteligencia artificial',
           'derecho',

@@ -256,8 +256,10 @@ export function esTesisDelCaso241(c: Pick<CasoIA, 'nombre' | 'expedienteActual' 
     (/^tesis\b/i.test(c.nombre ?? '') && /\b203310[67]\b/.test(c.nombre ?? ''));
 }
 
-// Enriquecimiento editorial para jurisprudencias conocidas almacenadas en Firestore
-// sin objeto `criterio` estructurado, y trazabilidad de tesis aislada -> jurisprudencia.
+// Enriquecimiento editorial verificado contra el Semanario Judicial de la Federación (SJF):
+// - Registro digital 2031640 -> Jurisprudencia II.2o.C. J/2 K (12a.) — Elementos mínimos éticos y de derechos humanos (p. 599)
+// - Registro digital 2031639 -> Jurisprudencia II.2o.C. J/1 K (12a.) — Validez de IA para calcular garantías en amparo (p. 597)
+// - Registro digital 2031010 -> Tesis aislada II.2o.C.9 K (11a.), consolidada por II.2o.C. J/2 K (12a.)
 const CRITERIO_RESPALDO_POR_ID: Record<string, Criterio> = {
   O14s7nZyZPz0Ux0HC2XV: {
     tiene: true,
@@ -267,16 +269,22 @@ const CRITERIO_RESPALDO_POR_ID: Record<string, Criterio> = {
     epoca: 'Duodécima',
     instanciaEmisora: 'Segundo Tribunal Colegiado en Materia Civil del Segundo Circuito',
     materia: 'Común',
-    rubro: 'Inteligencia artificial en la función jurisdiccional: principios éticos y límites de uso auxiliar',
-    texto: 'Criterio jurisprudencial por reiteración del Segundo Tribunal Colegiado en Materia Civil del Segundo Circuito sobre el uso ético, transparente y estrictamente auxiliar de herramientas de inteligencia artificial en la labor jurisdiccional.',
+    rubro: 'INTELIGENCIA ARTIFICIAL APLICADA EN PROCESOS JURISDICCIONALES. ELEMENTOS MÍNIMOS QUE DEBEN OBSERVARSE PARA SU USO ÉTICO Y RESPONSABLE CON PERSPECTIVA DE DERECHOS HUMANOS.',
+    texto: 'La utilización de herramientas de inteligencia artificial en procesos jurisdiccionales con una perspectiva de derechos humanos, ética y responsable, exige que las personas juzgadoras observen como elementos mínimos los principios de: a) proporcionalidad e inocuidad; b) protección de datos personales; c) transparencia y explicabilidad; y d) supervisión y decisión humanas.',
+    fechaResolucion: '2025-11-19',
+    fechaPublicacion: '2026-01-09',
+    expedienteOrigen: 'Quejas 212/2025 (29-jul-2025) y 404/2025 (24-oct-2025); Incidentes de suspensión (revisión) 359/2025 (6-nov-2025), 189/2025 (19-nov-2025) y 253/2025 (19-nov-2025)',
+    publicacion: 'Gaceta del Semanario Judicial de la Federación, Libro 5, Enero de 2026, Tomo II, Volumen 1, página 599 (publicada el 9 de enero de 2026; obligatoria a partir del 12 de enero de 2026)',
     reglasPrincipales: [
-      'La IA es únicamente herramienta auxiliar; jamás sustituye la decisión ni la motivación judicial.',
-      'Su uso exige transparencia, supervisión humana y respeto a derechos fundamentales.',
+      'Proporcionalidad e inocuidad: uso limitado a apoyo necesario y razonamientos numéricos, sin sustituir el razonamiento jurídico.',
+      'Protección de datos personales: prohibido comprometer datos del expediente judicial.',
+      'Transparencia y explicabilidad: declarar el uso, la metodología, los datos empleados y cómo se obtuvo el resultado para permitir auditoría.',
+      'Supervisión y decisión humanas: la IA opera solo como auxiliar y nunca sustituye la deliberación ni la decisión judicial.',
     ],
-    alcance: 'Jurisprudencia obligatoria para órganos jurisdiccionales del Segundo Circuito.',
-    relevancia: 'Consolida como jurisprudencia vinculante los estándares éticos del Segundo Circuito para el uso judicial de IA.',
-    casosAplicables: 'Procesos jurisdiccionales federales y locales en el ámbito del Segundo Circuito.',
-    implicaciones: 'Obliga a jueces y tribunales del Segundo Circuito a sujetar cualquier uso auxiliar de IA a verificación humana y transparencia.',
+    alcance: 'Jurisprudencia obligatoria por reiteración en el Segundo Circuito a partir del 12 de enero de 2026 (Acuerdo General Plenario 7/2025 (12a.)).',
+    relevancia: 'Consolida como jurisprudencia vinculante la tesis aislada II.2o.C.9 K (11a.) (reg. 2031010) y fija el estándar mínimo ético y de derechos humanos para el uso judicial de IA.',
+    casosAplicables: 'Procesos jurisdiccionales federales y locales en el ámbito del Segundo Circuito en los que se utilicen herramientas auxiliares de IA.',
+    implicaciones: 'Obliga a jueces y tribunales del Segundo Circuito a sujetar cualquier uso auxiliar de IA a verificación humana, protección de datos y transparencia metodológica.',
     vigencia: 'vigente',
   },
   YYM004raeDDyy4eCxuHG: {
@@ -287,41 +295,170 @@ const CRITERIO_RESPALDO_POR_ID: Record<string, Criterio> = {
     epoca: 'Duodécima',
     instanciaEmisora: 'Segundo Tribunal Colegiado en Materia Civil del Segundo Circuito',
     materia: 'Común',
-    rubro: 'Inteligencia artificial como herramienta auxiliar para calcular garantías en el juicio de amparo',
-    texto: 'Jurisprudencia del Segundo Tribunal Colegiado en Materia Civil del Segundo Circuito que avala el uso auxiliar de inteligencia artificial para apoyar cálculos técnicos en la fijación de garantías en amparo, bajo revisión y motivación del juzgador.',
+    rubro: 'INTELIGENCIA ARTIFICIAL APLICADA EN PROCESOS JURISDICCIONALES. CONSTITUYE UNA HERRAMIENTA VÁLIDA PARA CALCULAR EL MONTO DE LAS GARANTÍAS QUE SE FIJEN EN LOS JUICIOS DE AMPARO.',
+    texto: 'Las herramientas de inteligencia artificial pueden emplearse válidamente en procesos jurisdiccionales para calcular el monto de las garantías que se fijen en los juicios de amparo, en el entendido de que su utilización no sustituye la labor de las personas juzgadoras, sino que facilitan y eficientizan la administración de justicia.',
+    fechaResolucion: '2025-11-19',
+    fechaPublicacion: '2026-01-09',
+    expedienteOrigen: 'Quejas 212/2025 (29-jul-2025) y 404/2025 (24-oct-2025); Incidentes de suspensión (revisión) 359/2025 (6-nov-2025), 189/2025 (19-nov-2025) y 253/2025 (19-nov-2025)',
+    publicacion: 'Gaceta del Semanario Judicial de la Federación, Libro 5, Enero de 2026, Tomo II, Volumen 1, página 597 (publicada el 9 de enero de 2026; obligatoria a partir del 12 de enero de 2026)',
     reglasPrincipales: [
-      'El cálculo auxiliar con IA debe ser verificado y motivado por la persona juzgadora.',
-      'No sustituye el arbitrio judicial ni exime de fundamentación legal.',
+      'La IA puede apoyar cálculos auxiliares (actualización de valores, tasas de interés, lapsos procesales) para cuantificar garantías en amparo.',
+      'Aporta trazabilidad paso a paso, reduce errores numéricos y fortalece la motivación conforme al artículo 16 constitucional.',
+      'No forma parte del núcleo decisorio ni sustituye el arbitrio ni la responsabilidad de la persona juzgadora.',
     ],
-    alcance: 'Jurisprudencia obligatoria en el Segundo Circuito.',
-    relevancia: 'Primera jurisprudencia en México sobre uso de IA como apoyo cuantitativo en incidentes de suspensión en amparo.',
-    casosAplicables: 'Fijación de garantías y contragarantías en incidentes de suspensión en amparo.',
-    implicaciones: 'Habilita apoyo técnico verificable en cálculos de garantías manteniendo plena responsabilidad judicial.',
+    alcance: 'Jurisprudencia obligatoria por reiteración en el Segundo Circuito a partir del 12 de enero de 2026 (Acuerdo General Plenario 7/2025 (12a.)).',
+    relevancia: 'Primera jurisprudencia en México que avala el uso auxiliar de IA en cálculos de garantías en amparo; consolida la tesis aislada II.2o.C.8 K (11a.) (reg. 2031009).',
+    casosAplicables: 'Fijación de garantías y contragarantías en incidentes de suspensión en juicios de amparo.',
+    implicaciones: 'Habilita apoyo técnico verificable y auditable en cálculos numéricos de garantías manteniendo plena responsabilidad judicial.',
     vigencia: 'vigente',
   },
 };
 
 export function enriquecerCasoEditorial(c: CasoIA): CasoIA {
-  const respaldo = CRITERIO_RESPALDO_POR_ID[c.id];
-  let out = c;
-  if (respaldo && !c.criterio?.tiene && !(c.criterios && c.criterios.some((x) => x?.tiene))) {
-    out = { ...out, criterio: respaldo, criterios: [respaldo] };
-  }
-  // Trazabilidad de vigencia: tesis aislada II.2o.C.9 K superada/consolidada por jurisprudencia II.2o.C. J/2 K
-  if (out.id === 'D0YWuWHjUKj45sISuZmW' && out.criterio && !out.criterio.sustituidaPor) {
+  let out: CasoIA = c;
+
+  // Corrección integral de registros cruzados en Firestore para II.2o.C. J/2 K (reg. 2031640)
+  if (out.id === 'O14s7nZyZPz0Ux0HC2XV') {
+    const crit = CRITERIO_RESPALDO_POR_ID.O14s7nZyZPz0Ux0HC2XV;
+    const docsExistentes = (out.documentos ?? []).filter(
+      (d) =>
+        !/\/detalle\/tesis\/2031639$/.test(d.url || '') &&
+        !/\/detalle\/tesis\/2031640$/.test(d.url || ''),
+    );
+    const fuentesCorregidas = [
+      {
+        titulo: 'Jurisprudencia II.2o.C. J/2 K (12a.) — Registro digital 2031640 (SJF)',
+        url: 'https://sjf2.scjn.gob.mx/detalle/tesis/2031640',
+        medio: 'SCJN — Semanario Judicial de la Federación',
+        fecha: '2026-01-09',
+      },
+      {
+        titulo: 'Criterio relacionado: Jurisprudencia II.2o.C. J/1 K (12a.) sobre garantías — Registro digital 2031639 (SJF)',
+        url: 'https://sjf2.scjn.gob.mx/detalle/tesis/2031639',
+        medio: 'SCJN — Semanario Judicial de la Federación',
+        fecha: '2026-01-09',
+      },
+      ...(out.fuentes ?? [])
+        .filter((f) => !/\/detalle\/tesis\/20316(39|40)$/.test(f.url || ''))
+        .map((f) =>
+          /centroeticajudicial\.org/i.test(f.url || '')
+            ? {
+                ...f,
+                titulo: 'Blog del Centro de Ética Judicial — categoría inteligencia artificial (referencia a jurisprudencia del Segundo Circuito, enero 2026)',
+              }
+            : f,
+        ),
+    ];
+
     out = {
       ...out,
-      criterio: {
-        ...out.criterio,
-        vigencia: 'superada',
-        sustituidaPor: {
-          id: 'O14s7nZyZPz0Ux0HC2XV',
-          clave: 'II.2o.C. J/2 K (12a.)',
-          nota: 'Este criterio aislado evolucionó y quedó consolidado como jurisprudencia obligatoria por reiteración en el Segundo Circuito.',
+      nombre: 'Jurisprudencia II.2o.C. J/2 K (12a.) — Elementos mínimos para el uso ético y responsable de IA en procesos jurisdiccionales (reg. 2031640)',
+      expedienteActual: 'Jurisprudencia II.2o.C. J/2 K (12a.), registro digital 2031640 — Quejas 212/2025 y 404/2025; ISR 359/2025, 189/2025 y 253/2025',
+      tribunalActual: 'Segundo Tribunal Colegiado en Materia Civil del Segundo Circuito',
+      resumen: 'Jurisprudencia por reiteración del Segundo Tribunal Colegiado en Materia Civil del Segundo Circuito con registro digital 2031640, publicada en la Gaceta del Semanario Judicial de la Federación (Duodécima Época, Libro 5, enero de 2026, Tomo II, Vol. 1, p. 599) el 9 de enero de 2026 y obligatoria a partir del 12 de enero de 2026. Consolida la tesis aislada II.2o.C.9 K (11a.) (reg. 2031010) y fija cuatro elementos mínimos para el uso ético y responsable de herramientas de IA en procesos jurisdiccionales: proporcionalidad e inocuidad, protección de datos personales, transparencia y explicabilidad, y supervisión y decisión humanas. Se distingue del criterio hermano publicado el mismo día sobre cálculo de garantías en amparo, II.2o.C. J/1 K (12a.) con registro digital 2031639 (p. 597).',
+      fechaReferencia: '2026-01-09',
+      trayectoria: [
+        {
+          orden: 1,
+          tribunal: 'Segundo Tribunal Colegiado en Materia Civil del Segundo Circuito',
+          ubicacion: 'Toluca, Estado de México',
+          expediente: 'Quejas 212/2025 y 404/2025; ISR 359/2025, 189/2025 y 253/2025',
+          tipo: 'Quejas y revisiones en incidente de suspensión (reiteración)',
+          fechaIngreso: '2025-07-29',
+          fechaResolucion: '2025-11-19',
+          estado: 'resuelto',
+          generoCriterio: true,
+          sentido: 'Cinco precedentes por unanimidad (29 jul. a 19 nov. 2025) que integran la jurisprudencia II.2o.C. J/2 K (12a.).',
         },
-      },
+        {
+          orden: 2,
+          tribunal: 'Semanario Judicial de la Federación',
+          ubicacion: 'Nacional',
+          expediente: 'Gaceta SJF, Duodécima Época, Libro 5, enero de 2026, Tomo II, Vol. 1, p. 599',
+          tipo: 'Publicación / jurisprudencia obligatoria',
+          fechaIngreso: '2026-01-09',
+          fechaResolucion: '2026-01-12',
+          estado: 'resuelto',
+          generoCriterio: true,
+          sentido: 'Publicada el 9 de enero de 2026; obligatoria a partir del 12 de enero de 2026 (Acuerdo General Plenario 7/2025 (12a.)).',
+        },
+      ],
+      documentos: [
+        {
+          titulo: 'Jurisprudencia II.2o.C. J/2 K (12a.) — Registro digital 2031640 (SJF)',
+          tipo: 'tesis',
+          url: 'https://sjf2.scjn.gob.mx/detalle/tesis/2031640',
+        },
+        {
+          titulo: 'Criterio relacionado: Jurisprudencia II.2o.C. J/1 K (12a.) sobre garantías — Registro digital 2031639 (SJF)',
+          tipo: 'tesis',
+          url: 'https://sjf2.scjn.gob.mx/detalle/tesis/2031639',
+        },
+        ...docsExistentes,
+      ],
+      fuentes: fuentesCorregidas,
+      criterio: crit,
+      criterios: [crit],
+    };
+    return out;
+  }
+
+  // Enriquecimiento y fechas judiciales verificadas para II.2o.C. J/1 K (reg. 2031639)
+  if (out.id === 'YYM004raeDDyy4eCxuHG') {
+    const crit = CRITERIO_RESPALDO_POR_ID.YYM004raeDDyy4eCxuHG;
+    const trayectoriaLimpia = Array.isArray(out.trayectoria)
+      ? out.trayectoria.map((inst) =>
+          inst.orden === 1 && inst.fechaIngreso === '2025-01-01'
+            ? { ...inst, fechaIngreso: '' }
+            : inst,
+        )
+      : out.trayectoria;
+    out = {
+      ...out,
+      tribunalActual: 'Segundo Tribunal Colegiado en Materia Civil del Segundo Circuito',
+      fechaReferencia: '2026-01-09',
+      trayectoria: trayectoriaLimpia,
+      criterio: crit,
+      criterios: [crit],
+    };
+    return out;
+  }
+
+  const respaldo = CRITERIO_RESPALDO_POR_ID[out.id];
+  if (respaldo && !out.criterio?.tiene && !(out.criterios && out.criterios.some((x) => x?.tiene))) {
+    out = { ...out, criterio: respaldo, criterios: [respaldo] };
+  }
+
+  // Trazabilidad de vigencia y fechas verificadas: tesis aislada II.2o.C.9 K (reg. 2031010)
+  // superada/consolidada por jurisprudencia II.2o.C. J/2 K (reg. 2031640)
+  if (out.id === 'D0YWuWHjUKj45sISuZmW') {
+    const trayectoriaLimpia = Array.isArray(out.trayectoria)
+      ? out.trayectoria.map((inst) =>
+          inst.orden === 1 && inst.fechaIngreso === '2025-01-01'
+            ? { ...inst, fechaIngreso: '' }
+            : inst,
+        )
+      : out.trayectoria;
+    out = {
+      ...out,
+      fechaReferencia: out.fechaReferencia || '2025-08-22',
+      trayectoria: trayectoriaLimpia,
+      criterio: out.criterio
+        ? {
+            ...out.criterio,
+            fechaResolucion: out.criterio.fechaResolucion || '2025-07-29',
+            fechaPublicacion: out.criterio.fechaPublicacion || '2025-08-22',
+            vigencia: 'superada',
+            sustituidaPor: out.criterio.sustituidaPor || {
+              id: 'O14s7nZyZPz0Ux0HC2XV',
+              clave: 'II.2o.C. J/2 K (12a.) (reg. 2031640)',
+              nota: 'Este criterio aislado (reg. 2031010) evolucionó y quedó consolidado como jurisprudencia obligatoria por reiteración II.2o.C. J/2 K (12a.), registro digital 2031640, en el Segundo Circuito.',
+            },
+          }
+        : out.criterio,
     };
   }
+
   return out;
 }
 

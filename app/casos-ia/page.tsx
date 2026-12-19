@@ -703,8 +703,15 @@ export default function CasosIAPage() {
                                       {inst.tipo} · {inst.expediente}
                                     </div>
                                     <div className="text-xs text-gray-400">
-                                      {formatFecha(inst.fechaIngreso)}
-                                      {inst.fechaResolucion && ` → ${formatFecha(inst.fechaResolucion)}`}
+                                      {(() => {
+                                        const esSjf = /semanario judicial/i.test(inst.tribunal || '');
+                                        const fIng = inst.fechaIngreso && Number.isFinite(Date.parse(inst.fechaIngreso)) ? formatFecha(inst.fechaIngreso) : null;
+                                        const fRes = inst.fechaResolucion && Number.isFinite(Date.parse(inst.fechaResolucion)) ? formatFecha(inst.fechaResolucion) : null;
+                                        if (esSjf) {
+                                          return [fIng ? `Publicación: ${fIng}` : null, fRes ? `Obligatoria: ${fRes}` : null].filter(Boolean).join(' · ') || 'Sin fecha registrada';
+                                        }
+                                        return [fIng ? `Ingreso: ${fIng}` : null, fRes ? `Resolución: ${fRes}` : null].filter(Boolean).join(' → ') || 'Sin fecha registrada';
+                                      })()}
                                     </div>
                                     {inst.resumen && (
                                       <p className="text-xs text-gray-600 mt-2">{inst.resumen}</p>

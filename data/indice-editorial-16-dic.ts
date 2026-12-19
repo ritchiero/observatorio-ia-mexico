@@ -11,14 +11,15 @@ export const iniciativaDiciembre = {
   camara: 'Senado',
   entidadFederativa: 'Federal',
   legislatura: 'LXVI',
-  fecha: '2026-12-10T12:00:00.000Z', // Date of the gazette, not proof of introduction.
-  status: 'sin_turno_confirmado',
-  estatus: 'sin_turno_confirmado',
+  fecha: '2026-12-10T12:00:00.000Z',
+  status: 'turnada',
+  estatus: 'turnada',
+  comision: 'Comisiones Unidas de Análisis, Seguimiento y Evaluación sobre la Aplicación y Desarrollo de la Inteligencia Artificial en México y de Estudios Legislativos',
   tipo: 'ley_federal',
   categoriaTema: 'regulacion_general',
   tematicas: ['regulacion_general'],
   temas: ['regulacion_general'],
-  descripcion: 'Proyecto publicado en la Gaceta del Senado núm. 165643 el 10 de diciembre de 2026. El SIL registró que no se abordó en esa sesión. No se ha verificado un turno posterior ni una aprobación. La fecha corresponde a la publicación en Gaceta, no a una presentación ante el Pleno.',
+  descripcion: 'Proyecto publicado en la Gaceta del Senado núm. 165643 el 10 de diciembre de 2026. De acuerdo con el SIL (asunto 5233098), el turno se publicó en la Gaceta Parlamentaria de la Cámara de Senadores del 10 de diciembre de 2026, por acuerdo de la Mesa Directiva, a las Comisiones Unidas de Análisis, Seguimiento y Evaluación sobre la Aplicación y Desarrollo de la Inteligencia Artificial en México y de Estudios Legislativos (dictamina). No se ha verificado ningún dictamen, votación ni trámite posterior a esa fecha.',
   urlGaceta: gaceta165643,
   urlPDF: pdf165643,
   fuentes: [
@@ -26,7 +27,14 @@ export const iniciativaDiciembre = {
     { titulo: 'SIL · Trámites del asunto 5233098', url: sil5233098, tipo: 'oficial' },
     { titulo: 'Proyecto de decreto · PDF oficial', url: pdf165643, tipo: 'gaceta' },
   ],
-  eventos: [],
+  eventos: [
+    {
+      fecha: '2026-12-10T12:00:00.000Z',
+      tipo: 'turnado_comision',
+      descripcion: 'Turno publicado en la Gaceta del Senado del 10 de diciembre de 2026, por acuerdo de la Mesa Directiva, a las Comisiones Unidas de Análisis, Seguimiento y Evaluación sobre la Aplicación y Desarrollo de la Inteligencia Artificial en México y de Estudios Legislativos (dictamina).',
+      fuente: sil5233098,
+    },
+  ],
 };
 type Row = Record<string, unknown>;
 const proponentes: Record<string, { proponente: string; partido: string }> = {
@@ -36,6 +44,9 @@ const proponentes: Record<string, { proponente: string; partido: string }> = {
 };
 export function indexarIniciativas(items: readonly Row[]): Row[] {
   const records = items.map((i) => {
+    if (i.id === iniciativaDiciembre.id) {
+      return { ...i, ...iniciativaDiciembre };
+    }
     const p = proponentes[String(i.id)];
     return p ? { ...i, proponente: i.proponente || p.proponente, partido: i.partido || p.partido } : i;
   });

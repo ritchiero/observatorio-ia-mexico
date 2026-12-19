@@ -232,10 +232,16 @@ export default function Informe2026() {
       {/* Top takeaways */}
       <div style={{ maxWidth: 920, margin: '0 auto', padding: '18px 20px' }} className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { n: `${t.ejecutivo.indiceCumplimiento}/100`, l: 'Índice de cumplimiento del Ejecutivo', col: C.cyan, href: '/#tracker' },
-          { n: `${l.leyVigente}`, l: `de ${l.total} iniciativas son ley vigente`, col: C.green, href: '/legislacion?status=aprobada' },
-          { n: `${pctFederal}%`, l: 'de la legislación es federal', col: C.blue, href: '/legislacion?entidad=Federal' },
-          { n: `${ca.conCriterio}/${ca.total}`, l: `casos judiciales con criterio (${pctCriterio}%)`, col: C.purple, href: '/casos-ia?criterio=con_criterio' },
+          { n: `${t.ejecutivo.indiceCumplimiento}/100`, l: 'Índice de cumplimiento del Ejecutivo', sub: `${t.ejecutivo.n} compromisos federales`, col: C.cyan, href: '/#tracker' },
+          {
+            n: `${l.leyVigente}`,
+            l: `de ${l.total} iniciativas publicadas / vigentes`,
+            sub: (l.porStatus?.aprobada || 0) > 0 ? `+ ${l.porStatus.aprobada} con estatus «aprobada»` : undefined,
+            col: C.green,
+            href: '/legislacion?status=publicada',
+          },
+          { n: `${pctFederal}%`, l: 'de la legislación es federal', sub: `${e.federal} federales · ${e.totalEstatal} estatales`, col: C.blue, href: '/legislacion?entidad=Federal' },
+          { n: `${ca.conCriterio}/${ca.total}`, l: `casos judiciales con criterio (${pctCriterio}%)`, sub: 'Ver criterios y tesis SJF', col: C.purple, href: '/casos-ia?criterio=con_criterio' },
         ].map((s, i) => (
           <Link
             key={i}
@@ -249,6 +255,11 @@ export default function Informe2026() {
             <div className="font-sans-tech" style={{ fontSize: 12, color: C.mute, marginTop: 6 }}>
               {s.l}
             </div>
+            {s.sub && (
+              <div className="font-sans-tech" style={{ fontSize: 11, color: '#94A3B8', marginTop: 3 }}>
+                {s.sub}
+              </div>
+            )}
           </Link>
         ))}
       </div>
@@ -264,7 +275,7 @@ export default function Informe2026() {
               <strong>Brecha entre promesa y operación:</strong> el Ejecutivo registra {t.ejecutivo.n} compromisos (de {t.totalAnuncios} anuncios en todo el aparato público) con un índice ponderado de <strong>{t.ejecutivo.indiceCumplimiento}/100</strong> y {t.ejecutivo.vencidas} compromiso(s) con fecha vencida sin operar.
             </li>
             <li>
-              <strong>Legislación fragmentada y federalizada:</strong> {pctFederal}% de las {l.total} iniciativas son federales; predominan reformas parciales ({l.enfoque.ajuste}) frente a leyes integrales ({l.enfoque.integral}), y solo <strong>{l.leyVigente}</strong> se encuentran publicadas/vigentes.{topTema ? ` El tema más legislado es «${topTema.k}» (${topTema.v} menciones).` : ''}{topAjuste ? ` El ordenamiento más intervenido es ${topAjuste.k} (${topAjuste.v}).` : ''}
+              <strong>Legislación fragmentada y federalizada:</strong> {pctFederal}% de las {l.total} iniciativas son federales; predominan reformas parciales ({l.enfoque.ajuste}) frente a leyes integrales ({l.enfoque.integral}), y solo <strong>{l.leyVigente}</strong> tienen estatus «publicada/vigente»{(l.porStatus?.aprobada || 0) > 0 ? ` (además de ${l.porStatus.aprobada} con estatus «aprobada» en cámaras o congresos locales)` : ''}.{topTema ? ` El tema más legislado es «${topTema.k}» (${topTema.v} menciones).` : ''}{topAjuste ? ` El ordenamiento más intervenido es ${topAjuste.k} (${topAjuste.v}).` : ''}
             </li>
             <li>
               <strong>Los tribunales ya fijan reglas prácticas:</strong> existen <strong>{ca.total} casos judiciales</strong> documentados, de los cuales {ca.conCriterio} ({pctCriterio}%) ya produjeron criterios o precedentes en materias como amparo, propiedad intelectual y electoral.
@@ -359,7 +370,20 @@ export default function Informe2026() {
             <Bar label="Ley integral / marco general de IA" value={l.enfoque.integral} max={l.total} color={C.blue} href="/legislacion?ordenamiento=ley_ia" />
             {l.enfoque.otro > 0 && <Bar label="Otros instrumentos / puntos de acuerdo" value={l.enfoque.otro} max={l.total} color={C.slate} href="/legislacion" />}
             <div className="font-sans-tech" style={{ fontSize: 12, color: C.mute, marginTop: 8 }}>
-              De {l.total} iniciativas, <b style={{ color: C.green }}>{l.leyVigente}</b> se encuentran publicadas o vigentes.{' '}
+              De {l.total} iniciativas,{' '}
+              <Link href="/legislacion?status=publicada" className="underline font-semibold" style={{ color: C.green }}>
+                {l.leyVigente} figuran como publicadas / vigentes
+              </Link>
+              {(l.porStatus?.aprobada || 0) > 0 && (
+                <>
+                  {' '}y {l.porStatus.aprobada} adicionales registran estatus «aprobada» (
+                  <Link href="/legislacion?status=aprobada" className="text-blue-700 underline">
+                    ver las {l.leyVigente + l.porStatus.aprobada} aprobadas y publicadas
+                  </Link>
+                  )
+                </>
+              )}
+              .{' '}
               <Link href="/proceso-legislativo" className="text-blue-700 underline">Ver seguimiento LGIA →</Link>
             </div>
           </Card>

@@ -37,16 +37,16 @@ export const notasEditoriales: readonly NotaEditorial[] = [
     fuente: 'https://sil.gobernacion.gob.mx/Librerias/pp_TramitesAnteriores.php?Asunto=5233098',
     equivalentes: ['sil-senado-5233098', 'https://www.senado.gob.mx/66/gaceta_del_senado/documento/165643'],
     es: {
-      titulo: 'Ley General de IA: quedó en la agenda',
-      resumen: 'La Comisión de IA del Senado publicó su propuesta en la Gaceta. El SIL señala que la sesión del 10 de diciembre no la abordó.',
+      titulo: 'Ley General de IA: turnada a comisiones unidas',
+      resumen: 'Publicada en Gaceta del Senado 165643 el 10 de diciembre de 2026. El SIL registra turno por acuerdo de Mesa Directiva a Comisiones Unidas de IA y de Estudios Legislativos (sin dictamen posterior verificado).',
       etiqueta: 'Iniciativa · Gaceta 165643',
-      estado: 'No se abordó',
+      estado: 'Turnada (10 dic)',
     },
     en: {
-      titulo: 'General AI Bill goes on the Senate agenda',
-      resumen: 'The Senate AI committee’s draft appeared in the Gazette. The legislative record says the December 10 session did not take it up.',
+      titulo: 'General AI Bill referred to joint Senate committees',
+      resumen: 'Published in Senate Gazette 165643 on December 10, 2026. The SIL records referral by Mesa Directiva agreement to the Joint Committees on AI and Legislative Studies (no later action verified).',
       etiqueta: 'Bill · Gazette 165643',
-      estado: 'Not taken up',
+      estado: 'Referred (Dec 10)',
     },
   },
   {

@@ -164,7 +164,9 @@ export default function LegislacionClientEn({ iniciativas }: Props) {
     const filtered = iniciativasEn.filter((i) => {
       const st = (i.status || i.estatus || '').toLowerCase().trim();
       if (filtroStatus !== 'todos') {
-        if (filtroStatus === 'aprobada') {
+        if (filtroStatus === 'publicada') {
+          if (!/publicad|vigente/.test(st)) return false;
+        } else if (filtroStatus === 'aprobada') {
           if (!/aprobad|publicad|vigente/.test(st)) return false;
         } else if (filtroStatus === 'desechada_termino') {
           if (!/desechad/.test(st)) return false;
@@ -478,7 +480,8 @@ export default function LegislacionClientEn({ iniciativas }: Props) {
                 <option value="presentada">Introduced</option>
                 <option value="sin_turno_confirmado">Referral unconfirmed</option>
                 <option value="dictaminada">Reported</option>
-                <option value="aprobada">Approved / Enacted</option>
+                <option value="publicada">Published / law in force</option>
+                <option value="aprobada">Approved &amp; published</option>
                 <option value="desechada_termino">Discarded</option>
                 <option value="archivada">Archived</option>
                 <option value="rechazada">Rejected</option>
