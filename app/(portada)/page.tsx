@@ -182,7 +182,7 @@ export default function Home() {
                 Seguimiento determinista en Congreso de la Unión y congresos estatales: qué leyes se buscan reformar y en qué fase se encuentran.
               </p>
               <Link href="/legislacion/perfiles" className="mt-3 inline-block text-sm font-semibold text-blue-700 underline-offset-4 hover:underline focus-visible:underline">
-                Explorar el perfil regulatorio →
+                Comparar qué hace cada ley →
               </Link>
             </div>
 

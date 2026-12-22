@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import PerfilRegulatorio from './PerfilRegulatorio';
 
 export const metadata: Metadata = {
-  title: 'Perfil regulatorio de la IA',
-  description: 'De fomentar a prohibir: iniciativas mexicanas y referencias internacionales comparadas por sus medidas.',
+  title: 'IA: qué hace la ley ante el mismo caso',
+  description: 'Compara medidas mexicanas e internacionales ante el mismo escenario, con alcance, límites y fuentes oficiales.',
   alternates: { canonical: '/legislacion/perfiles', languages: { es: '/legislacion/perfiles', en: '/en/legislacion/perfiles' } },
   robots: { index: false, follow: true },
 };

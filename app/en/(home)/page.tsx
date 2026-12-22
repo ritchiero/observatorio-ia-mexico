@@ -203,7 +203,7 @@ export default function HomeEn() {
                 Deterministic tracking across Mexico’s federal Congress and state legislatures: which statutes bills target and where they stand.
               </p>
               <Link href="/en/legislacion/perfiles" className="mt-3 inline-block text-sm font-semibold text-blue-700 underline-offset-4 hover:underline focus-visible:underline">
-                Explore regulatory profiles →
+                Compare what each law does →
               </Link>
             </div>
 
