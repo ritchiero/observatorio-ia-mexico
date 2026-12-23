@@ -32,6 +32,7 @@ export default function Header() {
     ['/informe-2026', t.informe],
     ['/recap', t.recap],
     ['/ia-pi', t.iaPi],
+    ['/fabrica-ia', isEn ? 'AI Factory' : 'Fábrica de IA'],
     ['/historial', t.actividad],
     ['/mapa-vivo', t.mapaVivo],
     ['/metodologia', t.metodologia],
@@ -99,7 +100,7 @@ export default function Header() {
             {isEn ? 'ES' : 'EN'}
           </a>
           <nav id="observatorio-more" aria-label={isEn ? 'More sections' : 'Más secciones'} hidden={!menuOpen}
-            className="absolute right-0 top-full z-10 w-52 max-w-[calc(100vw-2rem)] border border-slate-200 bg-white p-1 shadow-md">
+            className="absolute right-0 top-full z-10 w-52 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-4rem)] overflow-y-auto border border-slate-200 bg-white p-1 shadow-md">
             {secondary.map(([href, label]) => (
               <Link key={href} href={p(href)} aria-current={current(href) ? 'page' : undefined} onClick={() => setOpenOn(null)}
                 className={`flex min-h-11 items-center px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 hover:text-cyan-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-700 ${current(href) ? 'bg-slate-50 font-semibold' : ''}`}>

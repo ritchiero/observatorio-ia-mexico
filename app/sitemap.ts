@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+import { fabricaProjects, fabricaPath } from '@/data/fabrica-ia';
 import { aliasCaso241, caso241 } from '@/data/casos-ia-editoriales';
 import { anuncioReclasificado, iniciativaDiciembre } from '@/data/indice-editorial-16-dic';
 
@@ -111,5 +112,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
   ];
 
-  return [...estaticas, ...fichas];
+  const fabrica: MetadataRoute.Sitemap = (['es', 'en'] as const).flatMap(lang => [
+    { url: BASE + fabricaPath(lang), lastModified: fabricaProjects.map(p => p.reviewedAt).sort().at(-1), changeFrequency: 'weekly' as const, priority: 0.7 },
+    ...fabricaProjects.map(p => ({ url: BASE + fabricaPath(lang, p.slug), lastModified: p.reviewedAt, changeFrequency: 'weekly' as const, priority: 0.6 })),
+  ]);
+  return [...estaticas, ...fichas, ...fabrica];
 }

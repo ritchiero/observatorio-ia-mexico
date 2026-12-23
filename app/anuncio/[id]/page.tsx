@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { fabricaAnuncioId } from '@/data/fabrica-ia';
 import DetalleEnBreve, { hrefDeFuente } from '@/components/DetalleEnBreve';
 import AnuncioImagen from '@/components/AnuncioImagen';
 import { anuncioFotoEvento } from '@/lib/anuncio-foto-evento';
@@ -171,6 +172,8 @@ export default function AnuncioDetailPage() {
           <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-light font-serif-display leading-tight mb-8">
             {anuncio.titulo}
           </h1>
+
+          {anuncio.id === fabricaAnuncioId && <Link href="/fabrica-ia" className="inline-flex mb-6 py-2 px-4 border border-cyan-300 rounded-md text-sm text-white font-semibold hover:bg-white/10">Seguimiento individual · proyectos de la Fábrica de IA ↗</Link>}
 
           {/* Info Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
