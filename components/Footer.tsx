@@ -66,6 +66,8 @@ export default function Footer({ locale = 'es' }: { locale?: Locale }) {
               <span className="text-gray-300 mx-0.5">·</span>
               <a href={t.rutaProceso} className={link}>{t.proceso}</a>
               <span className="text-gray-300 mx-0.5">·</span>
+              <a href={locale === 'en' ? '/en/fabrica-ia' : '/fabrica-ia'} className={link}>{locale === 'en' ? 'AI Factory' : 'Fábrica de IA'}</a>
+              <span className="text-gray-300 mx-0.5">·</span>
               <a href={t.rutaHistorial} className={link}>{t.historial}</a>
               <span className="text-gray-300 mx-0.5">·</span>
               <a href={t.rutaAuditoria} className={link}>{t.auditoria}</a>
